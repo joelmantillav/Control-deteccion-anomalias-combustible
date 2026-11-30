@@ -446,10 +446,16 @@ BEGIN
   -- Ejemplo 3: una version mas estricta (30 L/dia desde 2026-11-01) y regenerar
   pkg_reglas.p_crear_version_regla('EXCESO_VOLUMEN', l_auto, l_gas, pkg_reglas.f_id_tipo_periodo('DIA'),
                                    NULL, NULL, NULL, 30, NULL, 'MEDIA', DATE '2026-11-01');
+  -- Se cuentan solo las alertas del vehiculo de prueba: si la base ya tiene
+  -- datos, la regeneracion tambien alcanza a otros vehiculos del periodo.
   pkg_analisis.p_generar_alertas_exceso_consumo(DATE '2026-11-16', DATE '2026-11-18', l_n);
+  SELECT COUNT(*) INTO l_n FROM alerta a JOIN carga_vehicular cv ON cv.id_transaccion = a.id_transaccion
+   WHERE cv.id_vehiculo = l_v1;
   chequear('regenerar con regla de 30 L -> 1 alerta nueva (lunes 50 L)', l_n = 1);
   pkg_analisis.p_generar_alertas_exceso_consumo(DATE '2026-11-16', DATE '2026-11-18', l_n);
-  chequear('regenerar otra vez -> 0 alertas nuevas', l_n = 0);
+  SELECT COUNT(*) INTO l_n FROM alerta a JOIN carga_vehicular cv ON cv.id_transaccion = a.id_transaccion
+   WHERE cv.id_vehiculo = l_v1;
+  chequear('regenerar otra vez -> 0 alertas nuevas', l_n = 1);
 
   -- Ejemplo 10
   SELECT MAX(a.id_alerta) INTO l_alerta

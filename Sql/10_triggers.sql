@@ -908,3 +908,22 @@ EXCEPTION
     RAISE;
 END;
 /
+
+-- ------------------------------------------------------------
+-- Recompilar lo que haya quedado pendiente. Al re-ejecutar los paquetes
+-- (04 a 10) sobre una base con datos, las vistas materializadas quedan en
+-- NEEDS_COMPILE hasta el siguiente refresco; esto las deja validas. Sus
+-- datos se actualizan con pkg_analisis.p_refrescar_vistas_materializadas.
+-- ------------------------------------------------------------
+DECLARE
+  l_schema VARCHAR2(128) := SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA');
+  l_n      NUMBER;
+BEGIN
+  DBMS_UTILITY.COMPILE_SCHEMA(schema => l_schema, compile_all => FALSE);
+  SELECT COUNT(*) INTO l_n FROM all_objects WHERE owner = l_schema AND status <> 'VALID';
+  DBMS_OUTPUT.PUT_LINE('Objetos invalidos en el esquema: ' || l_n || ' (esperado 0)');
+  IF l_n <> 0 THEN
+    RAISE_APPLICATION_ERROR(-20999, '10_triggers: quedaron ' || l_n || ' objetos invalidos');
+  END IF;
+END;
+/
