@@ -724,6 +724,233 @@ COMMENT ON TABLE reclamo_calidad       IS 'Reclamos de calidad del combustible p
 COMMENT ON TABLE bitacora_operacion    IS 'Bitacora de cambios en tablas criticas (valores anterior y nuevo).';
 COMMENT ON TABLE bitacora_acceso_app   IS 'Intentos de inicio de sesion en la aplicacion.';
 
+-- Descripcion de las demas columnas (base del diccionario de datos)
+-- departamento
+COMMENT ON COLUMN departamento.id_departamento IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN departamento.nombre IS 'Nombre del departamento.';
+-- municipio
+COMMENT ON COLUMN municipio.id_municipio IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN municipio.id_departamento IS 'Referencia a departamento.';
+COMMENT ON COLUMN municipio.nombre IS 'Nombre del municipio.';
+-- estacion
+COMMENT ON COLUMN estacion.id_estacion IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN estacion.id_municipio IS 'Referencia a municipio.';
+COMMENT ON COLUMN estacion.nombre IS 'Nombre comercial de la estacion.';
+COMMENT ON COLUMN estacion.nit IS 'NIT de la estacion.';
+COMMENT ON COLUMN estacion.direccion IS 'Direccion.';
+COMMENT ON COLUMN estacion.latitud IS 'Latitud geografica.';
+COMMENT ON COLUMN estacion.longitud IS 'Longitud geografica.';
+-- surtidor
+COMMENT ON COLUMN surtidor.id_surtidor IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN surtidor.id_estacion IS 'Referencia a estacion.';
+COMMENT ON COLUMN surtidor.codigo IS 'Codigo del surtidor dentro de la estacion.';
+COMMENT ON COLUMN surtidor.estado IS 'ACTIVO o INACTIVO.';
+-- tiempo_viaje
+COMMENT ON COLUMN tiempo_viaje.id_estacion_origen IS 'Estacion de partida.';
+COMMENT ON COLUMN tiempo_viaje.id_estacion_destino IS 'Estacion de llegada.';
+COMMENT ON COLUMN tiempo_viaje.minutos_estimados IS 'Minutos estimados de viaje.';
+COMMENT ON COLUMN tiempo_viaje.fecha_estimacion IS 'Fecha de la estimacion.';
+-- unidad_medida
+COMMENT ON COLUMN unidad_medida.id_unidad IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN unidad_medida.nombre IS 'Nombre de la unidad.';
+COMMENT ON COLUMN unidad_medida.simbolo IS 'Simbolo (L, m3).';
+-- combustible
+COMMENT ON COLUMN combustible.id_combustible IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN combustible.id_unidad IS 'Referencia a unidad_medida.';
+COMMENT ON COLUMN combustible.nombre IS 'Nombre del combustible.';
+-- tanque_estacion
+COMMENT ON COLUMN tanque_estacion.id_estacion IS 'Referencia a estacion.';
+COMMENT ON COLUMN tanque_estacion.id_combustible IS 'Referencia a combustible.';
+COMMENT ON COLUMN tanque_estacion.capacidad IS 'Capacidad del tanque de la estacion.';
+COMMENT ON COLUMN tanque_estacion.fecha_saldo_inicial IS 'Fecha en que se midio el saldo inicial.';
+-- recepcion_combustible
+COMMENT ON COLUMN recepcion_combustible.id_recepcion IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN recepcion_combustible.id_estacion IS 'Estacion que recibe (parte de la FK al tanque).';
+COMMENT ON COLUMN recepcion_combustible.id_combustible IS 'Combustible recibido (parte de la FK al tanque).';
+COMMENT ON COLUMN recepcion_combustible.nro_guia_ypfb IS 'Numero de guia de despacho de YPFB.';
+COMMENT ON COLUMN recepcion_combustible.cantidad IS 'Cantidad recibida.';
+COMMENT ON COLUMN recepcion_combustible.fecha_hora IS 'Fecha y hora de la recepcion.';
+-- precio_combustible
+COMMENT ON COLUMN precio_combustible.id_precio IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN precio_combustible.id_combustible IS 'Referencia a combustible.';
+COMMENT ON COLUMN precio_combustible.tipo_precio IS 'SUBVENCIONADO o INTERNACIONAL.';
+COMMENT ON COLUMN precio_combustible.precio_unitario IS 'Precio por unidad en Bs (4 decimales).';
+COMMENT ON COLUMN precio_combustible.fecha_inicio IS 'Inicio de vigencia.';
+COMMENT ON COLUMN precio_combustible.fecha_fin IS 'Fin de vigencia (exclusivo); nulo = vigente.';
+-- tipo_vehiculo
+COMMENT ON COLUMN tipo_vehiculo.id_tipo_vehiculo IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN tipo_vehiculo.nombre IS 'MOTO, AUTO o PESADO.';
+COMMENT ON COLUMN tipo_vehiculo.descripcion IS 'Descripcion del tipo.';
+-- categoria_cilindrada
+COMMENT ON COLUMN categoria_cilindrada.id_categoria_cilindrada IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN categoria_cilindrada.codigo IS 'Codigo de la categoria (HASTA_1100, 1101_1600, ...).';
+COMMENT ON COLUMN categoria_cilindrada.nombre IS 'Nombre descriptivo.';
+COMMENT ON COLUMN categoria_cilindrada.cc_min IS 'Cilindrada minima del rango (cc).';
+COMMENT ON COLUMN categoria_cilindrada.cc_max IS 'Cilindrada maxima del rango (cc); nulo = sin tope.';
+-- ficha_aduana
+COMMENT ON COLUMN ficha_aduana.id_ficha IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN ficha_aduana.nro_chasis IS 'Numero de chasis.';
+COMMENT ON COLUMN ficha_aduana.nro_dui IS 'Numero de la declaracion unica de importacion.';
+COMMENT ON COLUMN ficha_aduana.id_combustible IS 'Combustible que usa el vehiculo.';
+COMMENT ON COLUMN ficha_aduana.marca IS 'Marca.';
+COMMENT ON COLUMN ficha_aduana.modelo IS 'Modelo.';
+COMMENT ON COLUMN ficha_aduana.anio_fabricacion IS 'Ano de fabricacion.';
+COMMENT ON COLUMN ficha_aduana.cilindrada IS 'Cilindrada en cc; de ella se deriva la categoria.';
+COMMENT ON COLUMN ficha_aduana.pais_procedencia IS 'Pais de procedencia.';
+COMMENT ON COLUMN ficha_aduana.fecha_nacionalizacion IS 'Fecha de nacionalizacion.';
+-- vehiculo
+COMMENT ON COLUMN vehiculo.id_vehiculo IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN vehiculo.id_tipo_vehiculo IS 'Tipo de vehiculo (MOTO, AUTO, PESADO).';
+COMMENT ON COLUMN vehiculo.id_ficha IS 'Ficha de Aduana; nulo = vehiculo extranjero.';
+COMMENT ON COLUMN vehiculo.placa IS 'Placa.';
+COMMENT ON COLUMN vehiculo.pais_placa IS 'Pais de la placa (codigo de 3 letras).';
+COMMENT ON COLUMN vehiculo.fecha_registro IS 'Fecha de registro en el sistema.';
+-- persona
+COMMENT ON COLUMN persona.id_persona IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN persona.tipo_documento IS 'CI o PASAPORTE.';
+COMMENT ON COLUMN persona.nro_documento IS 'Numero del documento.';
+COMMENT ON COLUMN persona.complemento IS 'Complemento del CI, si existe.';
+COMMENT ON COLUMN persona.nombres IS 'Nombres.';
+COMMENT ON COLUMN persona.apellido_paterno IS 'Apellido paterno.';
+COMMENT ON COLUMN persona.apellido_materno IS 'Apellido materno.';
+COMMENT ON COLUMN persona.nacionalidad IS 'Nacionalidad.';
+COMMENT ON COLUMN persona.fecha_registro IS 'Fecha de registro en el sistema.';
+-- huella_digital
+COMMENT ON COLUMN huella_digital.id_huella IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN huella_digital.id_persona IS 'Referencia a persona.';
+COMMENT ON COLUMN huella_digital.plantilla IS 'Plantilla biometrica (dato sensible).';
+COMMENT ON COLUMN huella_digital.fecha_enrolamiento IS 'Fecha de registro de la huella.';
+COMMENT ON COLUMN huella_digital.estado IS 'ACTIVA o INACTIVA.';
+-- registro_ruat
+COMMENT ON COLUMN registro_ruat.id_ruat IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN registro_ruat.id_vehiculo IS 'Referencia a vehiculo.';
+COMMENT ON COLUMN registro_ruat.id_persona IS 'Referencia a persona.';
+COMMENT ON COLUMN registro_ruat.clase IS 'Clase del vehiculo segun RUAT.';
+COMMENT ON COLUMN registro_ruat.servicio IS 'PARTICULAR, PUBLICO u OFICIAL.';
+COMMENT ON COLUMN registro_ruat.fecha_alta IS 'Inicio de la propiedad.';
+COMMENT ON COLUMN registro_ruat.fecha_baja IS 'Fin de la propiedad; nulo = propietario vigente.';
+-- tipo_periodo
+COMMENT ON COLUMN tipo_periodo.id_tipo_periodo IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN tipo_periodo.codigo IS 'DIA, SEMANA o MES.';
+COMMENT ON COLUMN tipo_periodo.nombre IS 'Nombre del periodo.';
+-- tipo_regla
+COMMENT ON COLUMN tipo_regla.id_tipo_regla IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN tipo_regla.codigo IS 'Codigo de la regla (EXCESO_VOLUMEN, ...).';
+COMMENT ON COLUMN tipo_regla.nombre IS 'Nombre de la regla.';
+COMMENT ON COLUMN tipo_regla.familia IS 'PRECIO, REGISTRO, OPERATIVA, ANOMALIA o REFERENCIA.';
+COMMENT ON COLUMN tipo_regla.descripcion IS 'Significado de valor y valor_secundario.';
+-- regla
+COMMENT ON COLUMN regla.id_regla IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN regla.id_tipo_regla IS 'Referencia a tipo_regla.';
+COMMENT ON COLUMN regla.id_tipo_vehiculo IS 'Ambito: tipo de vehiculo (nulo = todos).';
+COMMENT ON COLUMN regla.id_combustible IS 'Ambito: combustible (nulo = todos).';
+COMMENT ON COLUMN regla.id_tipo_periodo IS 'Periodo en que se evalua la regla.';
+COMMENT ON COLUMN regla.solo_fronteriza IS 'Ambito: S = solo estaciones fronterizas (nulo = todas).';
+COMMENT ON COLUMN regla.id_categoria_cilindrada IS 'Ambito: categoria de cilindrada (nulo = todas).';
+COMMENT ON COLUMN regla.id_departamento IS 'Ambito: departamento de la estacion (nulo = todos).';
+COMMENT ON COLUMN regla.valor_secundario IS 'Parametro adicional (p. ej. ventana movil en horas).';
+COMMENT ON COLUMN regla.fecha_inicio IS 'Inicio de vigencia de la version.';
+COMMENT ON COLUMN regla.fecha_fin IS 'Fin de vigencia (exclusivo); nulo = vigente.';
+-- registro_beneficio
+COMMENT ON COLUMN registro_beneficio.id_beneficio IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN registro_beneficio.id_vehiculo IS 'Referencia a vehiculo.';
+COMMENT ON COLUMN registro_beneficio.id_persona IS 'Referencia a persona.';
+COMMENT ON COLUMN registro_beneficio.id_regla IS 'Version de MAX_VEHICULOS_PERSONA aplicada al otorgarlo.';
+COMMENT ON COLUMN registro_beneficio.fecha_inicio IS 'Inicio del beneficio.';
+COMMENT ON COLUMN registro_beneficio.fecha_fin IS 'Fin del beneficio (exclusivo); nulo = vigente.';
+-- usuario_app
+COMMENT ON COLUMN usuario_app.id_usuario IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN usuario_app.username IS 'Nombre de usuario.';
+COMMENT ON COLUMN usuario_app.sal IS 'Sal aleatoria del hash.';
+COMMENT ON COLUMN usuario_app.rol IS 'ADMIN, OPERADOR, FISCALIZADOR o ANALISTA.';
+COMMENT ON COLUMN usuario_app.id_persona IS 'Persona a la que pertenece la cuenta, si aplica.';
+COMMENT ON COLUMN usuario_app.id_estacion IS 'Estacion asignada (obligatoria para OPERADOR).';
+COMMENT ON COLUMN usuario_app.estado IS 'ACTIVO, BLOQUEADO o INACTIVO.';
+COMMENT ON COLUMN usuario_app.intentos_fallidos IS 'Intentos fallidos consecutivos (5 = bloqueo).';
+COMMENT ON COLUMN usuario_app.fecha_creacion IS 'Fecha de alta de la cuenta.';
+COMMENT ON COLUMN usuario_app.ultimo_acceso IS 'Ultimo acceso exitoso.';
+-- permiso_bidon
+COMMENT ON COLUMN permiso_bidon.id_permiso IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN permiso_bidon.id_persona IS 'Referencia a persona.';
+COMMENT ON COLUMN permiso_bidon.id_combustible IS 'Referencia a combustible.';
+COMMENT ON COLUMN permiso_bidon.id_tipo_periodo IS 'Periodo en que se mide la cantidad autorizada.';
+COMMENT ON COLUMN permiso_bidon.nro_resolucion_anh IS 'Numero de la resolucion ANH que otorga el permiso.';
+COMMENT ON COLUMN permiso_bidon.motivo IS 'Motivo autorizado.';
+COMMENT ON COLUMN permiso_bidon.cantidad_autorizada IS 'Cantidad maxima por periodo.';
+COMMENT ON COLUMN permiso_bidon.fecha_emision IS 'Fecha de emision.';
+COMMENT ON COLUMN permiso_bidon.fecha_inicio IS 'Inicio de vigencia.';
+COMMENT ON COLUMN permiso_bidon.fecha_fin IS 'Fin de vigencia (exclusivo).';
+-- transaccion
+COMMENT ON COLUMN transaccion.id_transaccion IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN transaccion.id_surtidor IS 'Surtidor donde se realizo la operacion.';
+COMMENT ON COLUMN transaccion.id_combustible IS 'Combustible despachado o solicitado.';
+COMMENT ON COLUMN transaccion.id_persona IS 'Persona que carga; nulo si fallo la identificacion.';
+COMMENT ON COLUMN transaccion.fecha_hora IS 'Fecha y hora de la operacion.';
+COMMENT ON COLUMN transaccion.cantidad_total IS 'Cantidad despachada (APROBADA) o solicitada (BLOQUEADA).';
+COMMENT ON COLUMN transaccion.tipo_transaccion IS 'VEHICULAR o BIDON.';
+COMMENT ON COLUMN transaccion.huella_verificada IS 'S si la huella fue verificada.';
+-- carga_vehicular
+COMMENT ON COLUMN carga_vehicular.id_transaccion IS 'Transaccion de la que es especializacion (tipo VEHICULAR).';
+COMMENT ON COLUMN carga_vehicular.id_vehiculo IS 'Referencia a vehiculo.';
+COMMENT ON COLUMN carga_vehicular.id_beneficio IS 'Beneficio aplicado; nulo si la carga no tuvo subvencion.';
+COMMENT ON COLUMN carga_vehicular.id_regla_cuota IS 'Version de CUOTA_SUBVENCIONADA aplicada.';
+COMMENT ON COLUMN carga_vehicular.rfid_leido IS 'S si el surtidor leyo la etiqueta RFID del vehiculo.';
+-- compra_bidon
+COMMENT ON COLUMN compra_bidon.id_transaccion IS 'Transaccion de la que es especializacion (tipo BIDON).';
+COMMENT ON COLUMN compra_bidon.id_permiso IS 'Permiso ANH aplicado; nulo si compro sin permiso.';
+COMMENT ON COLUMN compra_bidon.nro_recipientes IS 'Cantidad de recipientes de la compra.';
+COMMENT ON COLUMN compra_bidon.motivo_declarado IS 'Uso declarado por el comprador.';
+-- detalle_transaccion
+COMMENT ON COLUMN detalle_transaccion.id_transaccion IS 'Referencia a transaccion.';
+COMMENT ON COLUMN detalle_transaccion.nro_linea IS 'Numero de linea dentro de la transaccion.';
+COMMENT ON COLUMN detalle_transaccion.id_precio IS 'Precio vigente aplicado a la linea.';
+COMMENT ON COLUMN detalle_transaccion.cantidad IS 'Cantidad cobrada con ese precio.';
+COMMENT ON COLUMN detalle_transaccion.motivo_precio IS 'Motivo del precio (CUOTA, EXCEDE_CUOTA, EXTRANJERO, ...).';
+-- alerta
+COMMENT ON COLUMN alerta.id_alerta IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN alerta.id_regla IS 'Referencia a regla.';
+COMMENT ON COLUMN alerta.id_transaccion IS 'Referencia a transaccion.';
+COMMENT ON COLUMN alerta.id_estacion IS 'Referencia a estacion.';
+COMMENT ON COLUMN alerta.periodo_inicio IS 'Inicio del periodo evaluado (solo alertas de estacion).';
+COMMENT ON COLUMN alerta.fecha_deteccion IS 'Fecha y hora en que se detecto el incumplimiento.';
+COMMENT ON COLUMN alerta.descripcion IS 'Texto de la alerta: codigo de regla, placa o estacion, valor medido y umbral.';
+COMMENT ON COLUMN alerta.estado_revision IS 'PENDIENTE o REVISADA.';
+COMMENT ON COLUMN alerta.resultado_revision IS 'CONFIRMADA o FALSO_POSITIVO; nulo mientras esta pendiente.';
+COMMENT ON COLUMN alerta.id_usuario_revision IS 'Usuario de la aplicacion que reviso la alerta.';
+COMMENT ON COLUMN alerta.fecha_revision IS 'Fecha y hora de la revision.';
+COMMENT ON COLUMN alerta.observacion_revision IS 'Comentario del revisor.';
+-- reclamo_calidad
+COMMENT ON COLUMN reclamo_calidad.id_reclamo IS 'Identificador unico (clave sustituta).';
+COMMENT ON COLUMN reclamo_calidad.id_estacion IS 'Referencia a estacion.';
+COMMENT ON COLUMN reclamo_calidad.id_combustible IS 'Referencia a combustible.';
+COMMENT ON COLUMN reclamo_calidad.id_recepcion IS 'Recepcion (lote) reclamada, si se conoce.';
+COMMENT ON COLUMN reclamo_calidad.id_persona IS 'Persona que reclama, si se identifico.';
+COMMENT ON COLUMN reclamo_calidad.fecha_hora IS 'Fecha y hora del reclamo.';
+COMMENT ON COLUMN reclamo_calidad.tipo_reclamo IS 'ADULTERACION, CONTAMINACION, VOLUMEN_INCOMPLETO u OTRO.';
+COMMENT ON COLUMN reclamo_calidad.descripcion IS 'Descripcion del reclamo.';
+COMMENT ON COLUMN reclamo_calidad.estado IS 'ABIERTO, EN_ANALISIS o CERRADO.';
+COMMENT ON COLUMN reclamo_calidad.resultado IS 'CONFIRMADO o DESCARTADO al cerrar.';
+-- bitacora_operacion
+COMMENT ON COLUMN bitacora_operacion.id_bitacora IS 'Identificador del registro (generado siempre por Oracle).';
+COMMENT ON COLUMN bitacora_operacion.fecha_hora IS 'Fecha y hora del cambio.';
+COMMENT ON COLUMN bitacora_operacion.tabla IS 'Tabla afectada.';
+COMMENT ON COLUMN bitacora_operacion.operacion IS 'INSERT, UPDATE o DELETE.';
+COMMENT ON COLUMN bitacora_operacion.id_registro IS 'Clave primaria del registro afectado.';
+COMMENT ON COLUMN bitacora_operacion.datos_anteriores IS 'Valores antes del cambio.';
+COMMENT ON COLUMN bitacora_operacion.datos_nuevos IS 'Valores despues del cambio.';
+COMMENT ON COLUMN bitacora_operacion.usuario_bd IS 'Cuenta de Oracle que ejecuto el cambio.';
+COMMENT ON COLUMN bitacora_operacion.usuario_app IS 'Usuario de la aplicacion (CLIENT_IDENTIFIER de la sesion).';
+COMMENT ON COLUMN bitacora_operacion.equipo IS 'Equipo (host) de origen.';
+COMMENT ON COLUMN bitacora_operacion.ip IS 'Direccion IP de origen.';
+COMMENT ON COLUMN bitacora_operacion.modulo IS 'Programa o modulo que ejecuto el cambio.';
+-- bitacora_acceso_app
+COMMENT ON COLUMN bitacora_acceso_app.id_acceso IS 'Identificador del intento de acceso (generado siempre por Oracle).';
+COMMENT ON COLUMN bitacora_acceso_app.fecha_hora IS 'Fecha y hora del intento.';
+COMMENT ON COLUMN bitacora_acceso_app.username IS 'Usuario que intento iniciar sesion.';
+COMMENT ON COLUMN bitacora_acceso_app.exito IS 'S = acceso correcto; N = fallido.';
+COMMENT ON COLUMN bitacora_acceso_app.motivo IS 'Causa del rechazo (clave incorrecta, usuario bloqueado, etc.).';
+COMMENT ON COLUMN bitacora_acceso_app.ip IS 'Direccion IP de origen.';
+
 -- ------------------------------------------------------------
 -- Verificacion
 -- ------------------------------------------------------------
@@ -742,6 +969,15 @@ BEGIN
   DBMS_OUTPUT.PUT_LINE('Indices ix_/ux_ creados: ' || l_n || ' (esperado 40)');
   IF l_n <> 40 THEN
     RAISE_APPLICATION_ERROR(-20999, '02_tablas: se esperaban 40 indices ix_/ux_ y hay ' || l_n);
+  END IF;
+  SELECT COUNT(*) INTO l_n FROM all_tab_comments
+   WHERE owner = l_schema AND table_type = 'TABLE' AND comments IS NULL;
+  SELECT l_n + COUNT(*) INTO l_n FROM all_col_comments c
+   WHERE c.owner = l_schema AND c.comments IS NULL
+     AND c.table_name IN (SELECT table_name FROM all_tables WHERE owner = l_schema);
+  DBMS_OUTPUT.PUT_LINE('Tablas y columnas sin descripcion: ' || l_n || ' (esperado 0)');
+  IF l_n <> 0 THEN
+    RAISE_APPLICATION_ERROR(-20999, '02_tablas: hay ' || l_n || ' tablas o columnas sin COMMENT ON');
   END IF;
 END;
 /
