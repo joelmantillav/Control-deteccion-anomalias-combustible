@@ -6,7 +6,7 @@ Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerenci
 
 ## Diseño previsto
 
-Ver [Diagramas/3_arquitectura_logica.png](../Diagramas/3_arquitectura_logica.png).
+Ver [Diagramas/3_12_arquitectura_logica.png](../Diagramas/3_12_arquitectura_logica.png).
 
 | Capa | Tecnología | Responsabilidad |
 |---|---|---|
