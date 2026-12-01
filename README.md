@@ -1,14 +1,57 @@
+# Sistema inteligente para el control y análisis del abastecimiento de combustibles en Bolivia
+
+Proyecto final del **Taller de Base de Datos (G:2)**, Facultad de Ciencias y Tecnología, Universidad Mayor de
+San Simón, II-2026. Docente: Ing. Efraín Luna.
+
+Base de datos nacional unificada en **Oracle Database 26ai Free sobre Docker** que relaciona personas,
+propietarios, vehículos, estaciones y cada operación de abastecimiento, y aplica reglas versionadas en el
+tiempo para detectar y bloquear patrones de contrabando y acopio.
+
 ## Integrantes
 
-- Choconi Mamani Paul
-- Mantilla Villaca Joel Matias 
-- Viraca Rodriguez Gerson Jared
+| Integrante | Cuenta de GitHub |
+|---|---|
+| Choconi Mamani Paul | `Stirven7` |
+| Mantilla Villaca Joel Matias | `joelmantillav` |
+| Viraca Rodriguez Gerson Jared | `gersonJviracaR` |
 
-# Sistema de Base de Datos Nacional para el Control del Contrabando de Hidrocarburos
+## Guía para la evaluación
 
-Proyecto académico del **Taller de Base de Datos (G:2)**, Facultad de Ciencias y Tecnología, Universidad Mayor de San Simón.
+Dónde encontrar cada punto del enunciado y su estado. Los números de entregable corresponden a la
+sección 5 del enunciado; el entregable 18 es este repositorio.
 
-## Descripción
+| Punto del enunciado | Dónde verlo | Entregables | Estado |
+|---|---|---|---|
+| 3.1 Requerimientos | [Informe](Informes/Informe_proyecto.pdf), sección 1 · [casos de uso](Diagramas/1_8_casos_de_uso.png) | 1 | ✅ |
+| 3.2 Diseño y modelado | [Informe](Informes/Informe_proyecto.pdf), sección 2 · [Diagramas/](Diagramas/) (E-R, lógico, físico) · diccionario en la sección 2.10 y en la base (`COMMENT ON`) | 2, 3, 4 | ✅ |
+| 3.3 Docker + Oracle | [docker-compose.yml](docker-compose.yml) · [.env.example](.env.example) · [Instalación](#instalación) · [Operación](#operación) · [respaldo y recuperación](Scripts/README.md) · [arquitectura física](Diagramas/3_arquitectura_fisica.png) y [lógica](Diagramas/3_arquitectura_logica.png) | 8 | ✅ (informe en redacción) |
+| 3.4 Datos sintéticos | [Sql/02_tablas.sql](Sql/02_tablas.sql) (estructura) · [Sql/11_datos_simulados.sql](Sql/11_datos_simulados.sql) (población) · [Sql/README.md](Sql/README.md) | 5, 6 | ✅ (informe en redacción) |
+| 3.5 Cloud | [Despliegue/](Despliegue/) | 9 | Pendiente |
+| 3.6 Seguridad | [Sql/12_seguridad.sh](Sql/12_seguridad.sh) · [Documentacion/seguridad/](Documentacion/seguridad/) | 12 | En curso |
+| 3.7 Interfaz gráfica | [App/](App/) | 10 | Pendiente |
+| 3.8 Dashboard | [App/](App/) | 11 | Pendiente |
+| 3.9 SQL y PL/SQL | [Sql/04](Sql/04_pkg_reglas.sql) a [Sql/10](Sql/10_triggers.sql): 5 paquetes, 22 vistas, 2 vistas materializadas, 29 triggers | 7 | En curso |
+| 3.10 Auditoría | [Documentacion/seguridad/](Documentacion/seguridad/) | 13 | Pendiente |
+| 3.11 Monitoreo y optimización | [Documentacion/pruebas/](Documentacion/pruebas/) | 14 | Pendiente |
+| 4 Repositorio y trabajo colaborativo | Este repositorio · [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [pull requests](https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/pulls?q=is%3Apr) | 18 | En curso |
+| 6 Pruebas | [Documentacion/pruebas/](Documentacion/pruebas/) | 15 | Pendiente |
+| Manuales | [Documentacion/manuales/](Documentacion/manuales/) | 16, 17 | Pendiente |
+
+## Estructura del repositorio
+
+| Carpeta o archivo | Contenido |
+|---|---|
+| [Sql/](Sql/) | Scripts de creación de la base, ejecutados en orden al crear el contenedor: estructura, datos base, paquetes PL/SQL, vistas, triggers, datos simulados y seguridad |
+| [Scripts/](Scripts/) | Operación (iniciar, detener, reconstruir, estado, conectar), respaldo y recuperación; luego pruebas y monitoreo |
+| [App/](App/) | Aplicación web y dashboard |
+| [Despliegue/](Despliegue/) | Configuración del despliegue en la nube |
+| [Documentacion/](Documentacion/) | Seguridad, evidencias de pruebas y manuales |
+| [Diagramas/](Diagramas/) | Casos de uso, modelos E-R, lógico y físico, y arquitectura |
+| [Informes/](Informes/) | Informe del proyecto |
+| `docker-compose.yml`, `.env.example` | Contenedor de Oracle, red, volumen, puerto y plantilla de claves |
+| `CHANGELOG.md`, `CONTRIBUTING.md` | Registro de cambios y reglas de trabajo del equipo |
+
+## El problema
 
 En Bolivia, el combustible es un recurso estratégico y subvencionado. Su precio, más bajo que en los países vecinos, incentiva el desvío y el contrabando hacia mercados transfronterizos. Hoy las estaciones de servicio operan con bases de datos fragmentadas por estación y por departamento. Cada punto de venta solo ve sus propias transacciones, y eso deja "puntos ciegos" que los contrabandistas aprovechan con **cargas fraccionadas**: compras pequeñas y aparentemente legales repartidas entre distintas estaciones, horarios y zonas.
 
@@ -31,15 +74,22 @@ El sistema trabaja en tres etapas:
 2. **Análisis de historial:** consulta el comportamiento del par usuario-vehículo a nivel nacional, no solo por estación.
 3. **Generación de alertas:** notifica o bloquea automáticamente cuando detecta patrones irregulares.
 
-## Criterios de detección de anomalías
+## Reglas de detección de anomalías
 
-| Criterio | Ejemplo de alerta |
-|---|---|
-| Exceso de volumen | El vehículo supera el límite permitido en un periodo determinado |
-| Múltiples estaciones | Un mismo vehículo carga en varias estaciones el mismo día |
-| Frecuencia de abastecimiento | Muchas más cargas de las habituales en pocos días |
-| Capacidad del tanque | Volumen cargado incompatible con la capacidad registrada del vehículo |
-| Ubicación geográfica | Cargas en ciudades distantes en un intervalo de tiempo imposible |
+Cada carga se evalúa **antes** de registrarse con la versión de cada regla vigente en su fecha. Las reglas de gravedad ALTA bloquean la operación.
+
+| Regla | Detecta | Efecto |
+|---|---|---|
+| Exceso de volumen | El vehículo supera el volumen permitido en el día, la semana o el mes (umbral más estricto en frontera y en cilindradas bajas) | Alerta; bloquea en frontera |
+| Múltiples estaciones | Un mismo vehículo carga en varias estaciones el mismo día | Alerta |
+| Frecuencia de cargas | Más cargas de las permitidas en un periodo | Alerta |
+| Tanque excedido | Carga mayor que la capacidad registrada del tanque | Bloqueo |
+| Tanque acumulado | Más de dos tanques en 24 horas | Bloqueo |
+| Ubicación imposible | Cargas en estaciones distantes en menos tiempo del necesario para viajar | Bloqueo |
+| Consumo frente al esperado | Consumo semanal muy superior al esperado para su tipo y cilindrada | Alerta |
+| Concentración por persona | Una persona carga varios vehículos distintos en la semana | Alerta |
+| Bidón sin permiso / excede permiso | Compra en bidones sin permiso ANH vigente o por encima de lo autorizado | Bloqueo / alerta |
+| Desbalance con YPFB | La estación vende más de lo recibido más su saldo | Alerta de estación |
 
 ## Consideraciones de diseño
 
@@ -48,6 +98,115 @@ El sistema trabaja en tres etapas:
 
 ## Tecnologías
 
-- **Oracle Database** como gestor de base de datos relacional
-- **SQL** para la definición y consulta de datos
-- **PL/SQL** para procedimientos almacenados y *triggers* que automatizan las validaciones y alertas
+- **Oracle Database 26ai Free** como gestor de base de datos relacional
+- **SQL** y **PL/SQL** (paquetes, vistas, vistas materializadas y *triggers*) para las reglas, la detección y el análisis
+- **Docker** y **Docker Compose** para desplegar Oracle en un contenedor con datos persistentes
+- Previsto: **Node.js + Express** para la aplicación y el dashboard, y **Oracle Cloud Infrastructure** para el despliegue
+
+## Requisitos
+
+| Requisito | Detalle |
+|---|---|
+| Sistema | Linux x86_64 (probado en Ubuntu); en Windows, WSL2 con Docker |
+| Docker | Docker Engine 24 o superior con Compose v2 (probado con 29.9 y Compose 5.6) |
+| Memoria | 4 GB libres (Oracle Free usa hasta 2 GB) |
+| Disco | 20 GB libres: la imagen ocupa unos 8,5 GB y el volumen de datos unos 4,5 GB |
+| Herramientas | `git` y `bash` |
+
+## Instalación
+
+### 1. Construir la imagen de Oracle (una sola vez por máquina)
+
+Oracle no publica la imagen lista en Docker Hub: se construye con los scripts oficiales de
+[oracle/docker-images](https://github.com/oracle/docker-images). La construcción descarga Oracle Database Free y
+tarda unos 10 minutos.
+
+```bash
+git clone https://github.com/oracle/docker-images.git
+cd docker-images/OracleDatabase/SingleInstance/dockerfiles
+./buildContainerImage.sh -v 23.26.0 -f     # -f = edición Free
+docker images oracle/database              # debe aparecer oracle/database:23.26.0-free
+```
+
+La etiqueta `23.26.0` es la del script; adentro se instala la última actualización de esa versión (por ejemplo,
+23.26.2).
+
+### 2. Clonar el repositorio y configurar las claves
+
+```bash
+git clone https://github.com/joelmantillav/Control-deteccion-anomalias-combustible.git
+cd Control-deteccion-anomalias-combustible
+cp .env.example .env
+```
+
+Editar `.env` y cambiar **todas** las claves. Cada una debe tener al menos 12 caracteres, con mayúsculas,
+minúsculas, números y un símbolo, y no usar comillas, espacios ni `$`. El archivo `.env` está en `.gitignore` y
+nunca se sube.
+
+### 3. Crear y levantar la base
+
+```bash
+Scripts/iniciar.sh
+```
+
+La primera vez Oracle crea la base y ejecuta en orden los scripts de `Sql/`: usuario, tablas, datos base,
+paquetes, vistas, triggers, unas 62.000 operaciones simuladas y la seguridad del respaldo. Tarda unos 10 minutos
+y el script muestra cada paso. Al terminar presenta el estado de la solución.
+
+Equivale a `docker compose up -d` seguido de `docker logs -f oracle-combustible` hasta que aparezca
+`DATABASE IS READY TO USE!`.
+
+### 4. Verificar
+
+```bash
+Scripts/estado.sh       # contenedor, instancia, esquema, cuentas y respaldos
+Scripts/conectar.sh     # SQL*Plus como administrador en FREEPDB1, esquema combustible
+```
+
+Una instalación correcta muestra 31 tablas, 0 objetos inválidos y unas 62.000 operaciones, y el log de creación
+no tiene errores:
+
+```bash
+docker logs oracle-combustible 2>&1 | grep -c -E "ORA-|PLS-|SP2-"     # debe dar 0
+```
+
+## Operación
+
+| Tarea | Comando | Datos |
+|---|---|---|
+| Iniciar | `Scripts/iniciar.sh` | Abre los datos guardados en el volumen |
+| Detener | `Scripts/detener.sh` | Cierre ordenado; los datos se conservan |
+| Reiniciar | `Scripts/reiniciar.sh` | Se conservan |
+| Ver el estado | `Scripts/estado.sh` | — |
+| Conectarse | `Scripts/conectar.sh [usuario]` | — |
+| Reconstruir desde cero | `Scripts/reconstruir.sh` | **Se borran** y se vuelven a generar (unos 10 minutos) |
+| Respaldar y recuperar | `Scripts/respaldo/` | Ver [Scripts/README.md](Scripts/README.md) |
+
+La base conserva sus datos al reiniciar o recrear el contenedor (`docker compose down` sin `-v`) porque viven en
+el volumen `oracle-data`. Solo `Scripts/reconstruir.sh` (o `docker compose down -v`) borra el volumen. El
+contenedor se reinicia solo si se cae (`restart: unless-stopped`), y al detenerlo Docker espera hasta 5 minutos el
+cierre ordenado de Oracle.
+
+## Acceso a la base
+
+- **En la misma máquina:** el puerto 1521 se publica solo en `127.0.0.1`. Cadena de conexión:
+  `localhost:1521/FREEPDB1`.
+- **Desde otra máquina:** nunca se abre el puerto 1521 a Internet. Se usa un túnel SSH hacia el servidor y luego
+  se conecta a `localhost:1521/FREEPDB1` desde el equipo local:
+
+  ```bash
+  ssh -L 1521:localhost:1521 usuario@servidor
+  ```
+
+- **Aplicación:** se conecta a `oracle:1521/FREEPDB1` por la red interna `red-combustible`, sin pasar por el
+  puerto publicado.
+
+## Solución de problemas
+
+| Síntoma | Causa y solución |
+|---|---|
+| `Falta ORACLE_PWD, copia .env.example a .env` | No existe `.env`: copiar la plantilla y cambiar las claves |
+| `no existe la imagen oracle/database:23.26.0-free` | Falta el paso 1 de la instalación |
+| `DATABASE SETUP WAS NOT SUCCESSFUL` | Revisar `docker logs oracle-combustible`; corregir el script de `Sql/` que falló y reconstruir (`Scripts/reconstruir.sh`) |
+| `port is already allocated` al iniciar | Otro proceso usa el puerto 1521 (por ejemplo, otro Oracle): detenerlo |
+| La primera creación tarda mucho más de 15 minutos | Verificar memoria y disco libres (`free -h`, `df -h`) |

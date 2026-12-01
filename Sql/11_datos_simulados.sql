@@ -11,7 +11,7 @@
 --   usuarios (personas) 1.000 -> 1.200 + escenarios
 --   vehiculos           1.500 -> 1.600 + escenarios
 --   estaciones             20 -> 25 (14 en Cochabamba, 6 ciudades, 5 fronterizas)
---   operaciones        50.000 -> mas de 55.000 (se verifica al final)
+--   operaciones        50.000 -> unas 60.000 (~340 por dia; se verifica al final)
 --   historial          6 meses -> 182 dias
 -- Perfiles: normal, taxi (uso intensivo legitimo), acopiador, contrabando
 -- en frontera, placa clonada, tanque excedido, cilindrada baja con
@@ -19,7 +19,9 @@
 -- muchos vehiculos, bidon con y sin permiso, estaciones con desbalance
 -- YPFB y un lote adulterado con reclamos.
 -- NO es re-ejecutable (inserta datos). Para repetir: down -v y up -d.
--- Tarda varios minutos.
+-- Tarda unos 5 minutos: actualiza las estadisticas del optimizador mientras
+-- crece el historial (sin eso los planes quedan los de tablas vacias y la
+-- carga tardaba mas de 6 horas).
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;
@@ -83,6 +85,7 @@ DECLARE
   nv      PLS_INTEGER := 0;
   va_id t_n; va_tipo t_v; va_f t_n; va_tank t_n; va_cc t_n; va_c t_n; va_owner t_n;
   va_home t_n; va_sec t_n; va_far t_n; va_prof t_v; va_next t_d; va_last t_d; va_ext t_v;
+  va_chofer t_n;             -- segundo conductor habitual del vehiculo (indice de persona)
   benef_owner t_n;           -- beneficios abiertos por persona
 
   -- Bidones y concentracion
@@ -288,8 +291,8 @@ DECLARE
   FUNCTION perfil(p_tipo IN VARCHAR2, p_f IN PLS_INTEGER, p_tank IN NUMBER, p_cc IN NUMBER) RETURN VARCHAR2 IS
   BEGIN
     IF p_tipo = 'AUTO' AND p_f = 1 AND p_tank >= 63 AND rnd < 0.40 THEN RETURN 'FRO'; END IF;
-    IF p_tipo = 'AUTO' AND p_f = 1 AND p_cc <= 1100 AND rnd < 0.30 THEN RETURN 'CCB'; END IF;
-    IF p_tipo = 'AUTO' AND p_f IN (1, 3) AND p_tank < 60 AND rnd < 0.07 THEN RETURN 'TAX'; END IF;
+    IF p_tipo = 'AUTO' AND p_f = 1 AND p_cc <= 1100 AND rnd < 0.15 THEN RETURN 'CCB'; END IF;
+    IF p_tipo = 'AUTO' AND p_f IN (1, 3) AND p_tank < 60 AND rnd < 0.04 THEN RETURN 'TAX'; END IF;
     IF p_tipo = 'AUTO' AND p_f = 1 AND p_tank BETWEEN 40 AND 56 AND rnd < 0.05 THEN RETURN 'ACO'; END IF;
     IF p_tipo = 'AUTO' AND p_f = 1 AND rnd < 0.015 THEN RETURN 'CLO'; END IF;
     IF p_tipo IN ('AUTO', 'MOTO') AND p_f = 1 AND rnd < 0.013 THEN RETURN 'TQX'; END IF;
@@ -340,6 +343,16 @@ DECLARE
     va_tipo(nv) := l_tipo; va_f(nv) := l_f; va_tank(nv) := l_tank; va_cc(nv) := l_cc;
     va_owner(nv) := p_owner;
     va_ext(nv) := CASE WHEN p_extranjero THEN 'S' ELSE 'N' END;
+    -- Segundo conductor fijo: chofer contratado (1056..1150) si el duenio tiene
+    -- 3 o 4 vehiculos; si no, un familiar (otro propietario). Asi nadie maneja
+    -- muchos vehiculos ajenos por azar (eso queda para el perfil de concentracion).
+    IF p_extranjero THEN
+      va_chofer(nv) := p_owner;
+    ELSIF p_owner > 900 THEN
+      va_chofer(nv) := 1056 + MOD(nv, 95);
+    ELSE
+      va_chofer(nv) := MOD(p_owner + entero(1, 988) - 1, 990) + 1;
+    END IF;
 
     IF p_extranjero THEN
       l_pais  := CASE MOD(nv, 4) WHEN 0 THEN 'PER' WHEN 1 THEN 'ARG' WHEN 2 THEN 'CHL' ELSE 'BRA' END;
@@ -408,9 +421,9 @@ DECLARE
                           WHEN 'CCB' THEN entre(2.0, 2.4)
                           WHEN 'EXT' THEN entre(0.6, 1.0)
                           WHEN 'EXF' THEN entre(0.6, 1.0)
-                          ELSE entre(0.6, 1.15) END;
-    va_next(nv) := c_inicio + entre(0, va_tank(nv) * 0.65 / va_c(nv));
-    va_last(nv) := va_next(nv) - va_tank(nv) * 0.65 / va_c(nv);
+                          ELSE entre(0.3, 0.62) END;
+    va_next(nv) := c_inicio + entre(0, va_tank(nv) * 0.75 / va_c(nv));
+    va_last(nv) := va_next(nv) - va_tank(nv) * 0.75 / va_c(nv);
   END add_vehiculo;
 
   -- ----------------------------------------------------------
@@ -433,7 +446,7 @@ DECLARE
     ev(TO_CHAR(l_seg, 'FM00000') || LPAD(l_seq, 7, '0')) := l_e;
   END add_ev;
 
-  -- Quien carga: el titular casi siempre; a veces un chofer u otra persona
+  -- Quien carga: el titular casi siempre; a veces su segundo conductor u otra persona
   PROCEDURE quien(p_i IN PLS_INTEGER, p_persona OUT NUMBER, p_huella OUT CHAR, p_rfid OUT CHAR) IS
     l_r NUMBER := rnd;
     l_j PLS_INTEGER;
@@ -442,10 +455,10 @@ DECLARE
       p_persona := p_id(va_owner(p_i)); p_huella := 'S'; p_rfid := 'N';
       RETURN;
     END IF;
-    IF l_r < 0.84 THEN
-      l_j := va_owner(p_i);
-    ELSIF l_r < 0.94 THEN
-      l_j := entero(1056, 1150);         -- chofer
+    IF l_r < CASE WHEN va_owner(p_i) > 900 THEN 0.45 ELSE 0.90 END THEN
+      l_j := va_owner(p_i);              -- titular (con 3-4 vehiculos reparte con su chofer)
+    ELSIF l_r < 0.97 THEN
+      l_j := va_chofer(p_i);             -- segundo conductor habitual
     ELSE
       l_j := entero(1, 990);             -- otro propietario
     END IF;
@@ -490,7 +503,7 @@ DECLARE
       quien(p_i, l_per, l_hue, l_rfid);
       add_ev('C', p_i, l_per, l_k, va_f(p_i), l_q, l_t, l_hue, l_rfid);
       va_last(p_i) := l_t;
-      va_next(p_i) := l_t + va_tank(p_i) * entre(0.5, 0.8) / va_c(p_i);
+      va_next(p_i) := l_t + va_tank(p_i) * entre(0.6, 0.9) / va_c(p_i);   -- recarga al gastar 60-90 % del tanque
       l_hoy := l_t;
       l_n := l_n + 1;
     END LOOP;
@@ -538,6 +551,21 @@ DECLARE
         NULL;
     END CASE;
   END planificar_vehiculo;
+
+  -- Estadisticas del optimizador de las tablas que crecen. Sin esto Oracle
+  -- conserva los planes calculados con las tablas vacias (recorridos
+  -- completos) y cada operacion se vuelve mas lenta a medida que crece el
+  -- historial (medido: ~37 veces mas lento). no_invalidate => FALSE obliga
+  -- a recalcular los planes en cache.
+  PROCEDURE actualizar_estadisticas IS
+  BEGIN
+    FOR t IN (SELECT COLUMN_VALUE AS tabla FROM TABLE(sys.odcivarchar2list(
+                'TRANSACCION', 'CARGA_VEHICULAR', 'COMPRA_BIDON', 'DETALLE_TRANSACCION',
+                'ALERTA', 'RECEPCION_COMBUSTIBLE'))) LOOP
+      DBMS_STATS.GATHER_TABLE_STATS(ownname => SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA'), tabname => t.tabla,
+                                    cascade => TRUE, no_invalidate => FALSE);
+    END LOOP;
+  END actualizar_estadisticas;
 
   PROCEDURE ejecutar(p_e IN t_ev) IS
     l_sur  NUMBER;
@@ -777,6 +805,9 @@ BEGIN
   END LOOP;
   DBMS_OUTPUT.PUT_LINE('Vehiculos: ' || nv);
   COMMIT;
+  -- Estadisticas de los maestros antes de generar operaciones (ver actualizar_estadisticas)
+  DBMS_STATS.GATHER_SCHEMA_STATS(ownname => SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA'), cascade => TRUE,
+                                 no_invalidate => FALSE);
 
   -- Permisos de bidon: personas 991..1030 (5 vencen a mitad de la ventana)
   FOR b IN 1 .. 40 LOOP
@@ -847,6 +878,9 @@ BEGIN
     END;
     ev.DELETE;
     COMMIT;
+    IF d IN (1, 4) OR MOD(d + 1, 14) = 0 THEN
+      actualizar_estadisticas;
+    END IF;
     IF MOD(d + 1, 30) = 0 THEN
       DBMS_OUTPUT.PUT_LINE('  dia ' || (d + 1) || ': aprobadas ' || n_aprob || ', bloqueadas ' || n_bloq
                            || ', rechazadas ' || n_err);

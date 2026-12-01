@@ -1,0 +1,78 @@
+# Registro de cambios
+
+Cambios relevantes del proyecto, de lo más reciente a lo más antiguo. Sigue el formato de
+[Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y numeración `MAYOR.MENOR.PARCHE`:
+cada versión publicada en `main` lleva una etiqueta de git con su número.
+
+Cada PR agrega su línea en **Sin publicar**, dentro del grupo que corresponda (Agregado, Cambiado,
+Corregido, Eliminado), con el número de la PR y el autor.
+
+## [Sin publicar]
+
+## [0.4.0] - 2026-12-01
+
+Base de datos en Docker completa hasta el punto 3.4 del enunciado, y estructura final del repositorio.
+
+### Agregado
+- Estructura final del repositorio: `App/`, `Despliegue/` y `Documentacion/` (seguridad, pruebas,
+  manuales), con un README en cada carpeta (Joel).
+- README principal como guía para la evaluación: dónde está cada punto del enunciado y cada entregable
+  (Joel).
+- `CHANGELOG.md`, `CONTRIBUTING.md` (ramas, commits, PR y conflictos) y plantilla de PR (Joel).
+- `Sql/12_seguridad.sh`: perfil de cuentas de servicio, rol `rol_backup` y cuenta `u_backup` que solo
+  puede exportar (#5, Joel).
+- `Scripts/respaldo/`: respaldo lógico con Data Pump y respaldo físico en frío, con sus restauraciones,
+  verificación SHA-256 y retención; política de respaldo en `Scripts/README.md` (#5, Joel).
+- `Scripts/`: `iniciar.sh`, `detener.sh`, `reiniciar.sh`, `reconstruir.sh`, `estado.sh` y
+  `conectar.sh` (#6, Joel).
+- Guía de instalación, operación, acceso y solución de problemas en `README.md`; descripción de los
+  scripts de creación en `Sql/README.md` (#6, Joel).
+- Descripción (`COMMENT ON`) de las 208 columnas en `02_tablas.sql` y verificación de que ninguna quede
+  sin describir (#4, Joel).
+- Diagramas de arquitectura física y lógica (Joel).
+- Informe con las secciones 1 (requerimientos) y 2 (diseño), diagramas de casos de uso y modelos E-R,
+  lógico y físico (Joel, 2026-11-25).
+
+### Cambiado
+- `11_datos_simulados.sql`: unas 62.000 operaciones (antes ~112.000), un segundo conductor fijo por
+  vehículo y estadísticas del optimizador durante la carga. La reconstrucción completa baja de más de
+  6 horas a unos 6 minutos (#4, Joel).
+- `docker-compose.yml`: `stop_grace_period: 5m` para el cierre ordenado de Oracle (#6, Joel).
+
+### Corregido
+- Prueba del ejemplo 3 en `08_pkg_analisis.sql`, que fallaba al re-ejecutarla sobre la base con datos
+  (Joel).
+- `10_triggers.sql` recompila el esquema al final: las vistas materializadas quedaban por compilar al
+  re-ejecutar los paquetes (Joel).
+- Los mensajes de `01_usuario.sh` no se mostraban (#5, Joel).
+
+## [0.3.0] - 2026-11-22
+
+### Agregado
+- `09_pkg_usuarios.sql`: usuarios de la aplicación, autenticación con bloqueo por intentos y cambio de
+  clave (Paul).
+- `10_triggers.sql`: triggers de integridad, inmutabilidad del historial y bitácora (Paul).
+- `11_datos_simulados.sql`: generador de datos sintéticos coherentes de 6 meses (Joel).
+
+### Corregido
+- Errores de compilación del generador de datos simulados (Jared).
+
+## [0.2.0] - 2026-11-21
+
+### Agregado
+- `06_pkg_deteccion.sql`, `07_pkg_transacciones.sql` y `08_pkg_analisis.sql`: detección de anomalías,
+  registro de operaciones y análisis, con pruebas que se deshacen al terminar (Jared).
+- `03_datos_base.sql`: catálogos, ubicación, precios y reglas versionadas (Jared, 2026-11-18).
+
+### Cambiado
+- Modelo rehecho con 31 tablas, reglas por cilindrada y departamento, 22 vistas y 2 vistas
+  materializadas; `pkg_reglas` antes de las vistas; claves leídas desde `.env` (Jared, 2026-11-18).
+
+## [0.1.0] - 2026-11-04
+
+### Agregado
+- `docker-compose.yml` y primeros scripts SQL del modelo (Jared).
+- Investigación comparativa del problema (LG4) y primer modelo E-R (LG5) (Joel, 2026-10-15).
+
+[Sin publicar]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/compare/v0.4.0...working
+[0.4.0]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v0.4.0
