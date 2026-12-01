@@ -17,7 +17,7 @@
 #      Sin archivo usa el respaldo mas reciente de backups/logico/.
 # ============================================================
 set -euo pipefail
-source "$(dirname "$0")/comun.sh"
+source "$(dirname "$0")/../comun.sh"
 
 ARCHIVO=""; REEMPLAZAR=0; CONSERVAR=0
 for a in "$@"; do

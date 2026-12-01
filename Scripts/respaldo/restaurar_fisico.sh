@@ -10,7 +10,7 @@
 #      Sin archivo usa el respaldo mas reciente de backups/fisico/.
 # ============================================================
 set -euo pipefail
-source "$(dirname "$0")/comun.sh"
+source "$(dirname "$0")/../comun.sh"
 
 ARCHIVO=""; SI=0
 for a in "$@"; do

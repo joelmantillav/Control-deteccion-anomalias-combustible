@@ -1,7 +1,24 @@
 # Scripts
 
 Utilitarios que se ejecutan a mano sobre la base ya creada. Todos se corren desde la raíz del repositorio,
-en la máquina donde corre Docker.
+en la máquina donde corre Docker. `comun.sh` tiene las variables y funciones que comparten.
+
+## Operación
+
+| Script | Qué hace |
+|---|---|
+| `iniciar.sh` | Verifica `.env` e imagen, levanta el contenedor y espera a que la base esté lista (en la primera creación muestra cada script de `Sql/`). Termina mostrando el estado |
+| `detener.sh` | Cierre ordenado (`SHUTDOWN IMMEDIATE`, hasta 5 minutos); los datos quedan en el volumen |
+| `reiniciar.sh` | `detener.sh` + `iniciar.sh` |
+| `reconstruir.sh` | Borra contenedor y volumen, recrea la base desde `Sql/` y muestra el tiempo, los errores del log y la verificación de los datos. Pide escribir `RECONSTRUIR` (o `--si`) |
+| `estado.sh` | Contenedor (salud, puertos, red, volumen), instancia, tablespace, esquema, cuentas y últimos respaldos |
+| `conectar.sh [usuario]` | SQL*Plus dentro del contenedor: sin argumento, como administrador en `FREEPDB1` con el esquema `combustible`; con un usuario, pide su clave. Acepta SQL por la entrada estándar |
+
+```bash
+Scripts/conectar.sh                                   # sesion interactiva de administrador
+echo "SELECT COUNT(*) FROM transaccion;" | Scripts/conectar.sh
+Scripts/conectar.sh u_backup                          # como otra cuenta (pide la clave)
+```
 
 ## Respaldo y recuperación (`respaldo/`)
 
