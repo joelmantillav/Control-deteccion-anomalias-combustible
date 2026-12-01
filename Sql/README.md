@@ -1,1 +1,31 @@
+# Sql
 
+Scripts de creación de la base. El contenedor los ejecuta **una sola vez**, en orden alfabético, cuando el volumen
+de datos está vacío (primera creación o `Scripts/reconstruir.sh`). Los `.sh` leen claves del `.env`.
+
+| Script | Contenido | Re-ejecutable |
+|---|---|---|
+| `01_usuario.sh` | Tablespace `tbs_combustible`, usuario dueño `combustible` y directorio de respaldo `dir_backup` | No |
+| `02_tablas.sql` | **Estructura**: 31 tablas, secuencia, restricciones, índices y descripción de cada columna | No |
+| `03_datos_base.sql` | Catálogos, departamentos, municipios, precios, tipos de regla y reglas versionadas | No |
+| `04_pkg_reglas.sql` | Paquete de reglas y precios vigentes en una fecha, y versionado de reglas | Sí |
+| `05_vistas.sql` | 22 vistas y 2 vistas materializadas | Sí |
+| `06_pkg_deteccion.sql` | Detección de anomalías, alertas, conciliación con YPFB y revisión de alertas | Sí |
+| `07_pkg_transacciones.sql` | Única entrada de operaciones: valida, evalúa, aprueba o bloquea y aplica precios | Sí |
+| `08_pkg_analisis.sql` | Consumo acumulado y esperado, historial, alertas por exceso, reportes y clasificación | Sí |
+| `09_pkg_usuarios.sql` | Usuarios de la aplicación: alta, autenticación con bloqueo y cambio de clave | Sí |
+| `10_triggers.sql` | Triggers de integridad, inmutabilidad del historial y bitácora | Sí |
+| `11_datos_simulados.sql` | **Población**: 6 meses de datos sintéticos coherentes (unas 62.000 operaciones) | No |
+| `12_seguridad.sh` | Perfiles, roles y cuentas con privilegios mínimos (por ahora, la cuenta de respaldo) | Sí |
+
+Cada script termina con una verificación que falla con `-20999` si algo no cuadra, y los paquetes incluyen pruebas
+que se deshacen al terminar.
+
+Re-ejecutar un script re-ejecutable sobre la base ya creada:
+
+```bash
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/06_pkg_deteccion.sql
+docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/12_seguridad.sh
+```
+
+Los que no son re-ejecutables (01, 02, 03 y 11) se aplican reconstruyendo la base desde cero.
