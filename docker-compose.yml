@@ -7,6 +7,9 @@ services:
     image: oracle/database:23.26.0-free
     container_name: oracle-combustible
     restart: unless-stopped
+    # Tiempo para el cierre ordenado de Oracle (SHUTDOWN IMMEDIATE) en stop/down;
+    # el valor por defecto de Docker (10 s) puede forzar la detencion
+    stop_grace_period: 5m
     ports:
       # Solo desde la propia maquina. Acceso remoto: tunel SSH (nunca abrir 1521 a Internet)
       - "127.0.0.1:1521:1521"
