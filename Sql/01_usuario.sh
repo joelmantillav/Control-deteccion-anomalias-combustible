@@ -21,8 +21,8 @@ mkdir -p /opt/oracle/oradata/backup
 
 "$ORACLE_HOME"/bin/sqlplus -s / as sysdba <<EOF
 WHENEVER SQLERROR EXIT SQL.SQLCODE
-SET SERVEROUTPUT ON
 ALTER SESSION SET CONTAINER = FREEPDB1;
+SET SERVEROUTPUT ON
 
 -- Tablespace propio del proyecto, en la misma carpeta que USERS
 DECLARE
