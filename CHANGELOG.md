@@ -9,7 +9,21 @@ Corregido, Eliminado), con el número de la PR y el autor.
 
 ## [Sin publicar]
 
-## [0.4.0] - 2026-12-01
+## [0.4.1] - 2026-11-30
+
+Informe completo hasta el punto 3.4 del enunciado.
+
+### Agregado
+- Informe: secciones 3 (arquitectura Docker + Oracle) y 4 (datos sintéticos), con evidencias de
+  persistencia, puertos, red interna, respaldo y recuperación (Joel).
+
+### Cambiado
+- Informe: secciones 1 y 2 más compactas (casos de uso críticos y tecnologías en tablas; claves foráneas
+  e índices agrupados), justificación de las claves foráneas sin índice y volumen de datos actualizado
+  (Joel).
+- Diagramas de arquitectura renombrados a `3_12_arquitectura_*.png` por su sección en el informe (Joel).
+
+## [0.4.0] - 2026-11-30
 
 Base de datos en Docker completa hasta el punto 3.4 del enunciado, y estructura final del repositorio.
 
@@ -74,5 +88,6 @@ Base de datos en Docker completa hasta el punto 3.4 del enunciado, y estructura 
 - `docker-compose.yml` y primeros scripts SQL del modelo (Jared).
 - Investigación comparativa del problema (LG4) y primer modelo E-R (LG5) (Joel, 2026-10-15).
 
-[Sin publicar]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/compare/v0.4.0...working
+[Sin publicar]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/compare/v0.4.1...working
+[0.4.1]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v0.4.1
 [0.4.0]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v0.4.0
