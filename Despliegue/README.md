@@ -6,7 +6,7 @@ Configuración del despliegue en la nube (punto 3.5 del enunciado).
 
 ## Diseño previsto
 
-Ver [Diagramas/3_arquitectura_fisica.png](../Diagramas/3_arquitectura_fisica.png).
+Ver [Diagramas/3_12_arquitectura_fisica.png](../Diagramas/3_12_arquitectura_fisica.png).
 
 | Elemento | Detalle |
 |---|---|
