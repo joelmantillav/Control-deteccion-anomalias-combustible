@@ -1,11 +1,11 @@
 #!/bin/bash
 # ============================================================
 # comun.sh
-# Variables y funciones compartidas por los scripts de respaldo.
-# No se ejecuta solo: lo cargan los demas con "source".
+# Variables y funciones compartidas por los scripts de operacion y de
+# respaldo. No se ejecuta solo: lo cargan los demas con "source".
 # ============================================================
 
-RAIZ=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+RAIZ=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 CONTENEDOR=${CONTENEDOR:-oracle-combustible}
 
 # Carpeta de Data Pump dentro del contenedor (directorio dir_backup)
@@ -22,6 +22,11 @@ RETENCION_BD=2                               # copias dentro del volumen
 msg()   { echo "[$(date +%H:%M:%S)] $*"; }
 error() { echo "[ERROR] $*" >&2; exit 1; }
 
+# docker compose desde la raiz del repositorio (donde estan el compose y el .env)
+compose() {
+  (cd "$RAIZ" && docker compose "$@")
+}
+
 contenedor_activo() {
   [ "$(docker inspect -f '{{.State.Running}}' "$CONTENEDOR" 2>/dev/null)" = "true" ]
 }
@@ -35,9 +40,33 @@ esperar_bd() {
   done
 }
 
+# Sigue el log desde el instante p_desde (segundos Unix) hasta que la base
+# avisa que esta lista. En la primera creacion muestra cada script que
+# ejecuta. Falla si la creacion no termino bien o si pasan p_minutos.
+# (El healthcheck no sirve para esto: la base ya responde mientras aun
+# corren los scripts de creacion.)
+esperar_listo() {
+  local desde=$1 limite=$(( $(date +%s) + ${2:-30} * 60 )) vistos=0 log n
+  while true; do
+    log=$(docker logs --since "$desde" "$CONTENEDOR" 2>&1 || true)
+    n=$(echo "$log" | grep -c "running /opt/oracle/scripts/setup/" || true)
+    if [ "$n" -gt "$vistos" ]; then
+      echo "$log" | grep "running /opt/oracle/scripts/setup/" | tail -n +$((vistos + 1)) | sed 's|.*/setup/|    ejecutando |'
+      vistos=$n
+    fi
+    if echo "$log" | grep -q "DATABASE SETUP WAS NOT SUCCESSFUL"; then
+      error "la creacion de la base fallo (ver: docker logs $CONTENEDOR)"
+    fi
+    echo "$log" | grep -q "DATABASE IS READY TO USE" && break
+    [ "$(date +%s)" -lt "$limite" ] || error "la base no estuvo lista a tiempo (ver: docker logs $CONTENEDOR)"
+    sleep 10
+  done
+  ERRORES_LOG=$(echo "$log" | grep -c -E "ORA-|PLS-|SP2-" || true)
+}
+
 # Ejecuta SQL (por la entrada estandar) como SYSDBA dentro del PDB
 sql_pdb() {
-  { echo "SET PAGESIZE 0 FEEDBACK OFF HEADING OFF TRIMSPOOL ON LINESIZE 300"
+  { echo "SET PAGESIZE 0 FEEDBACK OFF HEADING OFF TRIMSPOOL ON TAB OFF LINESIZE 300"
     echo "WHENEVER SQLERROR EXIT SQL.SQLCODE"
     echo "ALTER SESSION SET CONTAINER = FREEPDB1;"
     cat

@@ -10,7 +10,7 @@
 # Uso: Scripts/respaldo/respaldo_logico.sh
 # ============================================================
 set -euo pipefail
-source "$(dirname "$0")/comun.sh"
+source "$(dirname "$0")/../comun.sh"
 
 contenedor_activo || error "el contenedor $CONTENEDOR no esta en ejecucion"
 esperar_bd 1

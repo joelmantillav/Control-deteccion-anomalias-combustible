@@ -11,7 +11,7 @@
 # Uso: Scripts/respaldo/respaldo_fisico.sh
 # ============================================================
 set -euo pipefail
-source "$(dirname "$0")/comun.sh"
+source "$(dirname "$0")/../comun.sh"
 
 contenedor_activo || error "el contenedor $CONTENEDOR no esta en ejecucion"
 VOLUMEN=$(volumen_datos)
