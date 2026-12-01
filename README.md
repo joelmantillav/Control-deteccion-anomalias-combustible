@@ -24,8 +24,8 @@ sección 5 del enunciado; el entregable 18 es este repositorio.
 |---|---|---|---|
 | 3.1 Requerimientos | [Informe](Informes/Informe_proyecto.pdf), sección 1 · [casos de uso](Diagramas/1_8_casos_de_uso.png) | 1 | ✅ |
 | 3.2 Diseño y modelado | [Informe](Informes/Informe_proyecto.pdf), sección 2 · [Diagramas/](Diagramas/) (E-R, lógico, físico) · diccionario en la sección 2.10 y en la base (`COMMENT ON`) | 2, 3, 4 | ✅ |
-| 3.3 Docker + Oracle | [docker-compose.yml](docker-compose.yml) · [.env.example](.env.example) · [Instalación](#instalación) · [Operación](#operación) · [respaldo y recuperación](Scripts/README.md) · [arquitectura física](Diagramas/3_arquitectura_fisica.png) y [lógica](Diagramas/3_arquitectura_logica.png) | 8 | ✅ (informe en redacción) |
-| 3.4 Datos sintéticos | [Sql/02_tablas.sql](Sql/02_tablas.sql) (estructura) · [Sql/11_datos_simulados.sql](Sql/11_datos_simulados.sql) (población) · [Sql/README.md](Sql/README.md) | 5, 6 | ✅ (informe en redacción) |
+| 3.3 Docker + Oracle | [Informe](Informes/Informe_proyecto.pdf), sección 3 · [docker-compose.yml](docker-compose.yml) · [.env.example](.env.example) · [Instalación](#instalación) · [Operación](#operación) · [respaldo y recuperación](Scripts/README.md) · [arquitectura física](Diagramas/3_12_arquitectura_fisica.png) y [lógica](Diagramas/3_12_arquitectura_logica.png) | 8 | ✅ |
+| 3.4 Datos sintéticos | [Informe](Informes/Informe_proyecto.pdf), sección 4 · [Sql/02_tablas.sql](Sql/02_tablas.sql) (estructura) · [Sql/11_datos_simulados.sql](Sql/11_datos_simulados.sql) (población) · [Sql/README.md](Sql/README.md) | 5, 6 | ✅ |
 | 3.5 Cloud | [Despliegue/](Despliegue/) | 9 | Pendiente |
 | 3.6 Seguridad | [Sql/12_seguridad.sh](Sql/12_seguridad.sh) · [Documentacion/seguridad/](Documentacion/seguridad/) | 12 | En curso |
 | 3.7 Interfaz gráfica | [App/](App/) | 10 | Pendiente |
