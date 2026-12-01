@@ -1,14 +1,57 @@
+# Sistema inteligente para el control y análisis del abastecimiento de combustibles en Bolivia
+
+Proyecto final del **Taller de Base de Datos (G:2)**, Facultad de Ciencias y Tecnología, Universidad Mayor de
+San Simón, II-2026. Docente: Ing. Efraín Luna.
+
+Base de datos nacional unificada en **Oracle Database 26ai Free sobre Docker** que relaciona personas,
+propietarios, vehículos, estaciones y cada operación de abastecimiento, y aplica reglas versionadas en el
+tiempo para detectar y bloquear patrones de contrabando y acopio.
+
 ## Integrantes
 
-- Choconi Mamani Paul
-- Mantilla Villaca Joel Matias 
-- Viraca Rodriguez Gerson Jared
+| Integrante | Cuenta de GitHub |
+|---|---|
+| Choconi Mamani Paul | `Stirven7` |
+| Mantilla Villaca Joel Matias | `joelmantillav` |
+| Viraca Rodriguez Gerson Jared | `gersonJviracaR` |
 
-# Sistema de Base de Datos Nacional para el Control del Contrabando de Hidrocarburos
+## Guía para la evaluación
 
-Proyecto académico del **Taller de Base de Datos (G:2)**, Facultad de Ciencias y Tecnología, Universidad Mayor de San Simón.
+Dónde encontrar cada punto del enunciado y su estado. Los números de entregable corresponden a la
+sección 5 del enunciado; el entregable 18 es este repositorio.
 
-## Descripción
+| Punto del enunciado | Dónde verlo | Entregables | Estado |
+|---|---|---|---|
+| 3.1 Requerimientos | [Informe](Informes/Informe_proyecto.pdf), sección 1 · [casos de uso](Diagramas/1_8_casos_de_uso.png) | 1 | ✅ |
+| 3.2 Diseño y modelado | [Informe](Informes/Informe_proyecto.pdf), sección 2 · [Diagramas/](Diagramas/) (E-R, lógico, físico) · diccionario en la sección 2.10 y en la base (`COMMENT ON`) | 2, 3, 4 | ✅ |
+| 3.3 Docker + Oracle | [docker-compose.yml](docker-compose.yml) · [.env.example](.env.example) · [Instalación](#instalación) · [Operación](#operación) · [respaldo y recuperación](Scripts/README.md) · [arquitectura física](Diagramas/3_arquitectura_fisica.png) y [lógica](Diagramas/3_arquitectura_logica.png) | 8 | ✅ (informe en redacción) |
+| 3.4 Datos sintéticos | [Sql/02_tablas.sql](Sql/02_tablas.sql) (estructura) · [Sql/11_datos_simulados.sql](Sql/11_datos_simulados.sql) (población) · [Sql/README.md](Sql/README.md) | 5, 6 | ✅ (informe en redacción) |
+| 3.5 Cloud | [Despliegue/](Despliegue/) | 9 | Pendiente |
+| 3.6 Seguridad | [Sql/12_seguridad.sh](Sql/12_seguridad.sh) · [Documentacion/seguridad/](Documentacion/seguridad/) | 12 | En curso |
+| 3.7 Interfaz gráfica | [App/](App/) | 10 | Pendiente |
+| 3.8 Dashboard | [App/](App/) | 11 | Pendiente |
+| 3.9 SQL y PL/SQL | [Sql/04](Sql/04_pkg_reglas.sql) a [Sql/10](Sql/10_triggers.sql): 5 paquetes, 22 vistas, 2 vistas materializadas, 29 triggers | 7 | En curso |
+| 3.10 Auditoría | [Documentacion/seguridad/](Documentacion/seguridad/) | 13 | Pendiente |
+| 3.11 Monitoreo y optimización | [Documentacion/pruebas/](Documentacion/pruebas/) | 14 | Pendiente |
+| 4 Repositorio y trabajo colaborativo | Este repositorio · [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [pull requests](https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/pulls?q=is%3Apr) | 18 | En curso |
+| 6 Pruebas | [Documentacion/pruebas/](Documentacion/pruebas/) | 15 | Pendiente |
+| Manuales | [Documentacion/manuales/](Documentacion/manuales/) | 16, 17 | Pendiente |
+
+## Estructura del repositorio
+
+| Carpeta o archivo | Contenido |
+|---|---|
+| [Sql/](Sql/) | Scripts de creación de la base, ejecutados en orden al crear el contenedor: estructura, datos base, paquetes PL/SQL, vistas, triggers, datos simulados y seguridad |
+| [Scripts/](Scripts/) | Operación (iniciar, detener, reconstruir, estado, conectar), respaldo y recuperación; luego pruebas y monitoreo |
+| [App/](App/) | Aplicación web y dashboard |
+| [Despliegue/](Despliegue/) | Configuración del despliegue en la nube |
+| [Documentacion/](Documentacion/) | Seguridad, evidencias de pruebas y manuales |
+| [Diagramas/](Diagramas/) | Casos de uso, modelos E-R, lógico y físico, y arquitectura |
+| [Informes/](Informes/) | Informe del proyecto |
+| `docker-compose.yml`, `.env.example` | Contenedor de Oracle, red, volumen, puerto y plantilla de claves |
+| `CHANGELOG.md`, `CONTRIBUTING.md` | Registro de cambios y reglas de trabajo del equipo |
+
+## El problema
 
 En Bolivia, el combustible es un recurso estratégico y subvencionado. Su precio, más bajo que en los países vecinos, incentiva el desvío y el contrabando hacia mercados transfronterizos. Hoy las estaciones de servicio operan con bases de datos fragmentadas por estación y por departamento. Cada punto de venta solo ve sus propias transacciones, y eso deja "puntos ciegos" que los contrabandistas aprovechan con **cargas fraccionadas**: compras pequeñas y aparentemente legales repartidas entre distintas estaciones, horarios y zonas.
 
@@ -31,15 +74,22 @@ El sistema trabaja en tres etapas:
 2. **Análisis de historial:** consulta el comportamiento del par usuario-vehículo a nivel nacional, no solo por estación.
 3. **Generación de alertas:** notifica o bloquea automáticamente cuando detecta patrones irregulares.
 
-## Criterios de detección de anomalías
+## Reglas de detección de anomalías
 
-| Criterio | Ejemplo de alerta |
-|---|---|
-| Exceso de volumen | El vehículo supera el límite permitido en un periodo determinado |
-| Múltiples estaciones | Un mismo vehículo carga en varias estaciones el mismo día |
-| Frecuencia de abastecimiento | Muchas más cargas de las habituales en pocos días |
-| Capacidad del tanque | Volumen cargado incompatible con la capacidad registrada del vehículo |
-| Ubicación geográfica | Cargas en ciudades distantes en un intervalo de tiempo imposible |
+Cada carga se evalúa **antes** de registrarse con la versión de cada regla vigente en su fecha. Las reglas de gravedad ALTA bloquean la operación.
+
+| Regla | Detecta | Efecto |
+|---|---|---|
+| Exceso de volumen | El vehículo supera el volumen permitido en el día, la semana o el mes (umbral más estricto en frontera y en cilindradas bajas) | Alerta; bloquea en frontera |
+| Múltiples estaciones | Un mismo vehículo carga en varias estaciones el mismo día | Alerta |
+| Frecuencia de cargas | Más cargas de las permitidas en un periodo | Alerta |
+| Tanque excedido | Carga mayor que la capacidad registrada del tanque | Bloqueo |
+| Tanque acumulado | Más de dos tanques en 24 horas | Bloqueo |
+| Ubicación imposible | Cargas en estaciones distantes en menos tiempo del necesario para viajar | Bloqueo |
+| Consumo frente al esperado | Consumo semanal muy superior al esperado para su tipo y cilindrada | Alerta |
+| Concentración por persona | Una persona carga varios vehículos distintos en la semana | Alerta |
+| Bidón sin permiso / excede permiso | Compra en bidones sin permiso ANH vigente o por encima de lo autorizado | Bloqueo / alerta |
+| Desbalance con YPFB | La estación vende más de lo recibido más su saldo | Alerta de estación |
 
 ## Consideraciones de diseño
 
@@ -48,21 +98,10 @@ El sistema trabaja en tres etapas:
 
 ## Tecnologías
 
-- **Oracle Database** como gestor de base de datos relacional
-- **SQL** para la definición y consulta de datos
-- **PL/SQL** para procedimientos almacenados y *triggers* que automatizan las validaciones y alertas
-- **Docker** y **Docker Compose** para desplegar Oracle Database 26ai Free en un contenedor con datos persistentes
-
-## Estructura del repositorio
-
-| Carpeta o archivo | Contenido |
-|---|---|
-| `docker-compose.yml` | Servicio `oracle`: contenedor, red, volumen, puerto y variables |
-| `.env.example` | Plantilla de las claves (se copia a `.env`, que nunca se sube) |
-| `Sql/` | Scripts de creación de la base, ejecutados en orden al crear el contenedor (ver [Sql/README.md](Sql/README.md)) |
-| `Scripts/` | Operación, conexión, respaldo y recuperación (ver [Scripts/README.md](Scripts/README.md)) |
-| `Diagramas/` | Modelos E-R, lógico y físico, y casos de uso |
-| `Informes/` | Informe del proyecto |
+- **Oracle Database 26ai Free** como gestor de base de datos relacional
+- **SQL** y **PL/SQL** (paquetes, vistas, vistas materializadas y *triggers*) para las reglas, la detección y el análisis
+- **Docker** y **Docker Compose** para desplegar Oracle en un contenedor con datos persistentes
+- Previsto: **Node.js + Express** para la aplicación y el dashboard, y **Oracle Cloud Infrastructure** para el despliegue
 
 ## Requisitos
 

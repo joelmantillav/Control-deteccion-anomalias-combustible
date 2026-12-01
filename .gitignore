@@ -5,3 +5,25 @@
 backups/
 *.dmp
 *.log
+
+# Respaldos comprimidos del volumen
+*.tar.gz
+*.tar.gz.sha256
+
+# Aplicacion (Node.js)
+node_modules/
+npm-debug.log*
+App/.env
+
+# Despliegue: claves y configuracion local de la nube
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+.oci/
+Despliegue/.env
+
+# Editores y sistema
+.vscode/
+.idea/
+.DS_Store
