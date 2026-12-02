@@ -9,6 +9,15 @@ Corregido, Eliminado), con el número de la PR y el autor.
 
 ## [Sin publicar]
 
+### Agregado
+- `App/`: dashboard básico de solo lectura (Node.js 22 + Express + EJS + Chart.js) con 5 indicadores,
+  operaciones por mes, alertas por regla, estaciones con más bloqueos, vehículos con más alertas y últimas
+  alertas pendientes; contenedor sin root y healthcheck `/salud` (Paul).
+- `Sql/12_seguridad.sh`: rol `rol_app` y cuenta `u_app` que solo leen las vistas del esquema, con su
+  verificación (Paul).
+- `Despliegue/`: `docker-compose.prod.yml` (app y Caddy) y `Caddyfile` con HTTPS automático por el 443;
+  `Scripts/desplegar.sh` y variable `DOMINIO` en `.env.example` (Paul).
+
 ## [0.4.1] - 2026-11-30
 
 Informe completo hasta el punto 3.4 del enunciado.

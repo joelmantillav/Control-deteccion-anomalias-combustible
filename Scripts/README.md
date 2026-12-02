@@ -12,6 +12,7 @@ en la máquina donde corre Docker. `comun.sh` tiene las variables y funciones qu
 | `reiniciar.sh` | `detener.sh` + `iniciar.sh` |
 | `reconstruir.sh` | Borra contenedor y volumen, recrea la base desde `Sql/` y muestra el tiempo, los errores del log y la verificación de los datos. Pide escribir `RECONSTRUIR` (o `--si`) |
 | `estado.sh` | Contenedor (salud, puertos, red, volumen), instancia, tablespace, esquema, cuentas y últimos respaldos |
+| `desplegar.sh` | Nube: construye la aplicación y levanta Oracle, app y Caddy (HTTPS) con `Despliegue/docker-compose.prod.yml`. Requiere `DOMINIO` en el `.env` |
 | `conectar.sh [usuario]` | SQL*Plus dentro del contenedor: sin argumento, como administrador en `FREEPDB1` con el esquema `combustible`; con un usuario, pide su clave. Acepta SQL por la entrada estándar |
 
 ```bash
