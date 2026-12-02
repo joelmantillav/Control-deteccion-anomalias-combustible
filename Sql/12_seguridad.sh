@@ -12,15 +12,20 @@
 # Contenido actual:
 #   - prof_servicio: perfil de las cuentas de servicio (no personas).
 #   - rol_backup y u_backup: exportacion Data Pump del esquema.
+#   - rol_app y u_app: cuenta de servicio de la aplicacion; por ahora
+#     solo lee las vistas (dashboard). EXECUTE sobre los paquetes se
+#     agrega cuando la aplicacion registre operaciones.
 # Pendiente en este mismo script: perfil de personas, demas roles y
-# cuentas (u_dba, u_app, u_analista, u_auditor, u_monitor...), duenio
+# cuentas (u_dba, u_analista, u_auditor, u_monitor...), duenio
 # sin login, datos sensibles y jobs.
 # ============================================================
 
-if [ -z "${BACKUP_PWD:-}" ]; then
-  echo "[ERROR] 12_seguridad.sh: falta la variable BACKUP_PWD (ver .env.example)"
-  return 1 2>/dev/null || exit 1
-fi
+for v in BACKUP_PWD APP_DB_PWD; do
+  if [ -z "${!v:-}" ]; then
+    echo "[ERROR] 12_seguridad.sh: falta la variable $v (ver .env.example)"
+    return 1 2>/dev/null || exit 1
+  fi
+done
 
 "$ORACLE_HOME"/bin/sqlplus -s / as sysdba <<EOF
 WHENEVER SQLERROR EXIT SQL.SQLCODE
@@ -100,6 +105,55 @@ GRANT rol_backup TO u_backup;
 ALTER USER u_backup DEFAULT ROLE ALL;
 
 -- ------------------------------------------------------------
+-- Aplicacion: rol_app y u_app.
+-- La aplicacion nunca lee ni escribe las tablas directamente: rol_app
+-- recibe SELECT solo sobre las vistas (V_%) y vistas materializadas
+-- (MV_%) del esquema combustible. Se recorre el catalogo para que una
+-- vista nueva quede cubierta al re-ejecutar este script.
+-- u_app no tiene cuota: no puede crear objetos.
+-- ------------------------------------------------------------
+CREATE ROLE IF NOT EXISTS rol_app;
+GRANT CREATE SESSION TO rol_app;
+
+BEGIN
+  FOR r IN (SELECT object_name FROM dba_objects
+             WHERE owner = 'COMBUSTIBLE'
+               AND object_type IN ('VIEW', 'MATERIALIZED VIEW')
+               AND (object_name LIKE 'V\_%' ESCAPE '\' OR object_name LIKE 'MV\_%' ESCAPE '\')) LOOP
+    EXECUTE IMMEDIATE 'GRANT SELECT ON combustible.' || r.object_name || ' TO rol_app';
+  END LOOP;
+END;
+/
+
+DECLARE
+  l_n NUMBER;
+BEGIN
+  SELECT COUNT(*) INTO l_n FROM dba_users WHERE username = 'U_APP';
+  IF l_n = 0 THEN
+    EXECUTE IMMEDIATE 'CREATE USER u_app IDENTIFIED BY "${APP_DB_PWD}"'
+                      || ' DEFAULT TABLESPACE users PROFILE prof_servicio';
+    DBMS_OUTPUT.PUT_LINE('Usuario u_app creado');
+  ELSE
+    BEGIN
+      EXECUTE IMMEDIATE 'ALTER USER u_app IDENTIFIED BY "${APP_DB_PWD}" ACCOUNT UNLOCK';
+      DBMS_OUTPUT.PUT_LINE('Usuario u_app: clave sincronizada con el .env');
+    EXCEPTION
+      WHEN OTHERS THEN
+        IF SQLCODE = -28007 THEN   -- la clave no cambio (no se puede reutilizar)
+          EXECUTE IMMEDIATE 'ALTER USER u_app ACCOUNT UNLOCK';
+          DBMS_OUTPUT.PUT_LINE('Usuario u_app: clave sin cambios');
+        ELSE
+          RAISE;
+        END IF;
+    END;
+    EXECUTE IMMEDIATE 'ALTER USER u_app DEFAULT TABLESPACE users PROFILE prof_servicio';
+  END IF;
+END;
+/
+GRANT rol_app TO u_app;
+ALTER USER u_app DEFAULT ROLE ALL;
+
+-- ------------------------------------------------------------
 -- Verificacion
 -- ------------------------------------------------------------
 DECLARE
@@ -143,10 +197,42 @@ BEGIN
    WHERE grantee = 'ROL_BACKUP' AND table_name = 'DIR_BACKUP' AND privilege IN ('READ', 'WRITE');
   chequear('rol_backup lee y escribe en dir_backup', l_n = 2);
 
+  SELECT COUNT(*) INTO l_n FROM dba_users
+   WHERE username = 'U_APP' AND account_status = 'OPEN' AND profile = 'PROF_SERVICIO';
+  chequear('u_app abierto y con perfil prof_servicio', l_n = 1);
+
+  SELECT COUNT(*) INTO l_n FROM dba_role_privs WHERE grantee = 'U_APP';
+  chequear('u_app solo tiene el rol rol_app', l_n = 1);
+
+  SELECT COUNT(*) INTO l_n FROM dba_sys_privs WHERE grantee = 'U_APP';
+  chequear('u_app sin privilegios de sistema directos', l_n = 0);
+  SELECT COUNT(*) INTO l_n FROM dba_tab_privs WHERE grantee = 'U_APP';
+  chequear('u_app sin permisos directos sobre objetos', l_n = 0);
+
+  SELECT COUNT(*) INTO l_n FROM dba_sys_privs WHERE grantee = 'ROL_APP';
+  chequear('rol_app solo tiene CREATE SESSION como privilegio de sistema', l_n = 1);
+
+  -- (una vista materializada figura tambien como TABLE con el mismo nombre)
+  SELECT COUNT(*) INTO l_n FROM dba_tab_privs p
+   WHERE p.grantee = 'ROL_APP'
+     AND (p.privilege <> 'SELECT'
+          OR NOT EXISTS (SELECT 1 FROM dba_objects o
+                          WHERE o.owner = p.owner AND o.object_name = p.table_name
+                            AND o.object_type IN ('VIEW', 'MATERIALIZED VIEW')));
+  chequear('rol_app solo lee vistas (nada sobre tablas, sin escritura)', l_n = 0);
+
+  SELECT COUNT(*) INTO l_n FROM dba_objects o
+   WHERE o.owner = 'COMBUSTIBLE' AND o.object_type IN ('VIEW', 'MATERIALIZED VIEW')
+     AND (o.object_name LIKE 'V\_%' ESCAPE '\' OR o.object_name LIKE 'MV\_%' ESCAPE '\')
+     AND NOT EXISTS (SELECT 1 FROM dba_tab_privs p
+                      WHERE p.grantee = 'ROL_APP' AND p.owner = 'COMBUSTIBLE'
+                        AND p.table_name = o.object_name AND p.privilege = 'SELECT');
+  chequear('rol_app lee todas las vistas del esquema', l_n = 0);
+
   IF l_falla IS NOT NULL THEN
     RAISE_APPLICATION_ERROR(-20999, '12_seguridad: ' || SUBSTR(l_falla, 1, 1500));
   END IF;
-  DBMS_OUTPUT.PUT_LINE('OK    seguridad del respaldo configurada');
+  DBMS_OUTPUT.PUT_LINE('OK    seguridad del respaldo y de la aplicacion configurada');
 END;
 /
 EXIT
