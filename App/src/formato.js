@@ -1,0 +1,31 @@
+// Formato de numeros y fechas para las vistas (estilo de Bolivia)
+const numero = new Intl.NumberFormat('es-BO', { maximumFractionDigits: 0 });
+const decimal = new Intl.NumberFormat('es-BO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const fecha = new Intl.DateTimeFormat('es-BO', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/La_Paz' });
+const fechaHora = new Intl.DateTimeFormat('es-BO', {
+  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/La_Paz',
+});
+
+// Nombre legible de cada regla (los codigos de la base no llevan tildes)
+const REGLAS = {
+  EXCESO_VOLUMEN: 'Exceso de volumen',
+  MULTIPLES_ESTACIONES: 'Múltiples estaciones',
+  FRECUENCIA_CARGAS: 'Frecuencia de cargas',
+  TANQUE_EXCEDIDO: 'Tanque excedido',
+  TANQUE_ACUMULADO: 'Tanque acumulado',
+  UBICACION_IMPOSIBLE: 'Ubicación imposible',
+  CONSUMO_VS_ESPERADO: 'Consumo frente al esperado',
+  CONCENTRACION_PROPIETARIO: 'Concentración por persona',
+  BIDON_SIN_PERMISO: 'Bidón sin permiso',
+  BIDON_EXCEDE_PERMISO: 'Bidón excede permiso',
+  DESBALANCE_YPFB: 'Desbalance con YPFB',
+};
+
+module.exports = {
+  n: (v) => numero.format(v ?? 0),
+  pct: (v) => `${decimal.format(v ?? 0)} %`,
+  fecha: (v) => (v ? fecha.format(v) : '—'),
+  fechaHora: (v) => (v ? fechaHora.format(v) : '—'),
+  regla: (codigo) =>
+    REGLAS[codigo] || (codigo || '').toLowerCase().replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()),
+};

@@ -1,0 +1,84 @@
+const path = require('path');
+const express = require('express');
+const config = require('./config');
+const db = require('./db');
+const formato = require('./formato');
+
+const app = express();
+const raiz = path.join(__dirname, '..');
+
+app.disable('x-powered-by');
+app.set('view engine', 'ejs');
+app.set('views', path.join(raiz, 'views'));
+app.locals.f = formato;
+
+// Encabezados de seguridad basicos (Caddy agrega HSTS)
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'same-origin',
+    'Content-Security-Policy':
+      "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'",
+  });
+  next();
+});
+
+// Archivos estaticos propios y librerias servidas desde node_modules (sin CDN)
+app.use('/static', express.static(path.join(raiz, 'public')));
+app.use('/vendor/bootstrap', express.static(path.join(raiz, 'node_modules/bootstrap/dist'), { maxAge: '7d' }));
+app.use('/vendor/chart.js', express.static(path.join(raiz, 'node_modules/chart.js/dist'), { maxAge: '7d' }));
+
+// Salud: la usa el healthcheck del contenedor (comprueba tambien la base)
+app.get('/salud', async (req, res) => {
+  try {
+    await db.consultar('SELECT 1 AS ok FROM dual');
+    res.json({ estado: 'ok' });
+  } catch {
+    res.status(503).json({ estado: 'sin base de datos' });
+  }
+});
+
+app.use('/', require('./rutas/dashboard'));
+
+app.use((req, res) => {
+  res.status(404).render('error', { titulo: 'Página no encontrada', detalle: 'La dirección no existe.' });
+});
+
+// Errores: el detalle va al log del contenedor, nunca al navegador
+app.use((err, req, res, next) => {
+  console.error(new Date().toISOString(), req.method, req.originalUrl, err);
+  res.status(500).render('error', {
+    titulo: 'No se pudieron cargar los datos',
+    detalle: 'La base de datos no respondió. Intente de nuevo en unos minutos.',
+  });
+});
+
+async function arrancar() {
+  // Oracle puede tardar en estar lista: reintenta el pool antes de rendirse
+  for (let intento = 1; ; intento++) {
+    try {
+      await db.iniciar();
+      break;
+    } catch (err) {
+      if (intento >= 30) throw err;
+      console.warn(`Base no disponible (intento ${intento}/30): ${err.message}`);
+      await new Promise((r) => setTimeout(r, 10000));
+    }
+  }
+  const servidor = app.listen(config.puerto, () => {
+    console.log(`App escuchando en el puerto ${config.puerto}`);
+  });
+  const detener = async () => {
+    servidor.close();
+    await db.cerrar();
+    process.exit(0);
+  };
+  process.on('SIGTERM', detener);
+  process.on('SIGINT', detener);
+}
+
+arrancar().catch((err) => {
+  console.error('No se pudo arrancar la app:', err.message);
+  process.exit(1);
+});

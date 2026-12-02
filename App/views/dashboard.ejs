@@ -1,0 +1,127 @@
+<%- include('parciales/cabecera', { titulo: 'Dashboard' }) %>
+<main class="container-xl py-4">
+
+  <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+    <div>
+      <h1 class="h4 mb-1">Dashboard de abastecimiento y anomalías</h1>
+      <p class="text-secondary small mb-0">
+        Operaciones del <%= f.fecha(indicadores.desde) %> al <%= f.fecha(indicadores.hasta) %> ·
+        actualizado <%= f.fechaHora(generado) %>
+      </p>
+    </div>
+  </div>
+
+  <!-- Indicadores principales -->
+  <section class="row g-3 mb-4" aria-label="Indicadores principales">
+    <div class="col-6 col-lg">
+      <div class="tarjeta"><div class="etiqueta">Operaciones</div>
+        <div class="valor"><%= f.n(indicadores.operaciones) %></div>
+        <div class="nota">cargas y bidones registrados</div></div>
+    </div>
+    <div class="col-6 col-lg">
+      <div class="tarjeta"><div class="etiqueta">Bloqueadas</div>
+        <div class="valor"><%= f.n(indicadores.bloqueadas) %></div>
+        <div class="nota"><%= f.pct(indicadores.tasaBloqueo) %> de las operaciones</div></div>
+    </div>
+    <div class="col-6 col-lg">
+      <div class="tarjeta"><div class="etiqueta">Alertas generadas</div>
+        <div class="valor"><%= f.n(indicadores.alertas) %></div>
+        <div class="nota">incumplimientos de reglas</div></div>
+    </div>
+    <div class="col-6 col-lg">
+      <div class="tarjeta"><div class="etiqueta">Alertas pendientes</div>
+        <div class="valor"><%= f.n(indicadores.pendientes) %></div>
+        <div class="nota">esperan revisión del fiscalizador</div></div>
+    </div>
+    <div class="col-12 col-lg">
+      <div class="tarjeta"><div class="etiqueta">Monto vendido</div>
+        <div class="valor">Bs <%= f.n(indicadores.montoBs) %></div>
+        <div class="nota">operaciones aprobadas</div></div>
+    </div>
+  </section>
+
+  <!-- Graficos -->
+  <section class="row g-3 mb-4">
+    <div class="col-lg-6">
+      <div class="panel">
+        <h2 class="h6">Operaciones por mes</h2>
+        <p class="text-secondary small">Aprobadas y bloqueadas por las reglas de gravedad alta.</p>
+        <div class="grafico"><canvas id="graficoMes" aria-label="Operaciones aprobadas y bloqueadas por mes" role="img"></canvas></div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="panel">
+        <h2 class="h6">Alertas por regla</h2>
+        <p class="text-secondary small">Total de incumplimientos de cada regla de detección.</p>
+        <div class="grafico"><canvas id="graficoRegla" aria-label="Alertas por regla de detección" role="img"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tablas -->
+  <section class="row g-3 mb-4">
+    <div class="col-lg-6">
+      <div class="panel">
+        <h2 class="h6">Estaciones con más operaciones bloqueadas</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Estación</th><th>Departamento</th><th class="text-end">Aprobadas</th><th class="text-end">Bloqueadas</th></tr></thead>
+            <tbody>
+              <% estaciones.forEach((e) => { %>
+              <tr><td><%= e.ESTACION %></td><td><%= e.DEPARTAMENTO %></td>
+                <td class="text-end"><%= f.n(e.APROBADAS) %></td><td class="text-end fw-semibold"><%= f.n(e.BLOQUEADAS) %></td></tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="panel">
+        <h2 class="h6">Vehículos con más alertas</h2>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>#</th><th>Placa</th><th class="text-end">Alertas</th><th class="text-end">Graves</th><th class="text-end">En cargas bloqueadas</th><th>Última</th></tr></thead>
+            <tbody>
+              <% vehiculos.forEach((v) => { %>
+              <tr><td><%= v.PUESTO %></td><td class="font-monospace"><%= v.PLACA %></td>
+                <td class="text-end fw-semibold"><%= f.n(v.NRO_ALERTAS) %></td><td class="text-end"><%= f.n(v.NRO_ALERTAS_ALTAS) %></td>
+                <td class="text-end"><%= f.n(v.EN_CARGAS_BLOQUEADAS) %></td><td class="small"><%= f.fecha(v.ULTIMA_ALERTA) %></td></tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel mb-2">
+    <h2 class="h6">Últimas alertas pendientes de revisión</h2>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Detectada</th><th>Regla</th><th>Gravedad</th><th>Estación</th><th>Departamento</th><th>Placa</th></tr></thead>
+        <tbody>
+          <% pendientes.forEach((a) => { %>
+          <tr><td class="small"><%= f.fechaHora(a.FECHA_DETECCION) %></td><td><%= f.regla(a.CODIGO_REGLA) %></td>
+            <td><span class="gravedad gravedad-<%= (a.GRAVEDAD || '').toLowerCase() %>"><%= a.GRAVEDAD %></span></td>
+            <td><%= a.ESTACION %></td><td><%= a.DEPARTAMENTO %></td><td class="font-monospace"><%= a.PLACA || '—' %></td></tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<script type="application/json" id="datos"><%- JSON.stringify({
+  meses: porMes.map((m) => m.MES),
+  hasta: indicadores.hasta,
+  aprobadas: porMes.map((m) => m.APROBADAS),
+  bloqueadas: porMes.map((m) => m.BLOQUEADAS),
+  reglas: porRegla.map((r) => f.regla(r.CODIGO_REGLA)),
+  totalesRegla: porRegla.map((r) => r.TOTAL),
+  bloqueanteRegla: porRegla.map((r) => r.BLOQUEANTE === 'S'),
+}).replace(/</g, '\\u003c') %></script>
+<script src="/vendor/chart.js/chart.umd.js"></script>
+<script src="/static/js/dashboard.js"></script>
+<%- include('parciales/pie') %>

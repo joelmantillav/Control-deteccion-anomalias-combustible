@@ -1,0 +1,22 @@
+{
+  "name": "combustible-app",
+  "version": "0.1.0",
+  "description": "Interfaz web y dashboard del sistema de control de abastecimiento de combustible",
+  "private": true,
+  "main": "src/servidor.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/servidor.js",
+    "dev": "node --watch src/servidor.js"
+  },
+  "dependencies": {
+    "bootstrap": "^5.3.8",
+    "chart.js": "^4.5.1",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "oracledb": "^6.10.0"
+  }
+}

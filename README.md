@@ -26,10 +26,10 @@ sección 5 del enunciado; el entregable 18 es este repositorio.
 | 3.2 Diseño y modelado | [Informe](Informes/Informe_proyecto.pdf), sección 2 · [Diagramas/](Diagramas/) (E-R, lógico, físico) · diccionario en la sección 2.10 y en la base (`COMMENT ON`) | 2, 3, 4 | ✅ |
 | 3.3 Docker + Oracle | [Informe](Informes/Informe_proyecto.pdf), sección 3 · [docker-compose.yml](docker-compose.yml) · [.env.example](.env.example) · [Instalación](#instalación) · [Operación](#operación) · [respaldo y recuperación](Scripts/README.md) · [arquitectura física](Diagramas/3_12_arquitectura_fisica.png) y [lógica](Diagramas/3_12_arquitectura_logica.png) | 8 | ✅ |
 | 3.4 Datos sintéticos | [Informe](Informes/Informe_proyecto.pdf), sección 4 · [Sql/02_tablas.sql](Sql/02_tablas.sql) (estructura) · [Sql/11_datos_simulados.sql](Sql/11_datos_simulados.sql) (población) · [Sql/README.md](Sql/README.md) | 5, 6 | ✅ |
-| 3.5 Cloud | [Despliegue/](Despliegue/) | 9 | Pendiente |
+| 3.5 Cloud | [Despliegue/](Despliegue/) · [Scripts/desplegar.sh](Scripts/desplegar.sh) | 9 | En curso |
 | 3.6 Seguridad | [Sql/12_seguridad.sh](Sql/12_seguridad.sh) · [Documentacion/seguridad/](Documentacion/seguridad/) | 12 | En curso |
-| 3.7 Interfaz gráfica | [App/](App/) | 10 | Pendiente |
-| 3.8 Dashboard | [App/](App/) | 11 | Pendiente |
+| 3.7 Interfaz gráfica | [App/](App/) | 10 | En curso |
+| 3.8 Dashboard | [App/](App/) (dashboard básico) | 11 | En curso |
 | 3.9 SQL y PL/SQL | [Sql/04](Sql/04_pkg_reglas.sql) a [Sql/10](Sql/10_triggers.sql): 5 paquetes, 22 vistas, 2 vistas materializadas, 29 triggers | 7 | En curso |
 | 3.10 Auditoría | [Documentacion/seguridad/](Documentacion/seguridad/) | 13 | Pendiente |
 | 3.11 Monitoreo y optimización | [Documentacion/pruebas/](Documentacion/pruebas/) | 14 | Pendiente |

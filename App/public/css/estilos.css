@@ -1,0 +1,36 @@
+:root {
+  --azul: #1f4e79;
+  --azul-claro: #5b8fc7;
+  --rojo: #b42318;
+  --ambar: #b54708;
+  --fondo: #f4f6f9;
+  --borde: #dde3ea;
+}
+
+body { background: var(--fondo); color: #1d2733; }
+
+.barra { background: var(--azul); }
+
+.tarjeta, .panel {
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 0.6rem;
+  padding: 1rem 1.1rem;
+  height: 100%;
+}
+
+.tarjeta .etiqueta { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: #5b6675; }
+.tarjeta .valor { font-size: 1.6rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 0.15rem 0; }
+.tarjeta .nota { font-size: 0.78rem; color: #6b7685; }
+
+.panel h2 { margin-bottom: 0.2rem; }
+.grafico { position: relative; height: 300px; }
+
+.table { font-size: 0.86rem; }
+.table td, .table th { font-variant-numeric: tabular-nums; }
+.table thead th { color: #5b6675; font-weight: 600; border-bottom-color: var(--borde); }
+
+.gravedad { font-size: 0.72rem; font-weight: 600; padding: 0.12rem 0.45rem; border-radius: 1rem; }
+.gravedad-alta { background: #fde8e7; color: var(--rojo); }
+.gravedad-media { background: #fef0e1; color: var(--ambar); }
+.gravedad-baja { background: #e8eef6; color: var(--azul); }

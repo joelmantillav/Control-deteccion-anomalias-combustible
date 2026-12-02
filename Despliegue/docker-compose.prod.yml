@@ -1,0 +1,54 @@
+# Produccion en la nube: agrega la aplicacion y el proxy HTTPS al contenedor de Oracle.
+# Se usa junto con el docker-compose.yml de la raiz (las rutas son relativas a la raiz):
+#   docker compose -f docker-compose.yml -f Despliegue/docker-compose.prod.yml up -d --build
+# o con Scripts/desplegar.sh
+services:
+  app:
+    build: ./App
+    image: combustible-app:latest
+    container_name: app-combustible
+    restart: unless-stopped
+    environment:
+      DB_USUARIO: u_app
+      DB_CLAVE: ${APP_DB_PWD:?Falta APP_DB_PWD}
+      DB_CADENA: oracle:1521/FREEPDB1
+      PUERTO: "3000"
+    # Sin "ports": la app solo se alcanza desde la red interna (por Caddy)
+    expose:
+      - "3000"
+    depends_on:
+      oracle:
+        condition: service_healthy
+    networks:
+      - red-combustible
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy-combustible
+    restart: unless-stopped
+    environment:
+      # Nombre con el que se publica el sitio. Sin dominio propio sirve
+      # <ip-con-guiones>.sslip.io, que apunta a la IP publica de la VM.
+      DOMINIO: ${DOMINIO:?Falta DOMINIO en el .env, por ejemplo 144-33-20-80.sslip.io}
+    ports:
+      # Unico puerto publicado a Internet. El certificado se obtiene por el 443 (TLS-ALPN)
+      - "443:443"
+    volumes:
+      - ./Despliegue/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - app
+    networks:
+      - red-combustible
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  caddy-data:
+  caddy-config:
