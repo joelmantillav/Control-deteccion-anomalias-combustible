@@ -64,6 +64,33 @@ else
   return 1 2>/dev/null || exit 1
 fi
 
+# ------------------------------------------------------------
+# Listener en todas las interfaces del contenedor.
+# listener.ora tambien vive en el volumen y la imagen lo genera con el
+# nombre del contenedor que creo la base. Si el contenedor se recrea
+# (docker compose down / up, cambio de imagen, nueva VM) su nombre cambia y
+# el listener deja de aceptar conexiones por la red: la aplicacion y los
+# clientes ya no entran. Con 0.0.0.0 escucha sin depender del nombre.
+# No expone nada: fuera del contenedor el 1521 solo se publica en
+# 127.0.0.1 (docker-compose.yml) y la nube no abre ese puerto.
+# ------------------------------------------------------------
+LISTENER="$(readlink -f "$ORACLE_HOME/network/admin/listener.ora")"
+if [ -f "$LISTENER" ]; then
+  sed -i -E 's/\(HOST = [^)]*\)\(PORT = 1521\)/(HOST = 0.0.0.0)(PORT = 1521)/' "$LISTENER"
+  # Reinicio completo (si la direccion no servia, el listener ni siquiera arranco)
+  "$ORACLE_HOME"/bin/lsnrctl stop >/dev/null 2>&1 || true
+  "$ORACLE_HOME"/bin/lsnrctl start >/dev/null
+  echo "ALTER SYSTEM REGISTER;" | "$ORACLE_HOME"/bin/sqlplus -s / as sysdba >/dev/null
+  for i in $(seq 1 30); do
+    "$ORACLE_HOME"/bin/lsnrctl services 2>/dev/null | grep -qi 'freepdb1' && break
+    sleep 2
+  done
+  echo "Listener escuchando en 0.0.0.0:1521 ($LISTENER)"
+else
+  echo "[ERROR] 18_seguridad.sh: no existe $LISTENER"
+  return 1 2>/dev/null || exit 1
+fi
+
 "$ORACLE_HOME"/bin/sqlplus -s / as sysdba <<EOF
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 SET DEFINE OFF
@@ -239,6 +266,11 @@ GRANT SELECT_CATALOG_ROLE TO rol_administrador;
 -- (separacion de funciones). Solo escribe en dir_backup.
 GRANT DATAPUMP_EXP_FULL_DATABASE TO rol_backup;
 GRANT READ, WRITE ON DIRECTORY dir_backup TO rol_backup;
+-- El respaldo debe exportar TODAS las filas: sin esta exencion Data Pump avisa
+-- ORA-39181 (datos posiblemente parciales) en cada tabla con politica por
+-- fila. No amplia lo que el rol ya puede leer (DATAPUMP_EXP_FULL_DATABASE
+-- exporta la base completa); es la unica cuenta exenta.
+GRANT EXEMPT ACCESS POLICY TO rol_backup;
 
 -- Auditor: lee la auditoria unificada (AUDIT_VIEWER, no puede purgarla ni
 -- cambiar politicas) y las dos bitacoras de la aplicacion. Son los unicos
@@ -683,8 +715,11 @@ BEGIN
   chequear('7 politicas de acceso por fila activas', l_n = 7);
   SELECT COUNT(*) INTO l_n FROM dba_sys_privs
    WHERE privilege = 'EXEMPT ACCESS POLICY'
-     AND (grantee LIKE 'ROL\_%' ESCAPE '\' OR grantee LIKE 'U\_%' ESCAPE '\' OR grantee = 'COMBUSTIBLE');
-  chequear('ninguna cuenta del proyecto esta exenta de las politicas por fila', l_n = 0);
+     AND (grantee LIKE 'ROL\_%' ESCAPE '\' OR grantee LIKE 'U\_%' ESCAPE '\' OR grantee = 'COMBUSTIBLE')
+     AND grantee <> 'ROL_BACKUP';
+  chequear('solo el respaldo (rol_backup) esta exento de las politicas por fila', l_n = 0);
+  SELECT COUNT(*) INTO l_n FROM dba_sys_privs WHERE privilege = 'EXEMPT ACCESS POLICY' AND grantee = 'ROL_BACKUP';
+  chequear('rol_backup exporta todas las filas (EXEMPT ACCESS POLICY)', l_n = 1);
 
   -- Datos sensibles, tareas y cuentas demo
   SELECT COUNT(*) INTO l_n FROM redaction_policies

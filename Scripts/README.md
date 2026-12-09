@@ -21,6 +21,22 @@ echo "SELECT COUNT(*) FROM transaccion;" | Scripts/conectar.sh
 Scripts/conectar.sh u_backup                          # como otra cuenta (pide la clave)
 ```
 
+## Pruebas (`pruebas/`)
+
+| Script | Qué prueba |
+|---|---|
+| `ejecutar_pruebas.sh [--rapido] [test_NN ...]` | Corre todas (o las indicadas), guarda la salida con fecha en `Documentacion/pruebas/resultados/` y resume OK y FALLO por archivo. `--rapido` omite la de recuperación |
+| `test_01_integridad.sql` | Claves foráneas, únicos, CHECK, NOT NULL, inserción y actualización válidas, historial inmutable, beneficios, vigencias de reglas y precios, categorías, versionado de reglas |
+| `test_02_operaciones.sql` | Motivos de precio, validaciones, bidón, cuota por fecha y por departamento, bloqueo que no suma, tickets y tiempo de respuesta |
+| `test_03_alertas.sql` | Cada regla de detección de punta a punta (estado guardado y alerta), conciliación con YPFB y revisión de alertas |
+| `test_04_consultas.sql` | Vistas del dashboard, agregados, `RANK`, `LAG`, `RATIO_TO_REPORT`, `HAVING`, vistas materializadas, `pkg_analisis` e invariantes |
+| `test_05_acceso_app.sql` | Política de claves y bloqueo de la cuenta tras 5 intentos fallidos |
+| `test_06_seguridad.sh` | Cada cuenta (con su clave del `.env`): lo permitido funciona y lo prohibido falla; acceso por fila, enmascaramiento, puertos y cifrado |
+| `test_07_auditoria.sh` | Quién, cuándo, qué objeto y qué operación; inicios fallidos; datos sensibles; actividad administrativa; la auditoría no se puede borrar |
+| `test_08_recuperacion.sh` | Datos iguales tras reiniciar y tras recrear los contenedores, y respaldo lógico restaurado en un esquema de prueba |
+
+Detalle de los códigos de cada prueba en [Documentacion/pruebas/](../Documentacion/pruebas/README.md).
+
 ## Respaldo y recuperación (`respaldo/`)
 
 | Script | Qué hace | Base en línea |

@@ -6,6 +6,9 @@ services:
   oracle:
     image: oracle/database:23.26.0-free
     container_name: oracle-combustible
+    # Nombre de equipo fijo: no cambia al recrear el contenedor (la configuracion
+    # de red de Oracle que guarda el volumen lo usa)
+    hostname: oracle-combustible
     restart: unless-stopped
     # Tiempo para el cierre ordenado de Oracle (SHUTDOWN IMMEDIATE) en stop/down;
     # el valor por defecto de Docker (10 s) puede forzar la detencion

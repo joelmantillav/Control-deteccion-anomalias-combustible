@@ -35,6 +35,11 @@ Corregido, Eliminado), con el número de la PR y el autor.
 - `Sql/03_datos_base.sql`: tipos de regla de referencia `AUTONOMIA_MINIMA` (3 y 7 días) y `VARIACION_VENTAS` (50 %), umbrales de los
   indicadores de estaciones (Joel).
 
+- `Scripts/pruebas/`: pruebas funcionales y técnicas con los códigos del plan (T01–T40, P01, C01–C09, I1–I9, S01–S08,
+  A01–A06, R01–R03): integridad, reglas de negocio, alertas de punta a punta, consultas analíticas, autenticación,
+  seguridad con cada cuenta, auditoría y recuperación. `ejecutar_pruebas.sh` las corre y guarda la salida con fecha en
+  `Documentacion/pruebas/resultados/` (Joel).
+
 ### Cambiado
 - `Sql/`: los scripts de la aplicación pasan de 13-18 a 12-17 y la seguridad de 12 a 18, al final, porque concentra **todos** los
   `GRANT` del proyecto (12 a 17 ya no otorgan permisos). Re-ejecutar `18_seguridad.sh` después de crear vistas o paquetes (Joel).
@@ -55,6 +60,11 @@ Corregido, Eliminado), con el número de la PR y el autor.
   Docker la mataba a los 5 minutos; ahora se cierra al instante (Joel).
 - `App/src/db.js`: al crear la base desde cero la app quedaba escuchando sin haberse conectado (el pool se crea sin probar la
   conexión) y la primera petición fallaba; ahora prueba una conexión real y reintenta hasta que exista `u_app` (Joel).
+- `Sql/18_seguridad.sh`: al recrear el contenedor (`docker compose down` y `up`, nueva imagen o nueva VM) el listener quedaba
+  con el nombre del contenedor anterior y nadie podía conectarse por la red, ni la aplicación; ahora escucha en
+  `0.0.0.0` dentro del contenedor (fuera sigue publicado solo en `127.0.0.1`) y el compose fija el nombre del equipo (Joel).
+- `Sql/18_seguridad.sh`: con el acceso por fila el respaldo lógico terminaba con `ORA-39181` (datos posiblemente
+  parciales); `rol_backup` queda como única cuenta exenta de esas políticas (Joel).
 - `App/src/db.js`: tras reiniciar Oracle (por ejemplo en un respaldo físico) la primera petición podía fallar con
   `ORA-01109`; la app vuelve a pedir la conexión una vez (Joel).
 
