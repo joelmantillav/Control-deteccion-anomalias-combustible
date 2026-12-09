@@ -3,7 +3,7 @@
 Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerencial (punto 3.8).
 
 > **Estado:** en curso. Hay **acceso con sesión y menú por rol**, la **gestión de usuarios y propietarios** (solo
-> `ADMIN`), el **registro de abastecimientos** (solo `OPERADOR`) con su ficha de ticket y un **dashboard básico de solo lectura** (`/`). Faltan los formularios de operaciones, vehículos,
+> `ADMIN`), el **registro de abastecimientos** (solo `OPERADOR`) con su ficha de ticket, el **historial de consumo** (con el alcance de cada rol) y un **dashboard básico de solo lectura** (`/`). Faltan los formularios de operaciones, vehículos,
 > estaciones y los 9 indicadores del equipo (3 por integrante). La interfaz es solo para escritorio.
 
 ## Qué hay hoy
@@ -15,13 +15,14 @@ Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerenci
 | Dashboard | `src/rutas/dashboard.js` | `GET /` (solo `ADMIN`, `FISCALIZADOR` y `ANALISTA`) |
 | Usuarios | `src/rutas/usuarios.js`, `src/servicios/usuarios.js`, `src/repositorio/usuarios.js` | Listado, alta, edición, estados y contraseña (solo `ADMIN`) |
 | Abastecimientos | `src/rutas/operaciones.js`, `src/servicios/operaciones.js`, `src/repositorio/operaciones.js` | Formulario (solo `OPERADOR`) y ficha de ticket (`ADMIN`, `FISCALIZADOR` y `OPERADOR`) |
+| Historial | `src/rutas/historial.js`, `src/servicios/historial.js`, `src/repositorio/historial.js` | Historial individual (`OPERADOR`, `ADMIN`, `FISCALIZADOR`) y resúmenes (`ANALISTA`) |
 | Propietarios | `src/rutas/propietarios.js`, `src/servicios/personas.js`, `src/repositorio/personas.js` | Listado, alta, edición y ficha con titularidad (solo `ADMIN`) |
 | Sesión y roles | `src/middleware/sesion.js` | Sesión, CSRF, `requiereSesion` y `requiereRol(...)` |
 | Menú | `src/menu.js` | Pantallas y roles que las ven; de aquí salen el menú y la pantalla de inicio de cada rol |
 | Autenticación | `src/servicios/acceso.js`, `src/repositorio/acceso.js` | Llama a `combustible.pkg_acceso` (que usa `pkg_usuarios.f_autenticar`) |
 | Servicio | `src/servicios/dashboard.js` | Junta los datos y los reutiliza 60 s (`CACHE_SEGUNDOS`) |
 | Repositorio | `src/repositorio/dashboard.js` | Consultas **solo a vistas**: `v_rendimiento_estacion`, `v_resumen_anomalias`, `v_ranking_vehiculos_alertas`, `v_alertas_pendientes`, `mv_ventas_estacion_dia` |
-| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/`, `views/abastecimientos/`, `views/operaciones/` | Login, inicio, dashboard (5 indicadores, 2 gráficos y 3 tablas) y los dos módulos de administración |
+| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/`, `views/abastecimientos/`, `views/operaciones/`, `views/historial/` | Login, inicio, dashboard (5 indicadores, 2 gráficos y 3 tablas) y los dos módulos de administración |
 | Salud | `GET /salud` | Responde `ok` si la base contesta; sin sesión, lo usa el healthcheck del contenedor |
 
 Bootstrap y Chart.js se sirven desde `node_modules` (sin CDN) y las páginas no tienen scripts ni estilos en línea,
@@ -246,6 +247,63 @@ internacional). Bloqueada: «Cantidad solicitada» y el **motivo del bloqueo**, 
 | `ADMIN`, `FISCALIZADOR` | De todas las estaciones |
 | `ANALISTA` | Ninguna (403) |
 
+## Historial de consumo
+
+`/historial` lo abren los cuatro roles, pero **cada rol ve solo su alcance y el servidor lo aplica en cada consulta** (no basta con
+ocultar botones). Una operación es una fila de `v_historial_carga`; los totales se calculan sobre esas filas, así que una operación
+que activó varias reglas se cuenta una sola vez.
+
+| Rol | Qué recibe |
+|---|---|
+| `OPERADOR` | Historial individual **solo de su estación** (la de la sesión; un `?estacion=` del navegador se ignora). Fichas solo de su estación |
+| `ADMIN`, `FISCALIZADOR` | Historial individual de **todas las estaciones** y fichas de cualquier ticket |
+| `ANALISTA` | **Solo resúmenes**: por periodo (mes o día), estación y combustible, y por regla de detección. Conteo de aprobadas y bloqueadas y volumen despachado. Sin nombres, documentos, placas, tickets ni enlaces al detalle; los parámetros `placa`, `persona`, `estado` y `tipo` se ignoran y `/operaciones/:ticket` le da 403 |
+
+**Historial individual.** Filtros por fecha (desde y hasta), estación (no para el operador), combustible, placa (parcial), persona (nombre o
+documento), estado y modalidad. Por defecto muestra los últimos 30 días; al enviar el formulario se respeta lo escrito, incluidas
+las fechas vacías. Diez filas por página y los enlaces de página conservan los filtros. Cada fila separa la **cantidad solicitada** del
+**volumen despachado** (en una bloqueada el despachado es «—»). Las compras en bidón no tienen placa y se marcan «Bidón». «Ver detalle» abre la ficha de la tarea 3.
+
+**Totales del filtro.** Consumo = solo operaciones **aprobadas**; lo solicitado en las bloqueadas se muestra aparte («no despachado») y nunca
+suma al volumen despachado. Litros y metros cúbicos se muestran separados porque no se pueden sumar.
+
+**Resumen del analista.** Sale de las vistas agregadas `v_resumen_operaciones_dia`, `v_resumen_reglas_dia` y `v_resumen_alertas_dia`, que no tienen
+columnas de personas, placas, vehículos ni tickets. En «Por regla» una operación con varias reglas aparece en cada una, por eso esas filas no se suman entre sí;
+«Operaciones que activaron al menos una regla» cuenta cada operación una sola vez.
+
+**Dashboard.** Para el `ANALISTA` el dashboard ya no incluye el ranking de vehículos con placas ni las alertas pendientes una por una: recibe las
+alertas pendientes agrupadas por regla y estación. `ADMIN` y `FISCALIZADOR` ven lo mismo que antes; cada alcance tiene su propia copia en memoria. El resto del dashboard no cambió.
+
+## Probar el historial
+
+Requiere `15_pkg_abastecimiento.sql` y `16_historial.sql` aplicados y las cuentas de prueba de «Cuenta de prueba».
+
+| Prueba | Resultado esperado |
+|---|---|
+| Entrar como `operador01` y abrir Historial | Solo operaciones de su estación; sin selector ni columna de estación |
+| Añadir `?estacion=<otra>` a la dirección | Se ignora: sigue mostrando su estación |
+| Filtrar por estado, combustible, placa parcial, persona, modalidad y fechas, y combinarlos | El total coincide con la consulta equivalente en Oracle |
+| Modalidad «Compra en bidón» | Filas con «Bidón» en lugar de placa |
+| Ir a la página 2 y a una fuera de rango | Los filtros se conservan; una página inexistente muestra la última |
+| Abrir `/operaciones/<ticket de otra estación>` como operador | 404 |
+| Totales con y sin combustible | Aprobadas y bloqueadas separadas; el volumen despachado no incluye las bloqueadas; litros y m³ por separado |
+| Entrar como `fiscal01` o `admin` | Todas las estaciones; filtro por estación; «Ver detalle» abre cualquier ticket |
+| Entrar como `analista01` | Resúmenes sin placas, personas ni tickets; ni `Ver detalle` ni enlaces a `/operaciones/` |
+| Como analista, añadir `?placa=...&persona=...` y abrir `/operaciones/<ticket>` | Los parámetros no cambian nada; la ficha da 403 |
+| Dashboard como `analista01` / como `fiscal01` | El analista no ve placas ni el ranking de vehículos; el fiscalizador sí |
+
+Comprobar los agregados contra Oracle (como administrador de la base):
+
+```bash
+docker exec -i oracle-combustible sqlplus -s / as sysdba <<'SQL'
+ALTER SESSION SET CONTAINER = FREEPDB1;
+SELECT estado, COUNT(*), SUM(cantidad_total) FROM combustible.transaccion
+ WHERE fecha_hora >= DATE '2026-11-01' AND fecha_hora < DATE '2026-12-01' GROUP BY estado;
+SQL
+```
+
+El volumen despachado de la pantalla es la suma de la fila `APROBADA` (por unidad); la fila `BLOQUEADA` no entra en el consumo.
+
 ## Probar abastecimientos
 
 Requiere `15_pkg_abastecimiento.sql` aplicado y la contraseña de prueba de `operador01` (restablecerla como se explica en
@@ -290,5 +348,5 @@ La aplicación corre en su propio contenedor, en la red interna `red-combustible
 
 ## Módulos previstos
 
-Vehículos, estaciones, historial de consumo, revisión de alertas y dashboard con
+Vehículos, estaciones, revisión de alertas y dashboard con
 9 indicadores (3 por integrante).

@@ -20,6 +20,13 @@ const pantallas = [
     roles: ['OPERADOR'],
   },
   {
+    id: 'historial',
+    texto: 'Historial',
+    ruta: '/historial',
+    descripcion: 'Historial de consumo: operaciones aprobadas y bloqueadas según el alcance de su rol.',
+    roles: ROLES,
+  },
+  {
     id: 'usuarios',
     texto: 'Usuarios',
     ruta: '/usuarios',

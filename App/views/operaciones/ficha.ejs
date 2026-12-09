@@ -68,11 +68,10 @@
         <% } %>
       </section>
 
-      <% if (usuario.rol === 'OPERADOR') { %>
-        <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
-          <a class="btn btn-petroleo" href="/abastecimientos/nuevo">Nuevo abastecimiento</a>
-        </div>
-      <% } %>
+      <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+        <% if (usuario.rol === 'OPERADOR') { %><a class="btn btn-petroleo" href="/abastecimientos/nuevo">Nuevo abastecimiento</a><% } %>
+        <a class="btn btn-outline-secondary" href="/historial">Ver historial</a>
+      </div>
     </div>
   </main>
 <%- include('../parciales/pie') %>

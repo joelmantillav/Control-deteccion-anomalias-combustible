@@ -10,6 +10,12 @@ Corregido, Eliminado), con el número de la PR y el autor.
 ## [Sin publicar]
 
 ### Agregado
+- `App/`: historial de consumo paginado con filtros por fecha, estación, combustible, placa, persona, estado y modalidad. El operador ve solo
+  su estación; el administrador y el fiscalizador, todas; el analista recibe únicamente resúmenes por periodo, estación, combustible y regla
+  (sin personas, placas ni tickets). Separa la cantidad solicitada del volumen despachado, suma solo aprobadas y muestra litros y m³ por
+  separado. El dashboard del analista deja de mostrar placas y filas individuales (Paul).
+- `Sql/16_historial.sql`: vista `v_resumen_alertas_dia` (cada operación con alerta cuenta una vez) y comprobaciones de que los resúmenes
+  coinciden con las tablas y no exponen datos individuales (Paul).
 - `App/`: registro de abastecimientos (solo `OPERADOR`, en la estación de su cuenta) con las modalidades carga vehicular y compra
   en bidón, verificación de huella y RFID simulada, y ficha de ticket reutilizable (aprobada con importe en Bs, bloqueada con el
   motivo y sin importe). El `ADMIN` y el `FISCALIZADOR` consultan fichas de todas las estaciones; el operador, solo las de la suya.

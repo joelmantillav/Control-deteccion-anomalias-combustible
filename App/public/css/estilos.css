@@ -192,3 +192,4 @@ body.login {
 .aviso-bloqueo { border-left: 4px solid #c9342a; background: #fdf3f2; }
 .aviso-aprobada { border-left: 4px solid #2a8a3e; background: #f1faf3; }
 .importe { font-size: 1.6rem; font-weight: 700; color: var(--petroleo-oscuro); }
+.form-control::placeholder { text-transform: none; }

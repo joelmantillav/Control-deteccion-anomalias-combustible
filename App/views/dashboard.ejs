@@ -76,6 +76,7 @@
         </div>
       </div>
     </div>
+    <% if (individual) { %>
     <div class="col-lg-6">
       <div class="panel">
         <h2 class="h6">Vehículos con más alertas</h2>
@@ -93,9 +94,11 @@
         </div>
       </div>
     </div>
+    <% } %>
   </section>
 
   <section class="panel mb-2">
+    <% if (individual) { %>
     <h2 class="h6">Últimas alertas pendientes de revisión</h2>
     <div class="table-responsive">
       <table class="table table-sm align-middle mb-0">
@@ -109,6 +112,22 @@
         </tbody>
       </table>
     </div>
+    <% } else { %>
+    <h2 class="h6">Alertas pendientes de revisión por regla y estación</h2>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Regla</th><th>Gravedad</th><th>Estación</th><th>Departamento</th><th class="text-end">Pendientes</th><th>Última detección</th></tr></thead>
+        <tbody>
+          <% pendientes.forEach((a) => { %>
+          <tr><td><%= f.regla(a.CODIGO_REGLA) %></td>
+            <td><span class="gravedad gravedad-<%= (a.GRAVEDAD || '').toLowerCase() %>"><%= a.GRAVEDAD %></span></td>
+            <td><%= a.ESTACION %></td><td><%= a.DEPARTAMENTO %></td>
+            <td class="text-end fw-semibold"><%= f.n(a.PENDIENTES) %></td><td class="small"><%= f.fechaHora(a.ULTIMA) %></td></tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% } %>
   </section>
 
 </main>

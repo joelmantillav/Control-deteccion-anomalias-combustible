@@ -20,6 +20,7 @@ de datos está vacío (primera creación o `Scripts/reconstruir.sh`). Los `.sh` 
 | `13_pkg_acceso.sql` | Paquete `pkg_acceso`: inicio de sesión de la aplicación y lectura del perfil | Sí |
 | `14_pkg_gestion.sql` | Gestión de usuarios y propietarios: 4 vistas `v_gestion_*` y el paquete `pkg_gestion` (escritura con auditoría y regla del último administrador). `u_app` ejecuta solo este y `pkg_acceso` | Sí |
 | `15_pkg_abastecimiento.sql` | Registro de abastecimientos de la aplicación: tabla `solicitud_operacion` (idempotencia), vistas `v_catalogo_*`, `v_ficha_operacion` y `v_resumen_*`, y el paquete `pkg_abastecimiento`, que delega en `pkg_transacciones` | Sí |
+| `16_historial.sql` | Vista `v_resumen_alertas_dia` y verificación de los agregados del historial (sin datos personales) para el rol `ANALISTA` | Sí |
 
 Cada script termina con una verificación que falla con `-20999` si algo no cuadra, y los paquetes incluyen pruebas
 que se deshacen al terminar.
@@ -33,7 +34,7 @@ docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/12_seguridad.sh
 
 **Acceso, gestión y abastecimientos de la aplicación (`pkg_acceso`, `pkg_gestion`, `pkg_abastecimiento`) sobre una base que ya
 existe**, sin perder el volumen: `12_seguridad.sh` primero (ajusta `rol_app` y sus verificaciones), después `13_pkg_acceso.sql`,
-`14_pkg_gestion.sql` y `15_pkg_abastecimiento.sql` (crean los objetos y le dan `EXECUTE` o `SELECT` a `rol_app`). Con la base nueva el contenedor los ejecuta en ese mismo orden.
+`14_pkg_gestion.sql`, `15_pkg_abastecimiento.sql` y `16_historial.sql` (crean los objetos y le dan `EXECUTE` o `SELECT` a `rol_app`). Con la base nueva el contenedor los ejecuta en ese mismo orden.
 Cada script termina con su verificación y falla con `-20999` si algo no cuadra.
 
 ```bash
@@ -41,10 +42,11 @@ docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/12_seguridad.sh
 echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/13_pkg_acceso.sql
 echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/14_pkg_gestion.sql
 echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/15_pkg_abastecimiento.sql
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/16_historial.sql
 ```
 
 `15_pkg_abastecimiento.sql` crea la tabla `solicitud_operacion` solo si falta y no toca los datos existentes (operaciones,
-alertas, usuarios). Se puede ejecutar más de una vez.
+alertas, usuarios). Se puede ejecutar más de una vez. `16_historial.sql` solo crea una vista y comprueba que los resúmenes coinciden con las tablas.
 
 La verificación de `14_pkg_gestion.sql` y la de `15_pkg_abastecimiento.sql` crean datos de prueba (usuarios, personas, estaciones y
 operaciones) dentro de un `SAVEPOINT` y los deshacen: no dejan datos.
