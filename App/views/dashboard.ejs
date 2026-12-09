@@ -1,145 +1,620 @@
 <%- include('parciales/cabecera', { titulo: 'Dashboard' }) %>
+<%
+  const ind = locals.ind;
+  const fl = filtros;
+  const mesTxt = f.mesClave(periodo.mes);
+  const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+  const NIVELES = { INCONSISTENTE: 'Inconsistente', CRITICA: 'Crítica', BAJA: 'Baja', NORMAL: 'Normal', SIN_VENTAS: 'Sin ventas' };
+  const TIPOS_CRITICOS = {
+    AUTONOMIA_INCONSISTENTE: 'Inventario inconsistente',
+    AUTONOMIA_CRITICA: 'Autonomía crítica',
+    DESBALANCE_YPFB: 'Desbalance con YPFB',
+    VENTAS_INUSUALES: 'Ventas inusuales',
+    ALERTAS_ALTA_PENDIENTES: 'Alertas graves sin revisar',
+  };
+  const conFiltroVehiculo = fl.tipo || fl.categoria;
+  const conFiltroEstacion = fl.depto || fl.idEstacion || fl.combustible;
+%>
 <main class="container-xl py-4">
 
   <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
     <div>
       <h1 class="h4 mb-1">Dashboard de abastecimiento y anomalías</h1>
       <p class="text-secondary small mb-0">
-        Operaciones del <%= f.fecha(indicadores.desde) %> al <%= f.fecha(indicadores.hasta) %> ·
+        Datos del <%= f.fecha(new Date(periodo.desde + 'T12:00:00')) %> al <%= f.fecha(new Date(periodo.hasta + 'T12:00:00')) %> ·
         actualizado <%= f.fechaHora(generado) %>
       </p>
     </div>
+    <nav class="small" aria-label="Secciones del dashboard">
+      <a href="#criticas">Situaciones críticas</a> ·
+      <a href="#consumo">Consumo</a> ·
+      <a href="#estaciones">Estaciones</a> ·
+      <a href="#alertas">Alertas</a> ·
+      <a href="#resumen">Resumen general</a>
+    </nav>
   </div>
 
-  <!-- Indicadores principales -->
-  <section class="row g-3 mb-4" aria-label="Indicadores principales">
-    <div class="col-6 col-lg">
-      <div class="tarjeta"><div class="etiqueta">Operaciones</div>
-        <div class="valor"><%= f.n(indicadores.operaciones) %></div>
-        <div class="nota">cargas y bidones registrados</div></div>
-    </div>
-    <div class="col-6 col-lg">
-      <div class="tarjeta"><div class="etiqueta">Bloqueadas</div>
-        <div class="valor"><%= f.n(indicadores.bloqueadas) %></div>
-        <div class="nota"><%= f.pct(indicadores.tasaBloqueo) %> de las operaciones</div></div>
-    </div>
-    <div class="col-6 col-lg">
-      <div class="tarjeta"><div class="etiqueta">Alertas generadas</div>
-        <div class="valor"><%= f.n(indicadores.alertas) %></div>
-        <div class="nota">incumplimientos de reglas</div></div>
-    </div>
-    <div class="col-6 col-lg">
-      <div class="tarjeta"><div class="etiqueta">Alertas pendientes</div>
-        <div class="valor"><%= f.n(indicadores.pendientes) %></div>
-        <div class="nota">esperan revisión del fiscalizador</div></div>
-    </div>
-    <div class="col-12 col-lg">
-      <div class="tarjeta"><div class="etiqueta">Monto vendido</div>
-        <div class="valor">Bs <%= f.n(indicadores.montoBs) %></div>
-        <div class="nota">operaciones aprobadas</div></div>
-    </div>
-  </section>
-
-  <!-- Graficos -->
-  <section class="row g-3 mb-4">
-    <div class="col-lg-6">
-      <div class="panel">
-        <h2 class="h6">Operaciones por mes</h2>
-        <p class="text-secondary small">Aprobadas y bloqueadas por las reglas de gravedad alta.</p>
-        <div class="grafico"><canvas id="graficoMes" aria-label="Operaciones aprobadas y bloqueadas por mes" role="img"></canvas></div>
-      </div>
-    </div>
-    <div class="col-lg-6">
-      <div class="panel">
-        <h2 class="h6">Alertas por regla</h2>
-        <p class="text-secondary small">Total de incumplimientos de cada regla de detección.</p>
-        <div class="grafico"><canvas id="graficoRegla" aria-label="Alertas por regla de detección" role="img"></canvas></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Tablas -->
-  <section class="row g-3 mb-4">
-    <div class="col-lg-6">
-      <div class="panel">
-        <h2 class="h6">Estaciones con más operaciones bloqueadas</h2>
-        <div class="table-responsive">
-          <table class="table table-sm align-middle mb-0">
-            <thead><tr><th>Estación</th><th>Departamento</th><th class="text-end">Aprobadas</th><th class="text-end">Bloqueadas</th></tr></thead>
-            <tbody>
-              <% estaciones.forEach((e) => { %>
-              <tr><td><%= e.ESTACION %></td><td><%= e.DEPARTAMENTO %></td>
-                <td class="text-end"><%= f.n(e.APROBADAS) %></td><td class="text-end fw-semibold"><%= f.n(e.BLOQUEADAS) %></td></tr>
-              <% }) %>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-    <% if (individual) { %>
-    <div class="col-lg-6">
-      <div class="panel">
-        <h2 class="h6">Vehículos con más alertas</h2>
-        <div class="table-responsive">
-          <table class="table table-sm align-middle mb-0">
-            <thead><tr><th>#</th><th>Placa</th><th class="text-end">Alertas</th><th class="text-end">Graves</th><th class="text-end">En cargas bloqueadas</th><th>Última</th></tr></thead>
-            <tbody>
-              <% vehiculos.forEach((v) => { %>
-              <tr><td><%= v.PUESTO %></td><td class="font-monospace"><%= v.PLACA %></td>
-                <td class="text-end fw-semibold"><%= f.n(v.NRO_ALERTAS) %></td><td class="text-end"><%= f.n(v.NRO_ALERTAS_ALTAS) %></td>
-                <td class="text-end"><%= f.n(v.EN_CARGAS_BLOQUEADAS) %></td><td class="small"><%= f.fecha(v.ULTIMA_ALERTA) %></td></tr>
-              <% }) %>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-    <% } %>
-  </section>
-
-  <section class="panel mb-2">
-    <% if (individual) { %>
-    <h2 class="h6">Últimas alertas pendientes de revisión</h2>
-    <div class="table-responsive">
-      <table class="table table-sm align-middle mb-0">
-        <thead><tr><th>Detectada</th><th>Regla</th><th>Gravedad</th><th>Estación</th><th>Departamento</th><th>Placa</th></tr></thead>
-        <tbody>
-          <% pendientes.forEach((a) => { %>
-          <tr><td class="small"><%= f.fechaHora(a.FECHA_DETECCION) %></td><td><%= f.regla(a.CODIGO_REGLA) %></td>
-            <td><span class="gravedad gravedad-<%= (a.GRAVEDAD || '').toLowerCase() %>"><%= a.GRAVEDAD %></span></td>
-            <td><%= a.ESTACION %></td><td><%= a.DEPARTAMENTO %></td><td class="font-monospace"><%= a.PLACA || '—' %></td></tr>
+  <!-- Filtros -->
+  <form class="panel mb-4 filtros-dashboard" method="get" action="/" aria-label="Filtros del dashboard">
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-4 col-lg-2">
+        <label class="form-label small mb-1" for="f-mes">Mes</label>
+        <select class="form-select form-select-sm" id="f-mes" name="mes">
+          <% opciones.meses.slice().reverse().forEach((m) => { %>
+          <option value="<%= m %>"<%= m === fl.mes ? ' selected' : '' %>><%= f.mesClave(m) %><%= m === periodo.mesParcial ? ' (en curso)' : '' %></option>
           <% }) %>
-        </tbody>
-      </table>
+        </select>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <label class="form-label small mb-1" for="f-depto">Departamento</label>
+        <select class="form-select form-select-sm" id="f-depto" name="depto">
+          <option value="">Todos</option>
+          <% opciones.departamentos.forEach((d) => { %>
+          <option value="<%= d %>"<%= d === fl.depto ? ' selected' : '' %>><%= d %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-12 col-md-4 col-lg-3">
+        <label class="form-label small mb-1" for="f-estacion">Estación</label>
+        <select class="form-select form-select-sm" id="f-estacion" name="estacion">
+          <option value="">Todas</option>
+          <% opciones.departamentos.forEach((d) => { %>
+          <optgroup label="<%= d %>">
+            <% opciones.estaciones.filter((e) => e.depto === d).forEach((e) => { %>
+            <option value="<%= e.id %>"<%= e.id === fl.idEstacion ? ' selected' : '' %>><%= e.nombre %></option>
+            <% }) %>
+          </optgroup>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <label class="form-label small mb-1" for="f-combustible">Combustible</label>
+        <select class="form-select form-select-sm" id="f-combustible" name="combustible">
+          <option value="">Todos</option>
+          <% opciones.combustibles.forEach((c) => { %>
+          <option value="<%= c %>"<%= c === fl.combustible ? ' selected' : '' %>><%= c %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-4 col-lg-1">
+        <label class="form-label small mb-1" for="f-tipo">Vehículo</label>
+        <select class="form-select form-select-sm" id="f-tipo" name="tipo">
+          <option value="">Todos</option>
+          <% opciones.tipos.forEach((t) => { %>
+          <option value="<%= t %>"<%= t === fl.tipo ? ' selected' : '' %>><%= f.tipoVehiculo(t) %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <label class="form-label small mb-1" for="f-categoria">Categoría (cilindrada)</label>
+        <select class="form-select form-select-sm" id="f-categoria" name="categoria">
+          <option value="">Todas</option>
+          <% opciones.categorias.forEach((c) => { %>
+          <option value="<%= c %>"<%= c === fl.categoria ? ' selected' : '' %>><%= f.categoria(c) %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-6 col-md-4 col-lg-12 d-flex gap-2 justify-content-lg-end">
+        <button class="btn btn-sm btn-petroleo" type="submit">Aplicar</button>
+        <a class="btn btn-sm btn-outline-secondary" href="/">Limpiar</a>
+      </div>
     </div>
+    <p class="text-secondary small mt-2 mb-0">
+      Indicadores de <strong><%= mesTxt %></strong><%= periodo.parcial ? ' (mes en curso, incompleto)' : '' %>
+      comparados con <%= periodo.anterior ? f.mesClave(periodo.anterior).toLowerCase() : 'el mes anterior (no hay datos)' %>.
+      Vehículo y categoría filtran los indicadores 1 y 2; departamento, estación y combustible filtran 4, 5, 6 y las situaciones críticas.
+    </p>
+  </form>
+
+  <!-- Situaciones criticas -->
+  <section id="criticas" class="panel mb-4" aria-labelledby="t-criticas">
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+      <h2 class="h6 mb-1" id="t-criticas">Situaciones críticas al día de hoy</h2>
+      <div class="small">
+        <% Object.keys(TIPOS_CRITICOS).forEach((t) => { const n = criticas.filter((c) => c.TIPO === t).length; if (n) { %>
+        <span class="badge critica-<%= t.toLowerCase() %> me-1"><%= TIPOS_CRITICOS[t] %>: <%= n %></span>
+        <% } }) %>
+      </div>
+    </div>
+    <% if (!criticas.length) { %>
+    <p class="text-secondary small mb-0">No hay situaciones críticas<%= conFiltroEstacion ? ' para los filtros elegidos' : '' %>.</p>
     <% } else { %>
-    <h2 class="h6">Alertas pendientes de revisión por regla y estación</h2>
-    <div class="table-responsive">
+    <div class="table-responsive tabla-limitada">
       <table class="table table-sm align-middle mb-0">
-        <thead><tr><th>Regla</th><th>Gravedad</th><th>Estación</th><th>Departamento</th><th class="text-end">Pendientes</th><th>Última detección</th></tr></thead>
+        <thead><tr><th>Situación</th><th>Estación</th><th>Departamento</th><th>Combustible</th><th>Detalle</th></tr></thead>
         <tbody>
-          <% pendientes.forEach((a) => { %>
-          <tr><td><%= f.regla(a.CODIGO_REGLA) %></td>
-            <td><span class="gravedad gravedad-<%= (a.GRAVEDAD || '').toLowerCase() %>"><%= a.GRAVEDAD %></span></td>
-            <td><%= a.ESTACION %></td><td><%= a.DEPARTAMENTO %></td>
-            <td class="text-end fw-semibold"><%= f.n(a.PENDIENTES) %></td><td class="small"><%= f.fechaHora(a.ULTIMA) %></td></tr>
+          <% criticas.forEach((c) => { %>
+          <tr>
+            <td><span class="badge critica-<%= c.TIPO.toLowerCase() %>"><%= TIPOS_CRITICOS[c.TIPO] || c.TIPO %></span></td>
+            <td><%= c.ESTACION %></td><td><%= c.DEPARTAMENTO %></td><td><%= c.COMBUSTIBLE || '—' %></td>
+            <td class="small">
+              <% if (c.TIPO === 'AUTONOMIA_INCONSISTENTE') { %>Saldo negativo: se vendió más de lo que había en el tanque
+              <% } else if (c.TIPO === 'AUTONOMIA_CRITICA') { %>Quedan <%= f.d1(c.VALOR) %> días de venta
+              <% } else if (c.TIPO === 'DESBALANCE_YPFB') { %><%= c.VALOR < 0 ? 'Vendió sin saldo disponible: inventario negativo' : 'Vendió el ' + f.pct(c.VALOR) + ' de lo disponible' %> (semana del <%= f.semanaClave(c.FECHA) %>)
+              <% } else if (c.TIPO === 'VENTAS_INUSUALES') { %>Ventas <%= f.pct(c.VALOR) %> sobre su promedio de 4 semanas (semana del <%= f.semanaClave(c.FECHA) %>)
+              <% } else { %><%= f.n(c.VALOR) %> alertas de gravedad alta sin revisar desde el <%= f.fecha(new Date(c.FECHA + 'T12:00:00')) %><% } %>
+            </td>
+          </tr>
           <% }) %>
         </tbody>
       </table>
     </div>
     <% } %>
+  </section>
+
+  <!-- ===================== Consumo de vehiculos (Joel Mantilla) ===================== -->
+  <section id="consumo" class="mb-4" aria-labelledby="t-consumo">
+    <div class="grupo-indicadores">
+      <h2 class="h5 mb-0" id="t-consumo">Consumo de vehículos</h2>
+      <span class="text-secondary small">Indicadores 1 a 3 · Joel Mantilla</span>
+    </div>
+
+    <!-- 1 -->
+    <article class="panel indicador mb-3" aria-labelledby="t-i1">
+      <h3 class="h6" id="t-i1"><span class="numero-indicador">1</span> Vehículos que consumen más de 50 % sobre lo esperado</h3>
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="valor-indicador"><%= ind.sobreEsperado.actual === null ? '—' : f.pct(ind.sobreEsperado.actual) %></div>
+          <div class="small mb-1"><%= f.n(ind.sobreEsperado.sobre50) %> de <%= f.n(ind.sobreEsperado.vehiculos) %> vehículos con carga en <%= mesTxt.toLowerCase() %></div>
+          <%- include('parciales/variacion', { actual: ind.sobreEsperado.actual, anterior: ind.sobreEsperado.anterior, contra: periodo.anterior, tipo: 'pts' }) %>
+          <div class="grafico grafico-chico mt-2"><canvas id="g1" role="img" aria-label="Porcentaje de vehículos sobre lo esperado por mes"></canvas></div>
+        </div>
+        <div class="col-lg-7">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <caption class="small">Ranking del mes por tipo y categoría de cilindrada</caption>
+              <thead><tr><th>#</th><th>Tipo</th><th>Categoría</th><th class="text-end">Vehículos</th><th class="text-end">Sobre 50 %</th><th class="text-end">%</th><th class="text-end">Variación</th></tr></thead>
+              <tbody>
+                <% ind.sobreEsperado.filas.forEach((r) => { %>
+                <tr><td><%= r.PUESTO %></td><td><%= f.tipoVehiculo(r.TIPO_VEHICULO) %></td><td><%= f.categoria(r.CATEGORIA_CILINDRADA) %></td>
+                  <td class="text-end"><%= f.n(r.NRO_VEHICULOS) %></td><td class="text-end"><%= f.n(r.VEHICULOS_SOBRE_50) %></td>
+                  <td class="text-end fw-semibold"><%= f.pct(r.PORCENTAJE_SOBRE_50) %></td>
+                  <td class="text-end small"><%= r.VARIACION_PUNTOS === null ? '—' : (r.VARIACION_PUNTOS > 0 ? '+' : '') + f.d1(r.VARIACION_PUNTOS) + ' pts' %></td></tr>
+                <% }) %>
+                <% if (!ind.sobreEsperado.filas.length) { %><tr><td colspan="7" class="text-secondary small">Sin datos para los filtros elegidos.</td></tr><% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p class="decision">Para decidir qué tipo y cilindrada de vehículos fiscalizar primero, y si conviene revisar su cuota o su consumo esperado (regla <code>CONSUMO_ESPERADO</code>).</p>
+    </article>
+
+    <!-- 2 -->
+    <article class="panel indicador mb-3" aria-labelledby="t-i2">
+      <h3 class="h6" id="t-i2"><span class="numero-indicador">2</span> Consumo real frente al esperado por cilindrada</h3>
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="valor-indicador"><%= ind.cilindrada.actual === null ? '—' : f.pct(ind.cilindrada.actual) %></div>
+          <div class="small mb-1">del consumo esperado se cargó en <%= mesTxt.toLowerCase() %><%= conFiltroVehiculo ? ' (filtrado)' : '' %></div>
+          <%- include('parciales/variacion', { actual: ind.cilindrada.actual, anterior: ind.cilindrada.anterior, contra: periodo.anterior, tipo: 'pts' }) %>
+          <div class="grafico mt-2"><canvas id="g2" role="img" aria-label="Litros por día reales y esperados por categoría"></canvas></div>
+        </div>
+        <div class="col-lg-7">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <caption class="small">Promedio por vehículo y día, participación dentro de su tipo y variación frente al mes anterior</caption>
+              <thead><tr><th>Tipo</th><th>Categoría</th><th class="text-end">Vehíc.</th><th class="text-end">Real/día</th><th class="text-end">Esperado/día</th><th class="text-end">Diferencia</th><th class="text-end">Particip.</th><th class="text-end">Variación</th></tr></thead>
+              <tbody>
+                <% ind.cilindrada.filas.forEach((r) => { %>
+                <tr><td><%= f.tipoVehiculo(r.TIPO_VEHICULO) %></td><td><%= f.categoria(r.CATEGORIA_CILINDRADA) %></td>
+                  <td class="text-end"><%= f.n(r.NRO_VEHICULOS) %></td>
+                  <td class="text-end fw-semibold"><%= f.d1(r.PROMEDIO_DIARIO_REAL) %></td><td class="text-end"><%= f.d1(r.PROMEDIO_DIARIO_ESPERADO) %></td>
+                  <td class="text-end <%= r.PORCENTAJE_SOBRE_ESPERADO > 0 ? 'variacion-mala' : '' %>"><%= r.PORCENTAJE_SOBRE_ESPERADO === null ? '—' : (r.PORCENTAJE_SOBRE_ESPERADO > 0 ? '+' : '') + f.pct(r.PORCENTAJE_SOBRE_ESPERADO) %></td>
+                  <td class="text-end"><%= f.pct(r.PARTICIPACION_PORCENTAJE) %></td>
+                  <td class="text-end small"><%= r.VARIACION_PORCENTAJE === null ? '—' : (r.VARIACION_PORCENTAJE > 0 ? '+' : '') + f.pct(r.VARIACION_PORCENTAJE) %></td></tr>
+                <% }) %>
+                <% if (!ind.cilindrada.filas.length) { %><tr><td colspan="8" class="text-secondary small">Sin datos para los filtros elegidos.</td></tr><% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p class="decision">Para comprobar si los consumos esperados por categoría están bien calibrados y qué categoría concentra el combustible subvencionado.</p>
+    </article>
+
+    <!-- 3 -->
+    <article class="panel indicador mb-3" aria-labelledby="t-i3">
+      <h3 class="h6" id="t-i3"><span class="numero-indicador">3</span> Concentración de cargas por persona</h3>
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="valor-indicador"><%= ind.concentracion.actual === null ? '—' : f.n(ind.concentracion.actual) %></div>
+          <div class="small mb-1">casos de personas que cargaron más vehículos que el máximo semanal (<%= ind.concentracion.semanas.length %> semanas completas de <%= mesTxt.toLowerCase() %>)</div>
+          <%- include('parciales/variacion', { actual: ind.concentracion.actual, anterior: ind.concentracion.anterior, contra: periodo.anterior, tipo: 'n' }) %>
+          <div class="grafico grafico-chico mt-2"><canvas id="g3" role="img" aria-label="Personas sobre el umbral por semana"></canvas></div>
+        </div>
+        <div class="col-lg-7">
+          <% if (individual) { %>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <caption class="small">Personas con más vehículos distintos en una semana del mes</caption>
+              <thead><tr><th>Semana</th><th>Persona</th><th class="text-end">Vehículos</th><th class="text-end">Máximo</th><th class="text-end">Cargas</th><th class="text-end">Cantidad</th></tr></thead>
+              <tbody>
+                <% ind.concentracion.personas.forEach((p) => { %>
+                <tr><td><%= f.semanaClave(p.SEMANA) %></td><td><%= p.PERSONA %></td>
+                  <td class="text-end fw-semibold"><%= f.n(p.NRO_VEHICULOS) %></td><td class="text-end"><%= f.n(p.UMBRAL) %></td>
+                  <td class="text-end"><%= f.n(p.NRO_CARGAS) %></td><td class="text-end"><%= f.d1(p.CANTIDAD_TOTAL) %></td></tr>
+                <% }) %>
+                <% if (!ind.concentracion.personas.length) { %><tr><td colspan="6" class="text-secondary small">Nadie superó el máximo en este mes.</td></tr><% } %>
+              </tbody>
+            </table>
+          </div>
+          <% } else { %>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <caption class="small">Semanas del mes (sin datos personales)</caption>
+              <thead><tr><th>Semana</th><th class="text-end">Personas que cargaron</th><th class="text-end">Sobre el máximo</th><th class="text-end">%</th><th class="text-end">Máx. vehículos</th></tr></thead>
+              <tbody>
+                <% ind.concentracion.semanas.forEach((s) => { %>
+                <tr><td><%= f.semanaClave(s.SEMANA) %></td><td class="text-end"><%= f.n(s.PERSONAS_ACTIVAS) %></td>
+                  <td class="text-end fw-semibold"><%= f.n(s.PERSONAS_SOBRE_UMBRAL) %></td><td class="text-end"><%= f.pct(s.PORCENTAJE_SOBRE_UMBRAL) %></td>
+                  <td class="text-end"><%= s.MAX_VEHICULOS === null ? '—' : f.n(s.MAX_VEHICULOS) %></td></tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <% } %>
+        </div>
+      </div>
+      <p class="decision">Para decidir a quién investigar por posible acopio (una persona que carga con muchos vehículos) y si conviene endurecer el máximo de vehículos por persona (regla <code>CONCENTRACION_PROPIETARIO</code>).</p>
+    </article>
+  </section>
+
+  <!-- ===================== Estaciones y YPFB (Gerson Viraca) ===================== -->
+  <section id="estaciones" class="mb-4" aria-labelledby="t-estaciones">
+    <div class="grupo-indicadores">
+      <h2 class="h5 mb-0" id="t-estaciones">Estaciones y abastecimiento de YPFB</h2>
+      <span class="text-secondary small">Indicadores 4 a 6 · Gerson Viraca</span>
+    </div>
+
+    <!-- 4 -->
+    <article class="panel indicador mb-3" aria-labelledby="t-i4">
+      <h3 class="h6" id="t-i4"><span class="numero-indicador">4</span> Control volumétrico: ventas frente a lo recibido de YPFB</h3>
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="valor-indicador"><%= ind.volumetrico.actual === null ? '—' : f.n(ind.volumetrico.actual) %></div>
+          <div class="small mb-1">desbalances detectados en <%= f.n(ind.volumetrico.controles) %> controles semanales (estación y combustible) de <%= mesTxt.toLowerCase() %></div>
+          <%- include('parciales/variacion', { actual: ind.volumetrico.actual, anterior: ind.volumetrico.anterior, contra: periodo.anterior, tipo: 'n' }) %>
+          <div class="grafico grafico-chico mt-2"><canvas id="g4" role="img" aria-label="Desbalances con YPFB por mes"></canvas></div>
+        </div>
+        <div class="col-lg-7">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <caption class="small">Semanas del mes con mayor porcentaje vendido de lo disponible (saldo + recibido)</caption>
+              <thead><tr><th>Semana</th><th>Estación</th><th>Combustible</th><th class="text-end">Disponible</th><th class="text-end">Vendido</th><th class="text-end">% vendido</th><th class="text-end">Sem. ant.</th><th></th></tr></thead>
+              <tbody>
+                <% ind.volumetrico.filas.forEach((r) => { %>
+                <tr><td><%= f.semanaClave(r.SEMANA) %></td><td><%= r.ESTACION %><div class="text-secondary small"><%= r.DEPARTAMENTO %></div></td><td><%= r.COMBUSTIBLE %></td>
+                  <td class="text-end"><%= f.n(r.DISPONIBLE) %></td><td class="text-end"><%= f.n(r.VENDIDO) %></td>
+                  <td class="text-end fw-semibold"><%= r.DISPONIBLE <= 0 ? 'sin saldo' : r.PORCENTAJE_VENDIDO === null ? '—' : f.pct(r.PORCENTAJE_VENDIDO) %></td>
+                  <td class="text-end small"><%= r.PORCENTAJE_SEMANA_ANTERIOR === null || r.PORCENTAJE_SEMANA_ANTERIOR < 0 ? '—' : f.pct(r.PORCENTAJE_SEMANA_ANTERIOR) %></td>
+                  <td><% if (r.CON_ALERTA_DESBALANCE === 'S') { %><span class="badge critica-desbalance_ypfb">Desbalance</span><% } %></td></tr>
+                <% }) %>
+                <% if (!ind.volumetrico.filas.length) { %><tr><td colspan="8" class="text-secondary small">Sin datos para los filtros elegidos.</td></tr><% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p class="decision">Para decidir qué estaciones auditar por vender más de lo que YPFB les entregó (posible combustible de origen no registrado o error de inventario).</p>
+    </article>
+
+    <!-- 5 -->
+    <article class="panel indicador mb-3" aria-labelledby="t-i5">
+      <h3 class="h6" id="t-i5"><span class="numero-indicador">5</span> Autonomía de las estaciones (estado actual)</h3>
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="valor-indicador"><%= f.n((ind.autonomia.niveles.CRITICA || 0) + (ind.autonomia.niveles.INCONSISTENTE || 0)) %></div>
+          <div class="small mb-2">tanques en nivel crítico o inconsistente, de <%= f.n(ind.autonomia.total) %> (estación y combustible)</div>
+          <ul class="list-unstyled niveles-autonomia mb-2">
+            <% ['INCONSISTENTE', 'CRITICA', 'BAJA', 'NORMAL', 'SIN_VENTAS'].forEach((n) => { %>
+            <li><span class="badge nivel-<%= n.toLowerCase() %>"><%= NIVELES[n] %></span> <%= f.n(ind.autonomia.niveles[n] || 0) %></li>
+            <% }) %>
+          </ul>
+          <p class="text-secondary small mb-0">Días de venta que cubre el saldo actual al ritmo de los últimos 7 días. Crítica: menos de
+            <%= ind.autonomia.filas[0] ? f.n(ind.autonomia.filas[0].DIAS_CRITICOS) : '—' %> días; baja: menos de
+            <%= ind.autonomia.filas[0] ? f.n(ind.autonomia.filas[0].DIAS_BAJOS) : '—' %> (regla <code>AUTONOMIA_MINIMA</code>).</p>
+        </div>
+        <div class="col-lg-7">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <caption class="small">Ranking: primero los inconsistentes, luego los de menos días de autonomía</caption>
+              <thead><tr><th>#</th><th>Estación</th><th>Combustible</th><th class="text-end">Saldo</th><th class="text-end">Ocupación</th><th class="text-end">Venta/día</th><th class="text-end">Días</th><th>Nivel</th></tr></thead>
+              <tbody>
+                <% ind.autonomia.filas.forEach((r) => { %>
+                <tr><td><%= r.PUESTO %></td><td><%= r.ESTACION %><div class="text-secondary small"><%= r.DEPARTAMENTO %></div></td><td><%= r.COMBUSTIBLE %></td>
+                  <td class="text-end"><%= f.n(r.SALDO_ACTUAL) %></td><td class="text-end"><%= r.PORCENTAJE_OCUPACION === null ? '—' : f.pct(r.PORCENTAJE_OCUPACION) %></td>
+                  <td class="text-end"><%= f.d1(r.PROMEDIO_DIARIO_7D) %></td><td class="text-end fw-semibold"><%= f.d1(r.DIAS_AUTONOMIA) %></td>
+                  <td><span class="badge nivel-<%= r.NIVEL.toLowerCase() %>"><%= NIVELES[r.NIVEL] || r.NIVEL %></span></td></tr>
+                <% }) %>
+                <% if (!ind.autonomia.filas.length) { %><tr><td colspan="8" class="text-secondary small">Sin datos para los filtros elegidos.</td></tr><% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p class="decision">Para decidir a qué estación y combustible dar prioridad en el próximo despacho de YPFB, antes de que se queden sin producto.</p>
+    </article>
+
+    <!-- 6 -->
+    <article class="panel indicador mb-3" aria-labelledby="t-i6">
+      <h3 class="h6" id="t-i6"><span class="numero-indicador">6</span> Incrementos inusuales de ventas</h3>
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="valor-indicador"><%= ind.ventas.actual === null ? '—' : f.n(ind.ventas.actual) %></div>
+          <div class="small mb-1">semanas con ventas muy por encima del promedio de las 4 anteriores, en <%= f.n(ind.ventas.controles) %> controles de <%= mesTxt.toLowerCase() %></div>
+          <%- include('parciales/variacion', { actual: ind.ventas.actual, anterior: ind.ventas.anterior, contra: periodo.anterior, tipo: 'n' }) %>
+          <div class="grafico grafico-chico mt-2"><canvas id="g6" role="img" aria-label="Semanas con ventas inusuales por mes"></canvas></div>
+        </div>
+        <div class="col-lg-7">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <caption class="small">Mayores aumentos del mes frente al promedio de las 4 semanas previas</caption>
+              <thead><tr><th>Semana</th><th>Estación</th><th>Combustible</th><th class="text-end">Vendido</th><th class="text-end">Promedio 4 sem.</th><th class="text-end">Aumento</th><th></th></tr></thead>
+              <tbody>
+                <% ind.ventas.filas.forEach((r) => { %>
+                <tr><td><%= f.semanaClave(r.SEMANA) %></td><td><%= r.ESTACION %><div class="text-secondary small"><%= r.DEPARTAMENTO %></div></td><td><%= r.COMBUSTIBLE %></td>
+                  <td class="text-end"><%= f.n(r.VENDIDO) %></td><td class="text-end"><%= f.n(r.PROMEDIO_4_SEMANAS) %></td>
+                  <td class="text-end fw-semibold"><%= (r.VARIACION_PORCENTAJE > 0 ? '+' : '') + f.pct(r.VARIACION_PORCENTAJE) %></td>
+                  <td><% if (r.INUSUAL === 'S') { %><span class="badge critica-ventas_inusuales">Inusual</span><% } %></td></tr>
+                <% }) %>
+                <% if (!ind.ventas.filas.length) { %><tr><td colspan="7" class="text-secondary small">Sin datos para los filtros elegidos.</td></tr><% } %>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-secondary small mt-1 mb-0">Inusual: aumento de al menos <%= ind.ventas.filas[0] && ind.ventas.filas[0].UMBRAL_PORCENTAJE !== null ? f.pct(ind.ventas.filas[0].UMBRAL_PORCENTAJE) : '—' %> (regla <code>VARIACION_VENTAS</code>).</p>
+        </div>
+      </div>
+      <p class="decision">Para decidir qué estaciones fiscalizar por un aumento repentino de ventas, señal de posible desvío o contrabando.</p>
+    </article>
+  </section>
+
+  <!-- ===================== Alertas y control (Paul Choconi) ===================== -->
+  <section id="alertas" class="mb-4" aria-labelledby="t-alertas">
+    <div class="grupo-indicadores">
+      <h2 class="h5 mb-0" id="t-alertas">Alertas, bloqueos y control</h2>
+      <span class="text-secondary small">Indicadores 7 a 9 · Paul Choconi · todas las estaciones</span>
+    </div>
+
+    <!-- 7 -->
+    <article class="panel indicador mb-3" aria-labelledby="t-i7">
+      <h3 class="h6" id="t-i7"><span class="numero-indicador">7</span> Anomalías por regla y bloqueos</h3>
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="valor-indicador"><%= ind.anomalias.actual === null ? '—' : f.n(ind.anomalias.actual) %></div>
+          <div class="small mb-1">alertas en <%= mesTxt.toLowerCase() %>, <%= f.n(ind.anomalias.bloqueadas) %> en operaciones bloqueadas</div>
+          <%- include('parciales/variacion', { actual: ind.anomalias.actual, anterior: ind.anomalias.anterior, contra: periodo.anterior, tipo: 'rel' }) %>
+          <div class="grafico mt-2"><canvas id="g7" role="img" aria-label="Alertas del mes por regla"></canvas></div>
+        </div>
+        <div class="col-lg-7">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <caption class="small">Ranking de reglas del mes</caption>
+              <thead><tr><th>#</th><th>Regla</th><th class="text-end">Alertas</th><th class="text-end">Particip.</th><th class="text-end">En bloqueos</th><th class="text-end">Variación</th></tr></thead>
+              <tbody>
+                <% ind.anomalias.filas.forEach((r) => { %>
+                <tr><td><%= r.PUESTO %></td><td><%= f.regla(r.CODIGO_REGLA) %><% if (r.BLOQUEANTE === 'S') { %> <span class="badge text-bg-danger">bloquea</span><% } %></td>
+                  <td class="text-end fw-semibold"><%= f.n(r.TOTAL) %></td><td class="text-end"><%= f.pct(r.PARTICIPACION_PORCENTAJE) %></td>
+                  <td class="text-end"><%= f.pct(r.PORCENTAJE_BLOQUEO) %></td>
+                  <td class="text-end small"><%= r.VARIACION_PORCENTAJE === null ? '—' : (r.VARIACION_PORCENTAJE > 0 ? '+' : '') + f.pct(r.VARIACION_PORCENTAJE) %></td></tr>
+                <% }) %>
+                <% if (!ind.anomalias.filas.length) { %><tr><td colspan="6" class="text-secondary small">Sin alertas en este mes.</td></tr><% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p class="decision">Para decidir qué reglas generan más anomalías y bloqueos, y si alguna necesita una nueva versión con otro umbral.</p>
+    </article>
+
+    <!-- 8 -->
+    <article class="panel indicador mb-3" aria-labelledby="t-i8">
+      <h3 class="h6" id="t-i8"><span class="numero-indicador">8</span> Gestión de alertas por los fiscalizadores</h3>
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="valor-indicador"><%= ind.gestion.actual === null ? '—' : f.pct(ind.gestion.actual) %></div>
+          <div class="small mb-1">de las alertas de <%= mesTxt.toLowerCase() %> ya fueron revisadas<%= ind.gestion.mes ? ' · ' + f.n(ind.gestion.mes.PENDIENTES_7) + ' pendientes con más de 7 días' : '' %></div>
+          <%- include('parciales/variacion', { actual: ind.gestion.actual, anterior: ind.gestion.anterior, contra: periodo.anterior, tipo: 'pts', mejorSiSube: true }) %>
+          <div class="grafico grafico-chico mt-2"><canvas id="g8" role="img" aria-label="Porcentaje de alertas revisadas y de falsos positivos por mes"></canvas></div>
+        </div>
+        <div class="col-lg-7">
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <caption class="small">Por gravedad, alertas detectadas en el mes</caption>
+              <thead><tr><th>Gravedad</th><th class="text-end">Total</th><th class="text-end">Pendientes</th><th class="text-end">Revisadas</th><th class="text-end">Falsos positivos</th><th class="text-end">Horas hasta revisar</th><th class="text-end">&gt; 7 días</th></tr></thead>
+              <tbody>
+                <% ind.gestion.filas.forEach((r) => { %>
+                <tr><td><span class="gravedad gravedad-<%= r.GRAVEDAD.toLowerCase() %>"><%= r.GRAVEDAD %></span></td>
+                  <td class="text-end"><%= f.n(r.TOTAL) %></td><td class="text-end"><%= f.n(r.PENDIENTES) %></td>
+                  <td class="text-end fw-semibold"><%= f.pct(r.PORCENTAJE_REVISADAS) %></td>
+                  <td class="text-end"><%= r.PORCENTAJE_FALSOS_POSITIVOS === null ? '—' : f.pct(r.PORCENTAJE_FALSOS_POSITIVOS) %></td>
+                  <td class="text-end"><%= f.d1(r.HORAS_PROMEDIO_REVISION) %></td>
+                  <td class="text-end <%= r.PENDIENTES_MAS_7_DIAS > 0 ? 'variacion-mala' : '' %>"><%= f.n(r.PENDIENTES_MAS_7_DIAS) %></td></tr>
+                <% }) %>
+                <% if (!ind.gestion.filas.length) { %><tr><td colspan="7" class="text-secondary small">Sin alertas en este mes.</td></tr><% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p class="decision">Para decidir si el equipo de fiscalización da abasto (alertas sin revisar) y qué gravedad produce más falsos positivos, señal de una regla mal calibrada.</p>
+    </article>
+
+    <!-- 9 -->
+    <article class="panel indicador mb-3" aria-labelledby="t-i9">
+      <h3 class="h6" id="t-i9"><span class="numero-indicador">9</span> Comportamiento temporal de las anomalías</h3>
+      <div class="row g-3">
+        <div class="col-lg-4">
+          <div class="valor-indicador"><%= ind.temporal.actual === null ? '—' : f.pct(ind.temporal.actual) %></div>
+          <div class="small mb-1">de las operaciones de <%= mesTxt.toLowerCase() %> generaron al menos una alerta</div>
+          <%- include('parciales/variacion', { actual: ind.temporal.actual, anterior: ind.temporal.anterior, contra: periodo.anterior, tipo: 'pts' }) %>
+          <table class="table table-sm align-middle mt-3 mb-0">
+            <caption class="small">Franjas con más operaciones con alerta</caption>
+            <thead><tr><th>#</th><th>Franja</th><th class="text-end">Con alerta</th><th class="text-end">Tasa</th></tr></thead>
+            <tbody>
+              <% ind.temporal.franjas.forEach((r) => { %>
+              <tr><td><%= r.PUESTO %></td><td><%= DIAS[r.DIA_SEMANA - 1] %> <%= String(r.HORA).padStart(2, '0') %>:00</td>
+                <td class="text-end fw-semibold"><%= f.n(r.OPERACIONES_CON_ALERTA) %></td><td class="text-end"><%= f.pct(r.TASA_ALERTA_PORCENTAJE) %></td></tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+        <div class="col-lg-8">
+          <div class="table-responsive">
+            <table class="mapa-calor" aria-label="Operaciones con alerta por día de la semana y hora">
+              <caption class="small">Operaciones con alerta por día y hora (más oscuro = más alertas)</caption>
+              <thead><tr><th></th><% for (let h = 0; h < 24; h++) { %><th scope="col"><%= h %></th><% } %></tr></thead>
+              <tbody>
+                <% ind.temporal.calor.forEach((fila, d) => { %>
+                <tr><th scope="row"><%= DIAS[d] %></th>
+                  <% fila.forEach((c, h) => { %>
+                  <td class="calor-<%= c ? c.nivel : 0 %>" title="<%= DIAS[d] %> <%= h %>:00 · <%= c ? f.n(c.valor) + ' con alerta de ' + f.n(c.operaciones) + ' operaciones' : 'sin operaciones' %>"><%= c && c.valor ? c.valor : '' %></td>
+                  <% }) %>
+                </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p class="decision">Para decidir en qué días y horas reforzar los controles y la presencia de fiscalizadores en las estaciones.</p>
+    </article>
+  </section>
+
+  <!-- ===================== Resumen general (todo el periodo) ===================== -->
+  <section id="resumen" aria-labelledby="t-resumen">
+    <div class="grupo-indicadores">
+      <h2 class="h5 mb-0" id="t-resumen">Resumen general</h2>
+      <span class="text-secondary small">Todo el periodo, sin filtros</span>
+    </div>
+
+    <div class="row g-3 mb-4" aria-label="Cifras generales">
+      <div class="col-6 col-lg">
+        <div class="tarjeta"><div class="etiqueta">Operaciones</div>
+          <div class="valor"><%= f.n(resumen.operaciones) %></div>
+          <div class="nota">cargas y bidones registrados</div></div>
+      </div>
+      <div class="col-6 col-lg">
+        <div class="tarjeta"><div class="etiqueta">Bloqueadas</div>
+          <div class="valor"><%= f.n(resumen.bloqueadas) %></div>
+          <div class="nota"><%= f.pct(resumen.tasaBloqueo) %> de las operaciones</div></div>
+      </div>
+      <div class="col-6 col-lg">
+        <div class="tarjeta"><div class="etiqueta">Alertas generadas</div>
+          <div class="valor"><%= f.n(resumen.alertas) %></div>
+          <div class="nota">incumplimientos de reglas</div></div>
+      </div>
+      <div class="col-6 col-lg">
+        <div class="tarjeta"><div class="etiqueta">Alertas pendientes</div>
+          <div class="valor"><%= f.n(resumen.pendientes) %></div>
+          <div class="nota">esperan revisión del fiscalizador</div></div>
+      </div>
+      <div class="col-12 col-lg">
+        <div class="tarjeta"><div class="etiqueta">Monto vendido</div>
+          <div class="valor">Bs <%= f.n(resumen.montoBs) %></div>
+          <div class="nota">operaciones aprobadas</div></div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-lg-6">
+        <div class="panel">
+          <h3 class="h6">Operaciones por mes</h3>
+          <p class="text-secondary small">Aprobadas y bloqueadas por las reglas de gravedad alta.</p>
+          <div class="grafico"><canvas id="graficoMes" aria-label="Operaciones aprobadas y bloqueadas por mes" role="img"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="panel">
+          <h3 class="h6">Estaciones con más operaciones bloqueadas</h3>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead><tr><th>Estación</th><th>Departamento</th><th class="text-end">Aprobadas</th><th class="text-end">Bloqueadas</th></tr></thead>
+              <tbody>
+                <% estaciones.forEach((e) => { %>
+                <tr><td><%= e.ESTACION %></td><td><%= e.DEPARTAMENTO %></td>
+                  <td class="text-end"><%= f.n(e.APROBADAS) %></td><td class="text-end fw-semibold"><%= f.n(e.BLOQUEADAS) %></td></tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mb-2">
+      <% if (individual) { %>
+      <div class="col-lg-5">
+        <div class="panel">
+          <h3 class="h6">Vehículos con más alertas</h3>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead><tr><th>#</th><th>Placa</th><th class="text-end">Alertas</th><th class="text-end">Graves</th><th class="text-end">En bloqueos</th><th>Última</th></tr></thead>
+              <tbody>
+                <% vehiculos.forEach((v) => { %>
+                <tr><td><%= v.PUESTO %></td><td class="font-monospace"><%= v.PLACA %></td>
+                  <td class="text-end fw-semibold"><%= f.n(v.NRO_ALERTAS) %></td><td class="text-end"><%= f.n(v.NRO_ALERTAS_ALTAS) %></td>
+                  <td class="text-end"><%= f.n(v.EN_CARGAS_BLOQUEADAS) %></td><td class="small"><%= f.fecha(v.ULTIMA_ALERTA) %></td></tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <% } %>
+      <div class="<%= individual ? 'col-lg-7' : 'col-12' %>">
+        <div class="panel">
+          <% if (individual) { %>
+          <h3 class="h6">Últimas alertas pendientes de revisión</h3>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead><tr><th>Detectada</th><th>Regla</th><th>Gravedad</th><th>Estación</th><th>Placa</th></tr></thead>
+              <tbody>
+                <% pendientes.forEach((a) => { %>
+                <tr><td class="small"><%= f.fechaHora(a.FECHA_DETECCION) %></td><td><%= f.regla(a.CODIGO_REGLA) %></td>
+                  <td><span class="gravedad gravedad-<%= (a.GRAVEDAD || '').toLowerCase() %>"><%= a.GRAVEDAD %></span></td>
+                  <td><%= a.ESTACION %><div class="text-secondary small"><%= a.DEPARTAMENTO %></div></td><td class="font-monospace"><%= a.PLACA || '—' %></td></tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <% } else { %>
+          <h3 class="h6">Alertas pendientes de revisión por regla y estación</h3>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead><tr><th>Regla</th><th>Gravedad</th><th>Estación</th><th>Departamento</th><th class="text-end">Pendientes</th><th>Última detección</th></tr></thead>
+              <tbody>
+                <% pendientes.forEach((a) => { %>
+                <tr><td><%= f.regla(a.CODIGO_REGLA) %></td>
+                  <td><span class="gravedad gravedad-<%= (a.GRAVEDAD || '').toLowerCase() %>"><%= a.GRAVEDAD %></span></td>
+                  <td><%= a.ESTACION %></td><td><%= a.DEPARTAMENTO %></td>
+                  <td class="text-end fw-semibold"><%= f.n(a.PENDIENTES) %></td><td class="small"><%= f.fechaHora(a.ULTIMA) %></td></tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
   </section>
 
 </main>
 
 <script type="application/json" id="datos"><%- JSON.stringify({
-  meses: porMes.map((m) => m.MES),
-  hasta: indicadores.hasta,
-  aprobadas: porMes.map((m) => m.APROBADAS),
-  bloqueadas: porMes.map((m) => m.BLOQUEADAS),
-  reglas: porRegla.map((r) => f.regla(r.CODIGO_REGLA)),
-  totalesRegla: porRegla.map((r) => r.TOTAL),
-  bloqueanteRegla: porRegla.map((r) => r.BLOQUEANTE === 'S'),
+  mes: periodo.mes,
+  mesParcial: periodo.mesParcial,
+  hasta: periodo.hasta,
+  general: { meses: porMes.map((m) => m.MES), aprobadas: porMes.map((m) => m.APROBADAS), bloqueadas: porMes.map((m) => m.BLOQUEADAS) },
+  g1: ind.sobreEsperado.serie,
+  g2: ind.cilindrada.filas.map((r) => ({
+    etiqueta: f.tipoVehiculo(r.TIPO_VEHICULO) + ' ' + f.categoria(r.CATEGORIA_CILINDRADA),
+    real: r.PROMEDIO_DIARIO_REAL, esperado: r.PROMEDIO_DIARIO_ESPERADO })),
+  g3: ind.concentracion.serie,
+  g4: ind.volumetrico.serie,
+  g6: ind.ventas.serie,
+  g7: ind.anomalias.filas.map((r) => ({ regla: f.regla(r.CODIGO_REGLA), total: r.TOTAL, bloqueadas: r.EN_CARGAS_BLOQUEADAS })),
+  g8: { revisadas: ind.gestion.serie, falsos: ind.gestion.falsos },
 }).replace(/</g, '\\u003c') %></script>
 <script src="/vendor/chart.js/chart.umd.js"></script>
 <script src="/static/js/dashboard.js"></script>

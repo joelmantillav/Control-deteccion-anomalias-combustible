@@ -45,6 +45,42 @@ body { background: var(--fondo); color: #1d2733; }
 .gravedad-media { background: #fef0e1; color: var(--ambar); }
 .gravedad-baja { background: #e8eef6; color: var(--azul); }
 
+/* ---------- Dashboard: indicadores ---------- */
+.panel.indicador, .filtros-dashboard { height: auto; }
+.grupo-indicadores { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.75rem; margin-bottom: 0.75rem;
+  padding-bottom: 0.35rem; border-bottom: 2px solid var(--petroleo); }
+.numero-indicador { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem;
+  margin-right: 0.35rem; border-radius: 50%; background: var(--petroleo); color: #fff; font-size: 0.8rem; }
+.valor-indicador { font-size: 2rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.variacion { font-size: 0.82rem; font-weight: 600; }
+.variacion-buena { color: #067647; }
+.variacion-mala { color: var(--rojo); }
+.decision { margin: 0.75rem 0 0; padding-top: 0.5rem; border-top: 1px dashed var(--borde); font-size: 0.82rem; color: #4a5563; }
+.decision::before { content: "Decisión que habilita: "; font-weight: 600; color: var(--petroleo); }
+.grafico-chico { height: 200px; }
+.table caption { caption-side: top; padding-top: 0; color: #5b6675; }
+.tabla-limitada { max-height: 320px; overflow-y: auto; }
+.niveles-autonomia { display: flex; flex-wrap: wrap; gap: 0.6rem; font-size: 0.86rem; }
+
+/* Situaciones criticas y niveles de autonomia */
+.critica-autonomia_inconsistente, .nivel-inconsistente { background: #7a271a; color: #fff; }
+.critica-autonomia_critica, .nivel-critica, .critica-desbalance_ypfb { background: var(--rojo); color: #fff; }
+.critica-ventas_inusuales, .nivel-baja { background: var(--ambar); color: #fff; }
+.critica-alertas_alta_pendientes { background: #fde8e7; color: var(--rojo); }
+.nivel-normal { background: #e3f4ea; color: #067647; }
+.nivel-sin_ventas { background: #eef1f5; color: #5b6675; }
+
+/* Mapa de calor dia x hora (clases, sin estilos en linea por la politica de contenido) */
+.mapa-calor { border-collapse: separate; border-spacing: 2px; font-size: 0.68rem; width: 100%; }
+.mapa-calor th { color: #5b6675; font-weight: 600; text-align: center; padding: 0 2px; }
+.mapa-calor td { text-align: center; height: 1.7rem; min-width: 1.45rem; border-radius: 3px; font-variant-numeric: tabular-nums; }
+.calor-0 { background: #f1f4f8; color: transparent; }
+.calor-1 { background: #dbe6f2; color: #1d2733; }
+.calor-2 { background: #b3cbe5; color: #1d2733; }
+.calor-3 { background: #7fa6d1; color: #fff; }
+.calor-4 { background: #3f6fa6; color: #fff; }
+.calor-5 { background: #1f3f66; color: #fff; }
+
 
 /* ---------- Pantalla de acceso ---------- */
 .btn-petroleo {

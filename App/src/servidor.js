@@ -49,6 +49,8 @@ app.use((req, res, next) => {
 app.use(express.urlencoded({ extended: false, limit: '4kb' }));
 app.use(sesion);
 app.use(cargarUsuario);
+// Fija en Oracle el usuario de cada pedido (acceso por fila y auditoria): ver db.js
+app.use(db.usuarioDelPedido);
 
 app.use('/', require('./rutas/acceso'));
 app.use('/', require('./rutas/inicio'));

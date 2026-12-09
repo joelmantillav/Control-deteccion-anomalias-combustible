@@ -1,37 +1,58 @@
 // Persistencia: pool de conexiones a Oracle (node-oracledb en modo thin,
-// sin Instant Client). La cuenta u_app lee vistas y ejecuta solo pkg_acceso (inicio de sesion).
+// sin Instant Client). La cuenta u_app lee vistas y ejecuta paquetes; nunca toca tablas.
+//
+// Acceso por fila: la base filtra las operaciones, alertas y ventas segun el usuario de la
+// aplicacion (un OPERADOR solo ve su estacion) y, sin usuario fijado, u_app no ve ninguna fila.
+// Por eso cada consulta fija primero en su conexion el usuario del pedido en curso
+// (pkg_sesion.p_iniciar, que tambien deja CLIENT_IDENTIFIER para la auditoria) y lo limpia
+// antes de devolverla al pool (pkg_sesion.p_terminar).
+const { AsyncLocalStorage } = require('async_hooks');
 const oracledb = require('oracledb');
 const config = require('./config');
 
 oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
 
 let pool;
+const pedido = new AsyncLocalStorage();
 
 async function iniciar() {
   pool = await oracledb.createPool(config.db);
 }
 
-async function consultar(sql, binds = {}) {
+// Middleware: todo lo que haga el resto del pedido corre con el id del usuario de la sesion
+function usuarioDelPedido(req, res, next) {
+  pedido.run({ idUsuario: req.usuario ? req.usuario.id : null }, next);
+}
+
+// Toma una conexion con el usuario del pedido fijado y la devuelve limpia al pool
+async function conConexion(trabajo) {
+  const idUsuario = pedido.getStore()?.idUsuario ?? null;
   const conexion = await pool.getConnection();
   try {
-    const resultado = await conexion.execute(sql, binds);
-    return resultado.rows;
+    if (idUsuario !== null) {
+      await conexion.execute('BEGIN combustible.pkg_sesion.p_iniciar(:id); END;', { id: idUsuario });
+    } else {
+      await conexion.execute('BEGIN combustible.pkg_sesion.p_terminar; END;');
+    }
+    return await trabajo(conexion);
   } finally {
-    await conexion.close();
+    try {
+      if (idUsuario !== null) await conexion.execute('BEGIN combustible.pkg_sesion.p_terminar; END;');
+    } finally {
+      await conexion.close();
+    }
   }
+}
+
+function consultar(sql, binds = {}) {
+  return conConexion(async (conexion) => (await conexion.execute(sql, binds)).rows);
 }
 
 // Ejecuta un bloque PL/SQL y devuelve los parametros OUT (outBinds).
 // Los paquetes no confirman: con { confirmar: true } se hace COMMIT solo si el bloque termino bien;
 // si falla, la conexion vuelve al pool y Oracle deshace lo pendiente.
-async function ejecutar(sql, binds = {}, { confirmar = false } = {}) {
-  const conexion = await pool.getConnection();
-  try {
-    const resultado = await conexion.execute(sql, binds, { autoCommit: confirmar });
-    return resultado.outBinds;
-  } finally {
-    await conexion.close();
-  }
+function ejecutar(sql, binds = {}, { confirmar = false } = {}) {
+  return conConexion(async (conexion) => (await conexion.execute(sql, binds, { autoCommit: confirmar })).outBinds);
 }
 
 // COLUMNA_UNO -> columnaUno (las filas de Oracle llegan con los nombres en mayusculas)
@@ -44,4 +65,4 @@ async function cerrar() {
   }
 }
 
-module.exports = { iniciar, consultar, ejecutar, aCamel, cerrar, oracledb };
+module.exports = { iniciar, consultar, ejecutar, aCamel, cerrar, oracledb, usuarioDelPedido };

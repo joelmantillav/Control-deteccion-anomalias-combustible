@@ -46,6 +46,17 @@ module.exports = {
   pct: (v) => `${decimal.format(v ?? 0)} %`,
   fecha: (v) => (v ? fecha.format(v) : '—'),
   fechaHora: (v) => (v ? fechaHora.format(v) : '—'),
+  d1: (v) => (v === null || v === undefined ? '—' : decimal.format(v)),
+  // Claves de periodo que llegan como texto desde la base: '2026-11' y '2026-11-02'
+  mesClave: (v) => {
+    if (!v) return '—';
+    const [a, m] = v.split('-').map(Number);
+    return mes.format(new Date(Date.UTC(a, m - 1, 15, 12))).replace(/^./, (c) => c.toUpperCase());
+  },
+  semanaClave: (v) => (v ? `${v.slice(8, 10)}/${v.slice(5, 7)}` : '—'),
+  categoria: (c) => (c === 'SIN_FICHA' ? 'Sin ficha' : c === 'HASTA_1100' ? 'Hasta 1100 cc'
+    : c === 'MAS_3000' ? 'Más de 3000 cc' : /^\d+_\d+$/.test(c || '') ? `${c.replace('_', '–')} cc` : c || '—'),
+  tipoVehiculo: (t) => ({ AUTO: 'Auto', MOTO: 'Moto', PESADO: 'Pesado' })[t] || titulo(t),
   regla: (codigo) =>
     REGLAS[codigo] || (codigo || '').toLowerCase().replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()),
 };

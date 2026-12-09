@@ -1,0 +1,22 @@
+<%#
+  Comparacion de un valor con el del periodo anterior.
+  Parametros: actual, anterior, contra (clave 'YYYY-MM' del periodo anterior),
+  tipo: 'pts' (diferencia en puntos porcentuales), 'rel' (cambio relativo) o 'n' (diferencia absoluta),
+  mejorSiSube: true si subir es bueno (verde); si no, subir se marca en rojo.
+%><%
+  const a = locals.actual, b = locals.anterior;
+  if (a === null || a === undefined || b === null || b === undefined) {
+%><span class="variacion text-secondary">sin periodo anterior para comparar</span><%
+  } else {
+    const dif = a - b;
+    const igual = Math.abs(dif) < 1e-9;
+    const sube = dif > 0;
+    const clase = igual ? 'text-secondary' : (sube === Boolean(locals.mejorSiSube) ? 'variacion-buena' : 'variacion-mala');
+    let txt;
+    if (locals.tipo === 'pts') txt = (sube ? '+' : '') + f.d1(dif) + ' pts';
+    else if (locals.tipo === 'rel') txt = b ? (sube ? '+' : '') + f.d1((100 * dif) / b) + ' %' : '—';
+    else txt = (sube ? '+' : '') + f.n(dif);
+%><span class="variacion <%= clase %>"><%= igual ? '=' : (sube ? '▲' : '▼') %> <%= igual ? 'sin cambio' : txt %>
+  <span class="text-secondary">frente a <%= locals.contra ? f.mesClave(locals.contra).toLowerCase() : 'el periodo anterior' %></span></span><%
+  }
+%>
