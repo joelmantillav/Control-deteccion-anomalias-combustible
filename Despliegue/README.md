@@ -2,7 +2,7 @@
 
 Configuración del despliegue en la nube (punto 3.5 del enunciado).
 
-> **Estado:** en curso. Oracle, la aplicación (dashboard básico) y Caddy corren en una VM de OCI; falta la
+> **Estado:** en curso. Oracle, la aplicación y Caddy corren en una VM de OCI; falta la
 > evidencia de presupuesto y alertas de gasto, y los respaldos programados con `cron`.
 
 ## Diseño previsto

@@ -5,7 +5,7 @@
 //  * OPERADOR: sin acceso (ve el motivo del bloqueo en el ticket de su estacion).
 const repo = require('../repositorio/alertas');
 const { paginar, enlaces } = require('../paginacion');
-const { entero, texto, fechaValida } = require('./historial');
+const { entero, texto, fechaValida } = require('../validacion');
 const { intentar } = require('../errores');
 
 const RANGO_ALERTAS = [[20008, 20008], [20031, 20032]];

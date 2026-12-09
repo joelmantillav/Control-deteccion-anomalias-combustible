@@ -4,13 +4,12 @@ const crypto = require('crypto');
 const repo = require('../repositorio/operaciones');
 const usuarios = require('../repositorio/usuarios');
 const { intentar, RANGO_OPERACIONES } = require('../errores');
+const { entero, texto } = require('../validacion');
 
 const MODALIDADES = ['VEHICULAR', 'BIDON'];
 const TOKEN = /^[0-9a-f]{32}$/;
 const PLACA = /^[A-Za-z0-9-]{3,15}$/;
 const CANTIDAD = /^\d{1,7}([.,]\d{1,3})?$/;
-const entero = (v) => (typeof v === 'string' && /^\d{1,10}$/.test(v) ? Number(v) : null);
-const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 const nuevoToken = () => crypto.randomBytes(16).toString('hex');
 

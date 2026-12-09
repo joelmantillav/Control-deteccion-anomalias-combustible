@@ -46,4 +46,4 @@ async function intentar(fn, rangos) {
   }
 }
 
-module.exports = { mensajeNegocio, intentar, RANGO_GESTION, RANGO_OPERACIONES };
+module.exports = { intentar, RANGO_OPERACIONES };

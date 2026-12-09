@@ -34,10 +34,22 @@ function usuarioDelPedido(req, res, next) {
   pedido.run({ idUsuario: req.usuario ? req.usuario.id : null }, next);
 }
 
+// Pide una conexion al pool. Si Oracle se reinicio, el pool puede entregar una vez el error de un
+// intento de conexion hecho en segundo plano mientras la base abria: pedirla de nuevo no tiene
+// efectos (aun no se ejecuto nada), asi que se reintenta una sola vez.
+async function pedirConexion() {
+  try {
+    return await pool.getConnection();
+  } catch (err) {
+    await new Promise((r) => setTimeout(r, 1000));
+    return pool.getConnection();
+  }
+}
+
 // Toma una conexion con el usuario del pedido fijado y la devuelve limpia al pool
 async function conConexion(trabajo) {
   const idUsuario = pedido.getStore()?.idUsuario ?? null;
-  const conexion = await pool.getConnection();
+  const conexion = await pedirConexion();
   try {
     if (idUsuario !== null) {
       await conexion.execute('BEGIN combustible.pkg_sesion.p_iniciar(:id); END;', { id: idUsuario });

@@ -2,7 +2,7 @@
 const repo = require('../repositorio/flota');
 const { intentar } = require('../errores');
 const { paginar, enlaces } = require('../paginacion');
-const { entero, texto } = require('./historial');
+const { entero, texto } = require('../validacion');
 
 const coordenada = (v) => {
   const t = texto(v, 20).replace(',', '.');

@@ -1,8 +1,8 @@
 const repo = require('../repositorio/personas');
 const { intentar } = require('../errores');
 const { paginar, enlaces } = require('../paginacion');
+const { texto } = require('../validacion');
 
-const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 async function listar(query) {
   const q = texto(query.q, 40);

@@ -4,7 +4,7 @@ const repo = require('../repositorio/flota');
 const usuarios = require('../repositorio/usuarios');
 const { intentar } = require('../errores');
 const { paginar, enlaces } = require('../paginacion');
-const { entero, texto, fechaValida } = require('./historial');
+const { entero, texto, fechaValida } = require('../validacion');
 
 const PAISES = ['BOL', 'ARG', 'BRA', 'CHL', 'PER', 'PRY', 'URY'];
 const CLASES = ['AUTOMOVIL', 'CAMIONETA', 'CAMION', 'MOTOCICLETA'];
@@ -148,5 +148,5 @@ module.exports = {
   catalogos, listar, crear, actualizar, ficha, cambiarTitular, etiquetaPersona, entero, hoy: repo.hoy,
   buscarPersonas: (q) => (q.length >= 2 ? usuarios.buscarPersonas(q.slice(0, 40)) : []),
   obtener: repo.obtenerVehiculo, titulares: repo.titulares,
-  PAISES, CLASES, SERVICIOS,
+  CLASES, SERVICIOS,
 };

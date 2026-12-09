@@ -27,11 +27,11 @@ const diasDelMes = (mes) => {
 const esParcial = (mes, hasta) =>
   Boolean(hasta) && hasta.slice(0, 7) === mes && Number(hasta.slice(8, 10)) < diasDelMes(mes);
 
-const texto = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+const opcional = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
 // Solo se aceptan valores que existen en las opciones; cualquier otro se ignora
 function leerFiltros(q, op) {
-  const elegido = (v, lista) => (texto(v) && lista.includes(texto(v)) ? texto(v) : null);
+  const elegido = (v, lista) => (opcional(v) && lista.includes(opcional(v)) ? opcional(v) : null);
   let mesPorDefecto = op.meses[op.meses.length - 1] || null;
   if (mesPorDefecto && esParcial(mesPorDefecto, op.hasta) && op.meses.length > 1) {
     mesPorDefecto = op.meses[op.meses.length - 2]; // ultimo mes completo: compara meses enteros

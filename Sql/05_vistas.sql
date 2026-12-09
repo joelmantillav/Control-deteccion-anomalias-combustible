@@ -676,36 +676,29 @@ SELECT mes,
 
 -- G3a (Joel, detalle). Personas que cargaron con mas vehiculos distintos
 --     que el umbral de CONCENTRACION_PROPIETARIO vigente en esa semana
---     (examen: "mas de tres vehiculos en una semana"). Tiene datos
---     personales: no la lee el analista.
+--     (examen: "mas de tres vehiculos en una semana"). Parte de B4 (uso de
+--     vehiculos por persona y semana). Tiene datos personales: no la lee
+--     el analista.
 CREATE OR REPLACE VIEW v_concentracion_persona_semana AS
-SELECT x.semana,
-       x.id_persona,
-       REGEXP_REPLACE(TRIM(p.nombres || ' ' || p.apellido_paterno || ' ' || p.apellido_materno),
-                      ' +', ' ')                AS persona,
-       x.nro_vehiculos,
-       x.nro_cargas,
-       x.cantidad_total,
-       x.umbral
-  FROM (SELECT TRUNC(CAST(t.fecha_hora AS DATE), 'IW') AS semana,
-               t.id_persona,
-               COUNT(DISTINCT cv.id_vehiculo)          AS nro_vehiculos,
-               COUNT(*)                                AS nro_cargas,
-               SUM(t.cantidad_total)                   AS cantidad_total,
-               MAX(r.valor)                            AS umbral
-          FROM transaccion t
-          JOIN carga_vehicular cv ON cv.id_transaccion = t.id_transaccion
-          JOIN regla r            ON r.fecha_inicio <= CAST(t.fecha_hora AS DATE)
-                                 AND (r.fecha_fin IS NULL OR CAST(t.fecha_hora AS DATE) < r.fecha_fin)
-          JOIN tipo_regla tr      ON tr.id_tipo_regla = r.id_tipo_regla
-                                 AND tr.codigo = 'CONCENTRACION_PROPIETARIO'
-         WHERE t.estado = 'APROBADA'
-         GROUP BY TRUNC(CAST(t.fecha_hora AS DATE), 'IW'), t.id_persona
-        HAVING COUNT(DISTINCT cv.id_vehiculo) > MAX(r.valor)) x
-  JOIN persona p ON p.id_persona = x.id_persona;
+SELECT u.semana,
+       u.id_persona,
+       u.persona,
+       u.nro_vehiculos,
+       u.nro_cargas,
+       u.cantidad_total,
+       r.umbral
+  FROM v_uso_vehiculos_persona_semana u
+ CROSS APPLY (SELECT MAX(rg.valor) AS umbral
+                FROM regla rg
+                JOIN tipo_regla tr ON tr.id_tipo_regla = rg.id_tipo_regla
+               WHERE tr.codigo = 'CONCENTRACION_PROPIETARIO'
+                 AND rg.fecha_inicio < u.semana + 7
+                 AND (rg.fecha_fin IS NULL OR rg.fecha_fin > u.semana)) r
+ WHERE u.nro_vehiculos > r.umbral;
 
 -- G3 (Joel). Concentracion por persona: por semana, cuantas personas
---     cargaron y cuantas superaron el umbral, y la variacion semanal.
+--     cargaron (B4) y cuantas superaron el umbral (G3a), y la variacion
+--     semanal.
 CREATE OR REPLACE VIEW v_ind_concentracion_propietario AS
 SELECT a.semana,
        CASE WHEN a.semana < TRUNC(SYSDATE, 'IW') THEN 'S' ELSE 'N' END    AS semana_completa,
@@ -717,12 +710,9 @@ SELECT a.semana,
        LAG(NVL(c.personas_sobre_umbral, 0)) OVER (ORDER BY a.semana)      AS personas_semana_anterior,
        NVL(c.personas_sobre_umbral, 0)
          - LAG(NVL(c.personas_sobre_umbral, 0)) OVER (ORDER BY a.semana)  AS variacion
-  FROM (SELECT TRUNC(CAST(t.fecha_hora AS DATE), 'IW') AS semana,
-               COUNT(DISTINCT t.id_persona)            AS personas_activas
-          FROM transaccion t
-          JOIN carga_vehicular cv ON cv.id_transaccion = t.id_transaccion
-         WHERE t.estado = 'APROBADA'
-         GROUP BY TRUNC(CAST(t.fecha_hora AS DATE), 'IW')) a
+  FROM (SELECT semana, COUNT(*) AS personas_activas
+          FROM v_uso_vehiculos_persona_semana
+         GROUP BY semana) a
   LEFT JOIN (SELECT semana,
                     COUNT(*)            AS personas_sobre_umbral,
                     MAX(nro_vehiculos)  AS max_vehiculos,

@@ -140,26 +140,28 @@ CREATE OR REPLACE PACKAGE BODY combustible.pkg_sesion AS
 
   c_ctx CONSTANT VARCHAR2(30) := 'CTX_COMBUSTIBLE';
 
+  -- El identificador para la auditoria (CLIENT_IDENTIFIER y modulo) lo fija y
+  -- lo limpia pkg_usuarios, igual que en los paquetes de escritura: un solo
+  -- lugar decide como se identifica al usuario de la aplicacion.
   PROCEDURE p_terminar IS
   BEGIN
     DBMS_SESSION.CLEAR_ALL_CONTEXT(c_ctx);
-    DBMS_SESSION.CLEAR_IDENTIFIER;
+    pkg_usuarios.p_limpiar_contexto;
   END p_terminar;
 
   PROCEDURE p_iniciar(p_id_usuario IN NUMBER) IS
-    l_username usuario_app.username%TYPE;
     l_rol      usuario_app.rol%TYPE;
     l_estacion usuario_app.id_estacion%TYPE;
   BEGIN
     p_terminar;   -- nunca heredar el usuario anterior de la conexion
-    SELECT username, rol, id_estacion
-      INTO l_username, l_rol, l_estacion
+    SELECT rol, id_estacion
+      INTO l_rol, l_estacion
       FROM usuario_app
      WHERE id_usuario = p_id_usuario AND estado = 'ACTIVO';
     DBMS_SESSION.SET_CONTEXT(c_ctx, 'ID_USUARIO', TO_CHAR(p_id_usuario));
     DBMS_SESSION.SET_CONTEXT(c_ctx, 'ROL', l_rol);
     DBMS_SESSION.SET_CONTEXT(c_ctx, 'ID_ESTACION', TO_CHAR(l_estacion));
-    DBMS_SESSION.SET_IDENTIFIER(l_username);
+    pkg_usuarios.p_fijar_contexto(p_id_usuario);
   EXCEPTION
     WHEN NO_DATA_FOUND THEN
       RAISE_APPLICATION_ERROR(-20013, 'Usuario de la aplicacion inexistente o no activo: ' || p_id_usuario);

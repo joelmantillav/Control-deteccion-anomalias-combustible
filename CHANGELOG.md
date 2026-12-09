@@ -41,6 +41,10 @@ Corregido, Eliminado), con el número de la PR y el autor.
 - `Sql/02_tablas.sql`: la tabla `solicitud_operacion` (antes en el script de abastecimiento) pasa a la estructura: 32 tablas y 42
   índices (Joel).
 - Encabezados de los scripts con autor y fecha; `02_tablas.sql` con `SET DEFINE OFF` (Joel).
+- Depuración sin cambios de comportamiento: `v_concentracion_persona_semana` y el indicador 3 se calculan sobre
+  `v_uso_vehiculos_persona_semana` (antes repetían su agregación); `pkg_sesion` fija el usuario para la auditoría con
+  `pkg_usuarios`, como los paquetes de escritura; en la app, los validadores de entrada repetidos en cuatro servicios pasan a
+  `App/src/validacion.js`, y se quitan exportaciones sin uso. README de la app y estado de los puntos 3.5, 3.7 y 3.8 al día (Joel).
 
 ### Corregido
 - `Sql/05_vistas.sql`: la verificación contaba todas las vistas del esquema y fallaba al re-ejecutarlo sobre una base con los
@@ -51,6 +55,8 @@ Corregido, Eliminado), con el número de la PR y el autor.
   Docker la mataba a los 5 minutos; ahora se cierra al instante (Joel).
 - `App/src/db.js`: al crear la base desde cero la app quedaba escuchando sin haberse conectado (el pool se crea sin probar la
   conexión) y la primera petición fallaba; ahora prueba una conexión real y reintenta hasta que exista `u_app` (Joel).
+- `App/src/db.js`: tras reiniciar Oracle (por ejemplo en un respaldo físico) la primera petición podía fallar con
+  `ORA-01109`; la app vuelve a pedir la conexión una vez (Joel).
 
 - `App/`: módulos de vehículos (búsqueda, alta, edición, ficha de Aduana y RFID, vehículos extranjeros), cambio de titular con historial,
   estaciones (búsqueda, alta y edición) y surtidores (agregar, editar código, activar y desactivar), todos solo para el administrador. Un

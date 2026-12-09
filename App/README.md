@@ -2,11 +2,12 @@
 
 Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerencial (punto 3.8).
 
-> **Estado:** en curso. Hay **acceso con sesión y menú por rol**, la **gestión de usuarios y propietarios** (solo
-> `ADMIN`), el **registro de abastecimientos** (solo `OPERADOR`) con su ficha de ticket, el **historial de consumo** (con el alcance de cada rol) y un **dashboard básico de solo lectura** (`/`). Faltan los formularios de operaciones, vehículos,
-> estaciones y los 9 indicadores del equipo (3 por integrante). La interfaz es solo para escritorio.
+> **Estado:** completa. Acceso con sesión y menú por rol; gestión de usuarios, propietarios, vehículos, estaciones y
+> surtidores (`ADMIN`); registro de abastecimientos con ficha de ticket (`OPERADOR`); historial con el alcance de cada rol;
+> seguimiento y revisión de alertas (`FISCALIZADOR`), y el dashboard con los 9 indicadores del equipo. La interfaz es para
+> escritorio.
 
-## Qué hay hoy
+## Módulos
 
 | Parte | Archivo | Qué hace |
 |---|---|---|
@@ -22,9 +23,9 @@ Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerenci
 | Sesión y roles | `src/middleware/sesion.js` | Sesión, CSRF, `requiereSesion` y `requiereRol(...)` |
 | Menú | `src/menu.js` | Pantallas y roles que las ven; de aquí salen el menú y la pantalla de inicio de cada rol |
 | Autenticación | `src/servicios/acceso.js`, `src/repositorio/acceso.js` | Llama a `combustible.pkg_acceso` (que usa `pkg_usuarios.f_autenticar`) |
-| Servicio | `src/servicios/dashboard.js` | Junta los datos y los reutiliza 60 s (`CACHE_SEGUNDOS`) |
-| Repositorio | `src/repositorio/dashboard.js` | Consultas **solo a vistas**: `v_rendimiento_estacion`, `v_resumen_anomalias`, `v_ranking_vehiculos_alertas`, `v_alertas_pendientes`, `mv_ventas_estacion_dia` |
-| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/`, `views/abastecimientos/`, `views/operaciones/`, `views/historial/`, `views/alertas/`, `views/vehiculos/`, `views/estaciones/` | Login, inicio, dashboard (5 indicadores, 2 gráficos y 3 tablas) y los dos módulos de administración |
+| Dashboard (servicio) | `src/servicios/dashboard.js` | Valida los filtros, arma los 9 indicadores y la comparación con el mes anterior, y reutiliza el resultado 60 s (`CACHE_SEGUNDOS`) |
+| Dashboard (repositorio) | `src/repositorio/dashboard.js` | Consultas **solo a vistas**: las `v_ind_*` de cada indicador, `v_situaciones_criticas` y, para el resumen general, `v_rendimiento_estacion`, `v_resumen_anomalias`, `v_ranking_vehiculos_alertas`, `v_alertas_pendientes` y `mv_ventas_estacion_dia` |
+| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/`, `views/abastecimientos/`, `views/operaciones/`, `views/historial/`, `views/alertas/`, `views/vehiculos/`, `views/estaciones/` | Una carpeta por módulo; `parciales/` tiene la cabecera, el pie, la paginación y la comparación de periodos del dashboard |
 | Salud | `GET /salud` | Responde `ok` si la base contesta; sin sesión, lo usa el healthcheck del contenedor |
 
 Bootstrap y Chart.js se sirven desde `node_modules` (sin CDN) y las páginas no tienen scripts ni estilos en línea,
@@ -36,9 +37,11 @@ para cumplir la política de seguridad de contenido.
   `pkg_usuarios.f_autenticar` (hash con sal, bloqueo a los 5 intentos fallidos y registro en `bitacora_acceso_app`) y
   devuelve el ID, el nombre de usuario, el rol y la estación asignada. Los datos viajan como parámetros enlazados.
   Credenciales incorrectas, usuario inexistente y cuenta bloqueada o inactiva dan **el mismo mensaje**.
-- **Mínimo privilegio:** `u_app` solo lee las vistas del esquema y ejecuta `pkg_acceso`. No ve `usuario_app` (donde están
-  el hash y la sal) y no puede ejecutar `pkg_usuarios` (crear usuarios, restablecer claves, desbloquear).
-  Las funciones administrativas llegarán con la tarea 2 mediante paquetes propios, no abriendo `pkg_usuarios`.
+- **Mínimo privilegio:** `u_app` lee las vistas del esquema y ejecuta solo `pkg_sesion`, `pkg_acceso`, `pkg_gestion`,
+  `pkg_abastecimiento`, `pkg_seguimiento` y `pkg_flota`; no tiene ningún permiso directo sobre tablas. No ve `usuario_app`
+  (donde están el hash y la sal) ni puede ejecutar `pkg_usuarios`: la gestión de cuentas pasa por `pkg_gestion`.
+- **Acceso por fila:** en cada consulta `src/db.js` fija el usuario del pedido en Oracle (`pkg_sesion`); la base filtra
+  así lo que ve cada rol (un `OPERADOR` solo su estación) y la auditoría registra el usuario de la aplicación.
 - **Sesión:** del lado del servidor (cookie `sid` con el identificador firmado). Se cierra a los
   `SESION_MINUTOS` de inactividad (30) o a las `SESION_HORAS_MAX` de haber iniciado (8). El identificador se
   **regenera al iniciar sesión**. Cada `SESION_REVALIDAR_SEG` (60 s) se vuelve a consultar a Oracle: si la cuenta se
@@ -59,12 +62,13 @@ para cumplir la política de seguridad de contenido.
 
 | Rol | Entra a | Pantalla inicial |
 |---|---|---|
-| `ADMIN` | `/inicio`, el dashboard `/`, `/usuarios` y `/propietarios` | `/` |
-| `FISCALIZADOR`, `ANALISTA` | `/inicio` y el dashboard `/` | `/` |
-| `OPERADOR` | `/inicio` (el dashboard muestra todas las estaciones, por eso `/` le da 403) | `/inicio` |
+| `ADMIN` | `/inicio`, el dashboard `/`, `/historial`, `/alertas` (consulta), `/usuarios`, `/propietarios`, `/vehiculos` y `/estaciones` | `/` |
+| `FISCALIZADOR` | `/inicio`, el dashboard `/`, `/historial` y `/alertas` (revisa) | `/` |
+| `ANALISTA` | `/inicio`, el dashboard `/`, `/historial` y `/alertas` (solo cifras agregadas) | `/` |
+| `OPERADOR` | `/inicio`, `/abastecimientos/nuevo` y `/historial` de su estación (el dashboard muestra todas las estaciones, por eso `/` le da 403) | `/inicio` |
 
-`/usuarios` y `/propietarios` se montan con `requiereRol('ADMIN')` en `src/servidor.js`: **todas** sus rutas (lectura,
-escritura y la búsqueda JSON) dan 403 a los demás roles y redirigen al login sin sesión; el menú solo las muestra al `ADMIN`.
+`/usuarios`, `/propietarios`, `/vehiculos` y `/estaciones` se montan con `requiereRol('ADMIN')` en `src/servidor.js`:
+**todas** sus rutas (lectura, escritura y búsquedas JSON) dan 403 a los demás roles y redirigen al login sin sesión.
 
 ### Variables de entorno
 
