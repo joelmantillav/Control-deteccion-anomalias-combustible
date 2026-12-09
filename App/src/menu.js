@@ -13,6 +13,13 @@ const pantallas = [
     roles: ['ADMIN', 'FISCALIZADOR', 'ANALISTA'],
   },
   {
+    id: 'abastecimientos',
+    texto: 'Abastecimientos',
+    ruta: '/abastecimientos/nuevo',
+    descripcion: 'Registrar una carga vehicular o una compra en bidón en su estación.',
+    roles: ['OPERADOR'],
+  },
+  {
     id: 'usuarios',
     texto: 'Usuarios',
     ruta: '/usuarios',

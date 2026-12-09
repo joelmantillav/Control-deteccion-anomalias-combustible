@@ -174,3 +174,21 @@ body.login {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
 }
 .persona-lista li { list-style: none; }
+
+/* ---------- Abastecimientos y fichas de operacion ---------- */
+.contenedor-form-ancho { max-width: 62rem; margin: 0 auto; }
+.pestanas { display: flex; border-bottom: 1px solid var(--borde); background: #f7f9fb; }
+.pestana {
+  padding: 0.85rem 1.4rem; border: 0; border-bottom: 3px solid transparent; background: transparent;
+  color: #3f4a59; font-weight: 500; cursor: pointer;
+}
+.pestana:hover { background: #eef2f6; }
+.pestana[aria-selected="true"] { color: var(--petroleo); font-weight: 600; border-bottom-color: var(--petroleo); background: #fff; }
+.pestana:focus-visible { outline: 3px solid rgba(15, 76, 74, 0.35); outline-offset: -3px; }
+.pie-form { background: #f7f9fb; border-top: 1px solid var(--borde); }
+.unidad-cantidad { min-width: 3rem; justify-content: center; }
+.ficha-operacion { max-width: 54rem; margin: 0 auto; }
+.ficha-operacion .ticket { letter-spacing: 0.01em; }
+.aviso-bloqueo { border-left: 4px solid #c9342a; background: #fdf3f2; }
+.aviso-aprobada { border-left: 4px solid #2a8a3e; background: #f1faf3; }
+.importe { font-size: 1.6rem; font-weight: 700; color: var(--petroleo-oscuro); }

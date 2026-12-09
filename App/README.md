@@ -3,7 +3,7 @@
 Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerencial (punto 3.8).
 
 > **Estado:** en curso. Hay **acceso con sesión y menú por rol**, la **gestión de usuarios y propietarios** (solo
-> `ADMIN`) y un **dashboard básico de solo lectura** (`/`). Faltan los formularios de operaciones, vehículos,
+> `ADMIN`), el **registro de abastecimientos** (solo `OPERADOR`) con su ficha de ticket y un **dashboard básico de solo lectura** (`/`). Faltan los formularios de operaciones, vehículos,
 > estaciones y los 9 indicadores del equipo (3 por integrante). La interfaz es solo para escritorio.
 
 ## Qué hay hoy
@@ -14,13 +14,14 @@ Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerenci
 | Inicio | `src/rutas/inicio.js` | `GET /inicio`: datos de la cuenta y pantallas disponibles (todos los roles) |
 | Dashboard | `src/rutas/dashboard.js` | `GET /` (solo `ADMIN`, `FISCALIZADOR` y `ANALISTA`) |
 | Usuarios | `src/rutas/usuarios.js`, `src/servicios/usuarios.js`, `src/repositorio/usuarios.js` | Listado, alta, edición, estados y contraseña (solo `ADMIN`) |
+| Abastecimientos | `src/rutas/operaciones.js`, `src/servicios/operaciones.js`, `src/repositorio/operaciones.js` | Formulario (solo `OPERADOR`) y ficha de ticket (`ADMIN`, `FISCALIZADOR` y `OPERADOR`) |
 | Propietarios | `src/rutas/propietarios.js`, `src/servicios/personas.js`, `src/repositorio/personas.js` | Listado, alta, edición y ficha con titularidad (solo `ADMIN`) |
 | Sesión y roles | `src/middleware/sesion.js` | Sesión, CSRF, `requiereSesion` y `requiereRol(...)` |
 | Menú | `src/menu.js` | Pantallas y roles que las ven; de aquí salen el menú y la pantalla de inicio de cada rol |
 | Autenticación | `src/servicios/acceso.js`, `src/repositorio/acceso.js` | Llama a `combustible.pkg_acceso` (que usa `pkg_usuarios.f_autenticar`) |
 | Servicio | `src/servicios/dashboard.js` | Junta los datos y los reutiliza 60 s (`CACHE_SEGUNDOS`) |
 | Repositorio | `src/repositorio/dashboard.js` | Consultas **solo a vistas**: `v_rendimiento_estacion`, `v_resumen_anomalias`, `v_ranking_vehiculos_alertas`, `v_alertas_pendientes`, `mv_ventas_estacion_dia` |
-| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/` | Login, inicio, dashboard (5 indicadores, 2 gráficos y 3 tablas) y los dos módulos de administración |
+| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/`, `views/abastecimientos/`, `views/operaciones/` | Login, inicio, dashboard (5 indicadores, 2 gráficos y 3 tablas) y los dos módulos de administración |
 | Salud | `GET /salud` | Responde `ok` si la base contesta; sin sesión, lo usa el healthcheck del contenedor |
 
 Bootstrap y Chart.js se sirven desde `node_modules` (sin CDN) y las páginas no tienen scripts ni estilos en línea,
@@ -208,6 +209,72 @@ SQL
 
 `usuario_app` es el administrador que hizo el cambio y `modulo` es `APP_COMBUSTIBLE`.
 
+## Registro de abastecimientos
+
+**Formulario** (`/abastecimientos/nuevo`, solo `OPERADOR`). Dos modalidades en pestañas; ambas piden persona (se busca por
+nombre o documento), surtidor, combustible y cantidad (en litros o m³ según el combustible):
+
+- **Carga vehicular:** añade la placa y la lectura RFID.
+- **Compra en bidón:** añade el número de recipientes y el motivo declarado (opcional).
+- **Verificación simulada:** «Huella verificada» y «RFID leído» son casillas simuladas (no hay lector). Vienen marcadas;
+  si se desmarcan, Oracle lo trata como falla de identificación y cobra a precio internacional.
+
+**Permisos.** Solo el `OPERADOR` registra y únicamente en la estación de su cuenta: se toma de la sesión, se muestra como dato
+fijo y el formulario no la envía. El servidor comprueba que el surtidor sea de esa estación y esté activo, y
+`pkg_abastecimiento` lo vuelve a comprobar en Oracle (`-20022`), junto con que quien llama sea un operador activo (`-20021`) y que
+la estación maneje el combustible (`-20025`). La fecha y la hora las pone Oracle.
+
+**Oracle decide.** `pkg_abastecimiento` delega en `pkg_transacciones.p_registrar_carga_vehicular` y `p_registrar_compra_bidon`:
+precios, alertas y estado (aprobada o bloqueada) salen de las reglas de la base, no de la aplicación. `u_app` no ejecuta
+`pkg_transacciones` ni escribe en tablas; solo ejecuta `pkg_abastecimiento` y lee vistas.
+
+**Una sola transacción.** La operación, su detalle, sus alertas y la reserva de la solicitud se guardan juntas con un solo
+`COMMIT` al terminar el bloque. Una operación **bloqueada es un resultado válido**: se guarda con sus alertas y se muestra su
+ficha. Ante un fallo técnico Oracle deshace todo (la persona ve un error genérico y puede reintentar).
+
+**Doble envío y reintentos.** Cada formulario lleva un `token` único (32 hex). `solicitud_operacion` lo guarda junto al ticket:
+repetir la misma solicitud (doble clic, «atrás» y reenviar, dos pestañas) devuelve el mismo ticket sin duplicar la operación,
+incluso si llegan a la vez (la segunda espera a la primera). Un token de otro usuario se rechaza (`-20023`).
+
+**Ficha de operación** (`/operaciones/:ticket`). Ticket, estado, fecha, estación, surtidor, modalidad, placa o bidón, persona,
+combustible, cantidad y unidad. Aprobada: «Cantidad despachada» e **importe en Bs** (y cuánto fue a precio subvencionado e
+internacional). Bloqueada: «Cantidad solicitada» y el **motivo del bloqueo**, sin importe por cobrar. Acceso:
+
+| Rol | Fichas que puede abrir |
+|---|---|
+| `OPERADOR` | Solo las de su estación; un ticket ajeno responde 404 igual que uno inexistente |
+| `ADMIN`, `FISCALIZADOR` | De todas las estaciones |
+| `ANALISTA` | Ninguna (403) |
+
+## Probar abastecimientos
+
+Requiere `15_pkg_abastecimiento.sql` aplicado y la contraseña de prueba de `operador01` (restablecerla como se explica en
+«Cuenta de prueba»). Entrar como `operador01` y comprobar:
+
+| Prueba | Resultado esperado |
+|---|---|
+| Menú como `operador01` / como `admin` | Solo el operador ve Abastecimientos; `/abastecimientos/nuevo` da 403 a los demás roles |
+| Abrir el formulario | La estación aparece fija; el selector solo ofrece los surtidores activos de esa estación |
+| Carga vehicular con una placa válida, 10 L | Ficha «Operación aprobada» con importe en Bs |
+| Carga con 5000 L | Ficha «Operación bloqueada» con el motivo y sin importe; la alerta queda en `alerta` |
+| Compra en bidón (2 recipientes, motivo libre) | Ficha con recipientes y motivo; sin placa |
+| Combustible GNV | La cantidad se expresa en m³ |
+| Recargar la ficha o reenviar el formulario con «atrás» | Mismo ticket; no se duplica la operación |
+| Cantidad 0, placa inexistente, 0 recipientes, sin persona | Error junto al campo; no se crea nada |
+| Abrir `/operaciones/<ticket de otra estación>` como operador | 404 |
+| Abrir el mismo ticket como `admin` o `fiscal01` | 200 |
+
+Comprobaciones en Oracle (como administrador de la base):
+
+```bash
+docker exec -i oracle-combustible sqlplus -s / as sysdba <<'SQL'
+ALTER SESSION SET CONTAINER = FREEPDB1;
+SELECT nro_ticket, estado, tipo_transaccion, cantidad_total, monto_bs FROM combustible.v_historial_carga
+ ORDER BY id_transaccion DESC FETCH FIRST 5 ROWS ONLY;
+SELECT COUNT(*) FROM combustible.solicitud_operacion;
+SQL
+```
+
 ## Diseño previsto
 
 Ver [Diagramas/3_12_arquitectura_logica.png](../Diagramas/3_12_arquitectura_logica.png).
@@ -223,5 +290,5 @@ La aplicación corre en su propio contenedor, en la red interna `red-combustible
 
 ## Módulos previstos
 
-Vehículos, estaciones, operaciones (cargas y bidones), historial, revisión de alertas y dashboard con
+Vehículos, estaciones, historial de consumo, revisión de alertas y dashboard con
 9 indicadores (3 por integrante).

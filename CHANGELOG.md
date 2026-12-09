@@ -10,6 +10,13 @@ Corregido, Eliminado), con el número de la PR y el autor.
 ## [Sin publicar]
 
 ### Agregado
+- `App/`: registro de abastecimientos (solo `OPERADOR`, en la estación de su cuenta) con las modalidades carga vehicular y compra
+  en bidón, verificación de huella y RFID simulada, y ficha de ticket reutilizable (aprobada con importe en Bs, bloqueada con el
+  motivo y sin importe). El `ADMIN` y el `FISCALIZADOR` consultan fichas de todas las estaciones; el operador, solo las de la suya.
+  Un doble envío recupera el mismo ticket sin duplicar la operación (Paul).
+- `Sql/15_pkg_abastecimiento.sql`: paquete `pkg_abastecimiento` (valida operador, estación y surtidor, usa la hora de Oracle,
+  delega en `pkg_transacciones` y reserva la solicitud en `solicitud_operacion`), más vistas de catálogo, ficha y resúmenes
+  agregados. `rol_app` lo ejecuta sin acceso a tablas ni a `pkg_transacciones` (Paul).
 - `App/`: gestión de usuarios y propietarios (solo `ADMIN`). Usuarios: listado paginado con búsqueda y filtros, alta con
   confirmación de contraseña, edición de rol, persona y estación, activar, desactivar, desbloquear y restablecer contraseña.
   Propietarios: listado paginado, alta y edición de la persona (incluso sin vehículos) y ficha con la titularidad vigente e
