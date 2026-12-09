@@ -16,7 +16,8 @@ de datos está vacío (primera creación o `Scripts/reconstruir.sh`). Los `.sh` 
 | `09_pkg_usuarios.sql` | Usuarios de la aplicación: alta, autenticación con bloqueo y cambio de clave | Sí |
 | `10_triggers.sql` | Triggers de integridad, inmutabilidad del historial y bitácora | Sí |
 | `11_datos_simulados.sql` | **Población**: 6 meses de datos sintéticos coherentes (unas 62.000 operaciones) | No |
-| `12_seguridad.sh` | Perfiles, roles y cuentas con privilegios mínimos (por ahora, la cuenta de respaldo) | Sí |
+| `12_seguridad.sh` | Perfiles, roles y cuentas con privilegios mínimos (cuentas de respaldo y de la aplicación) | Sí |
+| `13_pkg_acceso.sql` | Paquete `pkg_acceso`: inicio de sesión de la aplicación y lectura del perfil; único paquete que ejecuta `u_app` | Sí |
 
 Cada script termina con una verificación que falla con `-20999` si algo no cuadra, y los paquetes incluyen pruebas
 que se deshacen al terminar.
@@ -26,6 +27,15 @@ Re-ejecutar un script re-ejecutable sobre la base ya creada:
 ```bash
 echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/06_pkg_deteccion.sql
 docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/12_seguridad.sh
+```
+
+**Acceso de la aplicación (`pkg_acceso`) sobre una base que ya existe**, sin perder el volumen: `12_seguridad.sh` primero
+(ajusta `rol_app`) y `13_pkg_acceso.sql` después (crea el paquete y le da `EXECUTE` a `rol_app`). Con la base nueva el
+contenedor los ejecuta en ese mismo orden.
+
+```bash
+docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/12_seguridad.sh
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/13_pkg_acceso.sql
 ```
 
 Los que no son re-ejecutables (01, 02, 03 y 11) se aplican reconstruyendo la base desde cero.

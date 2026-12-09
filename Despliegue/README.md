@@ -42,6 +42,8 @@ Ver [Diagramas/3_12_arquitectura_fisica.png](../Diagramas/3_12_arquitectura_fisi
 
 4. **Imagen de Oracle y base:** igual que en el [README principal](../README.md#instalación) (pasos 1 a 3).
 5. **Dominio:** agregar al `.env` `DOMINIO=<ip-con-guiones>.sslip.io` (sin dominio propio, sslip.io resuelve a la IP).
+   También agregar `SESSION_SECRET` (firma la cookie de sesión de la app; generarla con `openssl rand -hex 32`, mínimo 32 caracteres).
+   El compose de producción ya pasa `TRUST_PROXY=1` para que la cookie salga `Secure` detrás de Caddy.
 6. **Aplicación y HTTPS:**
 
    ```bash

@@ -1,0 +1,29 @@
+// Pantallas de la aplicacion y roles que pueden verlas. Cada tarea nueva agrega aqui
+// sus pantallas y protege su ruta con requiereRol(...): el menu y la autorizacion salen
+// de la misma lista, asi que un enlace nunca apunta a una pantalla prohibida.
+const ROLES = ['ADMIN', 'OPERADOR', 'FISCALIZADOR', 'ANALISTA'];
+
+const pantallas = [
+  { id: 'inicio', texto: 'Inicio', ruta: '/inicio', descripcion: 'Resumen de su cuenta y accesos disponibles.', roles: ROLES },
+  {
+    id: 'dashboard',
+    texto: 'Dashboard',
+    ruta: '/',
+    descripcion: 'Indicadores de abastecimiento, alertas y estaciones con más bloqueos.',
+    roles: ['ADMIN', 'FISCALIZADOR', 'ANALISTA'],
+  },
+];
+
+const ETIQUETA_ROL = {
+  ADMIN: 'Administrador',
+  OPERADOR: 'Operador de estación',
+  FISCALIZADOR: 'Fiscalizador',
+  ANALISTA: 'Analista',
+};
+
+const menuPara = (rol) => pantallas.filter((p) => p.roles.includes(rol));
+
+// Primera pantalla tras iniciar sesion: el dashboard si el rol lo ve; si no, el inicio
+const inicioPara = (rol) => (menuPara(rol).some((p) => p.id === 'dashboard') ? '/' : '/inicio');
+
+module.exports = { ROLES, ETIQUETA_ROL, menuPara, inicioPara };

@@ -3,14 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><%= titulo %> · Control de combustible</title>
+  <title><%= titulo %> · Control de Combustibles</title>
+  <link rel="icon" type="image/png" href="/static/img/login/logo-gota-escudo.png">
   <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/static/css/estilos.css">
 </head>
 <body>
-  <nav class="navbar barra">
-    <div class="container-xl">
-      <a class="navbar-brand text-white fw-semibold" href="/">Control de abastecimiento de combustible</a>
-      <span class="navbar-text text-white-50 small">Base de Datos Nacional Unificada · Bolivia</span>
+  <nav class="navbar barra" aria-label="Principal">
+    <div class="container-xl d-flex flex-wrap align-items-center gap-2 gap-md-4">
+      <a class="navbar-brand marca text-white fw-semibold d-flex align-items-center gap-2 m-0" href="<%= inicioUrl %>">
+        <span class="marca-logo"><img src="/static/img/login/logo-gota-escudo.png" width="28" height="28" alt=""></span>
+        Control de Combustibles
+      </a>
+      <% if (locals.usuario) { %>
+        <ul class="nav menu-principal flex-grow-1">
+          <% menu.forEach((m) => { %>
+            <li class="nav-item">
+              <a class="nav-link menu-enlace<%= m.ruta === rutaActual ? ' activo' : '' %>"
+                 href="<%= m.ruta %>"<%- m.ruta === rutaActual ? ' aria-current="page"' : '' %>><%= m.texto %></a>
+            </li>
+          <% }) %>
+        </ul>
+        <div class="d-flex align-items-center gap-3 ms-auto">
+          <span class="text-white small text-end lh-sm">
+            <span class="fw-semibold"><%= usuario.nombre %></span><br>
+            <span class="text-white-50"><%= etiquetaRol %><%= usuario.estacion ? ' · ' + usuario.estacion : '' %></span>
+          </span>
+          <form method="post" action="/logout" class="m-0">
+            <input type="hidden" name="_csrf" value="<%= csrf() %>">
+            <button type="submit" class="btn btn-outline-light btn-sm">Cerrar sesión</button>
+          </form>
+        </div>
+      <% } %>
     </div>
   </nav>

@@ -1,0 +1,26 @@
+<%- include('parciales/cabecera', { titulo }) %>
+  <main class="container-xl py-4">
+    <h1 class="h4 mb-1">Bienvenido, <%= usuario.nombre %></h1>
+    <p class="text-secondary mb-4">
+      Rol: <strong><%= etiquetaRol %></strong>
+      <% if (usuario.estacion) { %> · Estación asignada: <strong><%= usuario.estacion %></strong><% } %>
+    </p>
+
+    <h2 class="h6 text-uppercase text-secondary mb-3">Pantallas disponibles</h2>
+    <div class="row g-3">
+      <% menu.filter((m) => m.id !== 'inicio').forEach((m) => { %>
+        <div class="col-12 col-md-6 col-lg-4">
+          <a class="tarjeta acceso-tarjeta d-block text-decoration-none" href="<%= m.ruta %>">
+            <div class="valor h5 mb-1"><%= m.texto %></div>
+            <div class="nota"><%= m.descripcion %></div>
+          </a>
+        </div>
+      <% }) %>
+      <% if (menu.filter((m) => m.id !== 'inicio').length === 0) { %>
+        <div class="col-12">
+          <p class="text-secondary">Todavía no hay pantallas habilitadas para su rol.</p>
+        </div>
+      <% } %>
+    </div>
+  </main>
+<%- include('parciales/pie') %>

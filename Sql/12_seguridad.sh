@@ -12,9 +12,10 @@
 # Contenido actual:
 #   - prof_servicio: perfil de las cuentas de servicio (no personas).
 #   - rol_backup y u_backup: exportacion Data Pump del esquema.
-#   - rol_app y u_app: cuenta de servicio de la aplicacion; por ahora
-#     solo lee las vistas (dashboard). EXECUTE sobre los paquetes se
-#     agrega cuando la aplicacion registre operaciones.
+#   - rol_app y u_app: cuenta de servicio de la aplicacion; lee las
+#     vistas (dashboard) y, con 13_pkg_acceso.sql, ejecuta solo pkg_acceso
+#     (inicio de sesion). EXECUTE sobre los demas paquetes se agrega
+#     cuando la aplicacion registre operaciones.
 # Pendiente en este mismo script: perfil de personas, demas roles y
 # cuentas (u_dba, u_analista, u_auditor, u_monitor...), duenio
 # sin login, datos sensibles y jobs.
@@ -110,6 +111,8 @@ ALTER USER u_backup DEFAULT ROLE ALL;
 -- recibe SELECT solo sobre las vistas (V_%) y vistas materializadas
 -- (MV_%) del esquema combustible. Se recorre el catalogo para que una
 -- vista nueva quede cubierta al re-ejecutar este script.
+-- El unico EXECUTE que tendra es sobre pkg_acceso, que otorga
+-- 13_pkg_acceso.sql (corre despues de este script).
 -- u_app no tiene cuota: no puede crear objetos.
 -- ------------------------------------------------------------
 CREATE ROLE IF NOT EXISTS rol_app;
@@ -213,13 +216,19 @@ BEGIN
   chequear('rol_app solo tiene CREATE SESSION como privilegio de sistema', l_n = 1);
 
   -- (una vista materializada figura tambien como TABLE con el mismo nombre)
+  -- Excepcion: EXECUTE sobre pkg_acceso (acceso de personas, 13_pkg_acceso.sql)
   SELECT COUNT(*) INTO l_n FROM dba_tab_privs p
    WHERE p.grantee = 'ROL_APP'
+     AND NOT (p.privilege = 'EXECUTE' AND p.owner = 'COMBUSTIBLE' AND p.table_name = 'PKG_ACCESO')
      AND (p.privilege <> 'SELECT'
           OR NOT EXISTS (SELECT 1 FROM dba_objects o
                           WHERE o.owner = p.owner AND o.object_name = p.table_name
                             AND o.object_type IN ('VIEW', 'MATERIALIZED VIEW')));
-  chequear('rol_app solo lee vistas (nada sobre tablas, sin escritura)', l_n = 0);
+  chequear('rol_app solo lee vistas y ejecuta pkg_acceso (sin tablas)', l_n = 0);
+
+  SELECT COUNT(*) INTO l_n FROM dba_tab_privs
+   WHERE grantee = 'ROL_APP' AND table_name = 'PKG_USUARIOS';
+  chequear('rol_app sin acceso a pkg_usuarios (funciones administrativas)', l_n = 0);
 
   SELECT COUNT(*) INTO l_n FROM dba_objects o
    WHERE o.owner = 'COMBUSTIBLE' AND o.object_type IN ('VIEW', 'MATERIALIZED VIEW')

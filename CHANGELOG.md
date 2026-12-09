@@ -10,6 +10,11 @@ Corregido, Eliminado), con el número de la PR y el autor.
 ## [Sin publicar]
 
 ### Agregado
+- `App/`: acceso y navegación por roles. Pantalla de inicio de sesión (fondo con tres fotos y logo), sesiones del lado
+  del servidor con expiración, protección CSRF, cierre de sesión por `POST`, dashboard protegido en `/`, página
+  `/inicio` y menú según el rol (`ADMIN`, `OPERADOR`, `FISCALIZADOR`, `ANALISTA`). Nueva variable `SESSION_SECRET` (Paul).
+- `Sql/13_pkg_acceso.sql`: paquete `pkg_acceso` (inicio de sesión y perfil sobre `pkg_usuarios.f_autenticar`). `rol_app`
+  ejecuta solo este paquete, sin acceso a `pkg_usuarios` ni a las tablas de credenciales; `12_seguridad.sh` lo verifica (Paul).
 - `App/`: dashboard básico de solo lectura (Node.js 22 + Express + EJS + Chart.js) con 5 indicadores,
   operaciones por mes, alertas por regla, estaciones con más bloqueos, vehículos con más alertas y últimas
   alertas pendientes; contenedor sin root y healthcheck `/salud` (Paul).

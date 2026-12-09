@@ -1,6 +1,8 @@
 :root {
   --azul: #1f4e79;
   --azul-claro: #5b8fc7;
+  --petroleo: #0f4c4a;
+  --petroleo-oscuro: #0a3a38;
   --rojo: #b42318;
   --ambar: #b54708;
   --fondo: #f4f6f9;
@@ -9,7 +11,14 @@
 
 body { background: var(--fondo); color: #1d2733; }
 
-.barra { background: var(--azul); }
+.barra { background: var(--petroleo); }
+.marca-logo { display: inline-flex; background: #fff; border-radius: 0.45rem; padding: 2px; }
+.menu-principal { gap: 0.25rem; }
+.menu-enlace { color: rgba(255, 255, 255, 0.78); border-radius: 0.4rem; padding: 0.35rem 0.75rem; }
+.menu-enlace:hover, .menu-enlace:focus-visible { color: #fff; background: rgba(255, 255, 255, 0.12); }
+.menu-enlace.activo { color: #fff; background: rgba(255, 255, 255, 0.2); font-weight: 600; }
+.acceso-tarjeta { color: inherit; }
+.acceso-tarjeta:hover, .acceso-tarjeta:focus-visible { border-color: var(--petroleo); box-shadow: 0 0 0 2px rgba(15, 76, 74, 0.15); }
 
 .tarjeta, .panel {
   background: #fff;
@@ -34,3 +43,110 @@ body { background: var(--fondo); color: #1d2733; }
 .gravedad-alta { background: #fde8e7; color: var(--rojo); }
 .gravedad-media { background: #fef0e1; color: var(--ambar); }
 .gravedad-baja { background: #e8eef6; color: var(--azul); }
+
+
+/* ---------- Pantalla de acceso ---------- */
+.btn-petroleo {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--petroleo);
+  --bs-btn-border-color: var(--petroleo);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--petroleo-oscuro);
+  --bs-btn-hover-border-color: var(--petroleo-oscuro);
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #072b29;
+  --bs-btn-active-border-color: #072b29;
+  --bs-btn-focus-shadow-rgb: 15, 76, 74;
+}
+
+body.login {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--petroleo-oscuro);
+  color: #1d2733;
+}
+
+/* Fondo de pantalla completa: fotos apiladas con fundido y una capa verde petroleo encima */
+.login-fondo { position: fixed; inset: 0; overflow: hidden; background: var(--petroleo-oscuro); z-index: 0; }
+.login-foto {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity 1.8s ease-in-out;
+}
+.login-foto.activa { opacity: 1; }
+.login-foto-altiplano { background-image: url("/static/img/login/fondo-altiplano.jpg"); background-position: 50% 62%; }
+.login-foto-catedral { background-image: url("/static/img/login/fondo-catedral-santa-cruz.jpg"); background-position: 50% 45%; }
+/* La del Cristo es vertical: en pantallas anchas se recorta, asi que se encuadra arriba (cabeza y brazos) */
+.login-foto-cristo { background-image: url("/static/img/login/fondo-cristo-concordia.jpg"); background-position: 50% 18%; }
+@media (max-aspect-ratio: 1/1) {
+  .login-foto-cristo { background-position: 50% 30%; }
+  .login-foto-altiplano { background-position: 38% 50%; }
+  .login-foto-catedral { background-position: 40% 50%; }
+}
+.login-capa {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, rgba(5, 36, 35, 0.86) 0%, rgba(10, 58, 56, 0.76) 55%, rgba(4, 30, 29, 0.88) 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-foto { transition: none; }
+}
+
+/* El logo va en la esquina superior izquierda, sobre una placa clara: es verde oscuro y se perderia sobre la capa */
+.login-logo {
+  position: absolute;
+  top: 1.25rem;
+  left: 1.25rem;
+  z-index: 2;
+  display: block;
+  background: #fff;
+  border-radius: 1rem;
+  padding: 0.35rem;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+}
+.login-logo img { display: block; width: 4rem; height: 4rem; }
+.login-logo:focus-visible { outline: 3px solid #9ad8d1; outline-offset: 3px; }
+
+.login-centro {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Deja libre la franja del logo para que no se solape con el formulario en pantallas bajas */
+  padding: 6.5rem 1rem 2rem;
+}
+.login-tarjeta {
+  width: 100%;
+  max-width: 24rem;
+  background: rgba(255, 255, 255, 0.97);
+  border-radius: 1rem;
+  padding: 2rem 1.75rem 1.75rem;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+}
+.login-titulo { font-size: 1.5rem; font-weight: 700; color: var(--petroleo); margin: 0 0 0.25rem; text-align: center; }
+.login-subtitulo { color: #4a5563; font-size: 0.95rem; text-align: center; margin-bottom: 1.5rem; }
+.login-tarjeta .form-label { font-weight: 600; font-size: 0.9rem; }
+.login-tarjeta .form-control:focus {
+  border-color: var(--petroleo);
+  box-shadow: 0 0 0 0.25rem rgba(15, 76, 74, 0.25);
+}
+/* Reserva tres lineas (el maximo en movil): aparezca o no el error, el boton no cambia de lugar */
+.login-error {
+  min-height: 3.7rem;
+  margin: 0.5rem 0 0.75rem;
+  color: #a1180e;
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+@media (max-width: 575.98px) {
+  .login-logo { top: 0.75rem; left: 0.75rem; }
+  .login-logo img { width: 3rem; height: 3rem; }
+  .login-centro { padding-top: 5rem; align-items: flex-start; }
+  .login-tarjeta { padding: 1.5rem 1.25rem 1.25rem; margin-top: 1rem; }
+}
