@@ -37,6 +37,13 @@ Scripts/conectar.sh u_backup                          # como otra cuenta (pide l
 
 Detalle de los códigos de cada prueba en [Documentacion/pruebas/](../Documentacion/pruebas/README.md).
 
+## Optimización y monitoreo
+
+| Script | Qué hace |
+|---|---|
+| `optimizacion/ejecutar_optimizacion.sh` | Prueba de optimización: corre `optimizacion.sql` (consulta costosa antes y después, con tiempo, estadísticas y plan real) y guarda la salida con un resumen en `Documentacion/pruebas/resultados/` |
+| `monitoreo/monitorear.sh [--guardar]` | Foto del servidor (`monitoreo_servidor.sh`: CPU, memoria, disco, E/S, red y contenedores) y de Oracle con la cuenta `u_monitor` (`monitoreo_oracle.sql`: instancia, sesiones, tablespaces, memoria, carga, esperas, lecturas/escrituras y consultas más costosas). `--guardar` deja la salida con fecha en `Documentacion/pruebas/resultados/` |
+
 ## Respaldo y recuperación (`respaldo/`)
 
 | Script | Qué hace | Base en línea |

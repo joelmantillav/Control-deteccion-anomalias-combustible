@@ -284,7 +284,7 @@ GRANT SELECT ON combustible.bitacora_acceso_app TO rol_auditor;
 BEGIN
   FOR r IN (SELECT COLUMN_VALUE AS vista FROM TABLE(sys.odcivarchar2list(
               'V_\$INSTANCE', 'V_\$DATABASE', 'V_\$SESSION', 'V_\$PROCESS', 'V_\$SESSION_WAIT',
-              'V_\$SYSTEM_EVENT', 'V_\$SESSION_LONGOPS', 'V_\$SYSSTAT', 'V_\$SYSMETRIC', 'V_\$OSSTAT',
+              'V_\$SYSTEM_EVENT', 'V_\$SESSION_LONGOPS', 'V_\$SYSSTAT', 'V_\$SYSMETRIC', 'V_\$CON_SYSMETRIC', 'V_\$OSSTAT',
               'V_\$FILESTAT', 'V_\$DATAFILE', 'V_\$TEMPFILE', 'V_\$SGASTAT', 'V_\$PGASTAT',
               'V_\$SQL', 'V_\$SQLSTATS', 'V_\$SQL_PLAN', 'V_\$SQL_PLAN_STATISTICS_ALL',
               'DBA_TABLESPACES', 'DBA_TABLESPACE_USAGE_METRICS', 'DBA_DATA_FILES', 'DBA_TEMP_FILES'))) LOOP

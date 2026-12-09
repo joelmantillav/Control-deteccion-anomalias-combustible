@@ -239,6 +239,12 @@ SELECT p.id_persona,
 -- B5. Consumo real vs esperado por vehiculo y mes.
 --     esperado = CONSUMO_ESPERADO diario (por tipo y cilindrada) * dias del
 --     mes transcurridos. supera_50 = 'S' si el real supera en mas de 50 %.
+--     El esperado depende solo de (mes, tipo, categoria): se pide la regla
+--     vigente en una subconsulta escalar con esas tres claves, y Oracle la
+--     resuelve una vez por combinacion (cache de subconsultas escalares) en
+--     lugar de una vez por vehiculo y mes. Antes se llamaba a
+--     pkg_reglas.f_consumo_esperado_dia por fila: unas 11.000 llamadas y
+--     44.000 consultas internas (ver Scripts/optimizacion/).
 CREATE OR REPLACE VIEW v_consumo_esperado_vs_real AS
 SELECT x.id_vehiculo,
        x.placa,
@@ -262,7 +268,12 @@ SELECT x.id_vehiculo,
                c.mes,
                c.nro_cargas,
                c.consumo_real,
-               pkg_reglas.f_consumo_esperado_dia(c.id_vehiculo, CAST(c.mes AS TIMESTAMP)) AS esperado_dia,
+               (SELECT r.valor
+                  FROM regla r
+                 WHERE r.id_regla = pkg_reglas.f_id_regla_vigente(
+                         'CONSUMO_ESPERADO', CAST(c.mes AS TIMESTAMP),
+                         p_id_tipo_vehiculo        => vd.id_tipo_vehiculo,
+                         p_id_categoria_cilindrada => vd.id_categoria_cilindrada))  AS esperado_dia,
                LEAST(ADD_MONTHS(c.mes, 1), TRUNC(SYSDATE) + 1) - c.mes                 AS dias
           FROM (SELECT cv.id_vehiculo,
                        TRUNC(CAST(t.fecha_hora AS DATE), 'MM') AS mes,

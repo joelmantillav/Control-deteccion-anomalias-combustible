@@ -40,12 +40,21 @@ Corregido, Eliminado), con el número de la PR y el autor.
   seguridad con cada cuenta, auditoría y recuperación. `ejecutar_pruebas.sh` las corre y guarda la salida con fecha en
   `Documentacion/pruebas/resultados/` (Joel).
 
+- `Scripts/optimizacion/`: prueba de optimización con medición antes y después (tiempo, llamadas recursivas, bloques
+  leídos y plan real): reescritura de `v_consumo_esperado_vs_real` e índice `ix_transaccion_fecha` (Joel).
+- `Scripts/monitoreo/`: monitoreo del servidor (CPU, memoria, disco, E/S, red, contenedores) y de Oracle con `u_monitor`
+  (instancia, sesiones, tablespaces, memoria, carga, esperas, lecturas/escrituras, consultas más costosas); `rol_monitor`
+  lee además `v$con_sysmetric` (métricas del PDB) (Joel).
+
 ### Cambiado
 - `Sql/`: los scripts de la aplicación pasan de 13-18 a 12-17 y la seguridad de 12 a 18, al final, porque concentra **todos** los
   `GRANT` del proyecto (12 a 17 ya no otorgan permisos). Re-ejecutar `18_seguridad.sh` después de crear vistas o paquetes (Joel).
 - `Sql/02_tablas.sql`: la tabla `solicitud_operacion` (antes en el script de abastecimiento) pasa a la estructura: 32 tablas y 42
   índices (Joel).
 - Encabezados de los scripts con autor y fecha; `02_tablas.sql` con `SET DEFINE OFF` (Joel).
+- `Sql/05_vistas.sql`: `v_consumo_esperado_vs_real` (indicadores 1 y 2 del dashboard) pide la regla de consumo esperado una
+  vez por mes, tipo y categoría en lugar de llamar a una función por vehículo y mes: de 0,86 s a 0,09 s y de 43.600 a 650
+  consultas internas, con el mismo resultado (Joel).
 - Depuración sin cambios de comportamiento: `v_concentracion_persona_semana` y el indicador 3 se calculan sobre
   `v_uso_vehiculos_persona_semana` (antes repetían su agregación); `pkg_sesion` fija el usuario para la auditoría con
   `pkg_usuarios`, como los paquetes de escritura; en la app, los validadores de entrada repetidos en cuatro servicios pasan a

@@ -3,8 +3,9 @@
 Evidencias de las pruebas funcionales y técnicas (punto 6 del enunciado) y de monitoreo y optimización
 (punto 3.11).
 
-> **Estado:** pruebas funcionales y técnicas listas en [Scripts/pruebas/](../../Scripts/pruebas/); faltan monitoreo y
-> optimización (punto 3.11). Además, cada script de `Sql/` trae pruebas internas que se ejecutan al crear la base.
+> **Estado:** pruebas funcionales y técnicas en [Scripts/pruebas/](../../Scripts/pruebas/), prueba de optimización en
+> [Scripts/optimizacion/](../../Scripts/optimizacion/) y monitoreo en [Scripts/monitoreo/](../../Scripts/monitoreo/) (punto
+> 3.11). Falta el monitoreo en la nube. Además, cada script de `Sql/` trae pruebas internas que se ejecutan al crear la base.
 
 ## Cómo ejecutarlas
 
