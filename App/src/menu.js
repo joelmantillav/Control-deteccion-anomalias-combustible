@@ -34,6 +34,20 @@ const pantallas = [
     roles: ['ADMIN', 'FISCALIZADOR', 'ANALISTA'],
   },
   {
+    id: 'vehiculos',
+    texto: 'Vehículos',
+    ruta: '/vehiculos',
+    descripcion: 'Altas, ediciones, ficha de Aduana y cambios de titular de los vehículos.',
+    roles: ['ADMIN'],
+  },
+  {
+    id: 'estaciones',
+    texto: 'Estaciones',
+    ruta: '/estaciones',
+    descripcion: 'Estaciones de servicio, sus datos y sus surtidores.',
+    roles: ['ADMIN'],
+  },
+  {
     id: 'usuarios',
     texto: 'Usuarios',
     ruta: '/usuarios',

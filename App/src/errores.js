@@ -1,5 +1,5 @@
 // Errores de negocio que Oracle devuelve con RAISE_APPLICATION_ERROR: se muestran al usuario.
-// Gestion (administrador): -20013 a -20019. Abastecimientos (operador): -20001 a -20007 y -20021 a -20025.
+// Gestion (administrador): -20013 a -20019 y -20033 a -20035 (vehiculos, titularidad, estaciones, surtidores). Abastecimientos (operador): -20001 a -20007 y -20021 a -20025.
 // Cualquier otro error sigue su camino y termina en la pagina 500.
 const FIJOS = {
   20013: 'La cuenta está bloqueada o inactiva.',
@@ -9,8 +9,20 @@ const FIJOS = {
   20023: 'La solicitud no es válida o ya venció. Vuelva a abrir el formulario.',
 };
 
-const RANGO_GESTION = [[20013, 20019]];
+const RANGO_GESTION = [[20013, 20019], [20033, 20035]];
 const RANGO_OPERACIONES = [[20001, 20007], [20021, 20025]];
+
+// Los mensajes de Oracle van sin tildes (los scripts SQL son ASCII): se acentua lo que ve la persona
+const ACENTOS = {
+  vehiculo: 'vehículo', vehiculos: 'vehículos', estacion: 'estación', codigo: 'código', pais: 'país', anio: 'año',
+  fabricacion: 'fabricación', direccion: 'dirección', numero: 'número', numeros: 'números', nacionalizacion: 'nacionalización',
+  digitos: 'dígitos', cambio: 'cambió', operacion: 'operación', ultima: 'última', valido: 'válido', valida: 'válida', ultimo: 'último', titulo: 'título',
+};
+const acentuar = (t) => t.replace(/\b[A-Za-z]+\b/g, (w) => {
+  const a = ACENTOS[w.toLowerCase()];
+  if (!a) return w;
+  return w[0] === w[0].toUpperCase() ? a[0].toUpperCase() + a.slice(1) : a;
+});
 
 function mensajeNegocio(err, rangos = RANGO_GESTION) {
   const n = err && err.errorNum;
@@ -18,6 +30,7 @@ function mensajeNegocio(err, rangos = RANGO_GESTION) {
   if (FIJOS[n]) return FIJOS[n];
   const m = /ORA-\d+:\s*([^\n]*)/.exec(err.message || '');
   const texto = m ? m[1].trim() : 'La operación no es válida.';
+  if (n >= 20033 && n <= 20035) return acentuar(texto);
   if (n === 20014) return `Contraseña no válida: ${texto.replace(/^Clave invalida:\s*/i, '')}`;
   return texto;
 }

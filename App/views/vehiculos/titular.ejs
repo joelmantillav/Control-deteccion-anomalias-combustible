@@ -1,0 +1,61 @@
+<%- include('../parciales/cabecera', { titulo, scripts: ['/static/js/persona-buscador.js'] }) %>
+  <% const campo = (n) => (errores[n] ? ' is-invalid' : ''); %>
+  <main class="container-xl py-4">
+    <div class="contenedor-form">
+      <h1 class="h3 mb-1">Cambiar titular</h1>
+      <a class="d-inline-block mb-3" href="/vehiculos/<%= vehiculo.idVehiculo %>">← Volver a la ficha</a>
+      <% if (error) { %><div class="alert alert-danger" role="alert" data-error-titular><%= error %></div><% } %>
+
+      <section class="panel mb-3">
+        <h2 class="h6 text-uppercase text-secondary">Vehículo</h2>
+        <p class="mb-1"><span class="fw-semibold font-monospace"><%= vehiculo.placa %></span> · <%= vehiculo.paisPlaca %> · <%= f.titulo(vehiculo.tipoVehiculo) %></p>
+        <p class="mb-0"><span class="text-secondary">Titular vigente:</span>
+          <% if (vigente) { %><strong><%= vigente.persona %></strong> (<%= vigente.documento %>) desde <%= f.fecha(vigente.fechaAlta) %><% } else { %><strong>Sin titular registrado</strong><% } %></p>
+      </section>
+
+      <form method="post" action="/vehiculos/<%= vehiculo.idVehiculo %>/titular" class="panel" novalidate data-form-titular>
+        <input type="hidden" name="_csrf" value="<%= csrf() %>">
+        <input type="hidden" name="id_ruat_esperado" value="<%= valores.id_ruat_esperado %>">
+        <div class="row g-3">
+          <div class="col-12">
+            <label for="persona-q" class="form-label fw-semibold">Nuevo titular <span class="text-danger" aria-hidden="true">*</span></label>
+            <div class="persona-buscador" data-url="/vehiculos/personas/buscar">
+              <input type="hidden" name="id_persona" value="<%= valores.id_persona %>" data-persona-id>
+              <input type="text" class="form-control<%= campo('id_persona') %>" id="persona-q" autocomplete="off" placeholder="Buscar por nombre o documento (mínimo 2 letras)"
+                     value="<%= valores.personaEtiqueta || '' %>" role="combobox" aria-expanded="false" aria-controls="persona-lista" aria-autocomplete="list" data-persona-texto>
+              <ul class="list-group persona-lista" id="persona-lista" role="listbox" hidden data-persona-lista></ul>
+              <%- include('_error', { errores, nombre: 'id_persona' }) %>
+            </div>
+            <div class="form-text">Solo personas ya registradas. Si no aparece, regístrela primero en Propietarios.</div>
+          </div>
+          <div class="col-md-4">
+            <label for="clase" class="form-label fw-semibold">Clase <span class="text-danger" aria-hidden="true">*</span></label>
+            <select class="form-select<%= campo('clase') %>" id="clase" name="clase">
+              <% clases.forEach((c) => { %><option value="<%= c %>"<%= valores.clase === c ? ' selected' : '' %>><%= f.clase(c) %></option><% }) %>
+            </select>
+            <%- include('_error', { errores, nombre: 'clase' }) %>
+          </div>
+          <div class="col-md-4">
+            <label for="servicio" class="form-label fw-semibold">Servicio <span class="text-danger" aria-hidden="true">*</span></label>
+            <select class="form-select<%= campo('servicio') %>" id="servicio" name="servicio">
+              <% servicios.forEach((c) => { %><option value="<%= c %>"<%= valores.servicio === c ? ' selected' : '' %>><%= f.servicio(c) %></option><% }) %>
+            </select>
+            <%- include('_error', { errores, nombre: 'servicio' }) %>
+          </div>
+          <div class="col-md-4">
+            <label for="fecha_efectiva" class="form-label fw-semibold">Fecha efectiva <span class="text-danger" aria-hidden="true">*</span></label>
+            <input type="date" class="form-control<%= campo('fecha_efectiva') %>" id="fecha_efectiva" name="fecha_efectiva" value="<%= valores.fecha_efectiva %>">
+            <%- include('_error', { errores, nombre: 'fecha_efectiva' }) %>
+            <div class="form-text">Cierra la titularidad anterior y abre la nueva en esta fecha. No puede ser futura.</div>
+          </div>
+        </div>
+        <p class="text-secondary small mt-3 mb-0">El beneficio abierto del titular anterior se cierra en la fecha efectiva: el nuevo titular debe solicitarlo.</p>
+        <hr>
+        <div class="d-flex justify-content-end gap-2">
+          <a class="btn btn-outline-secondary" href="/vehiculos/<%= vehiculo.idVehiculo %>">Cancelar</a>
+          <button type="submit" class="btn btn-petroleo">Confirmar cambio</button>
+        </div>
+      </form>
+    </div>
+  </main>
+<%- include('../parciales/pie') %>

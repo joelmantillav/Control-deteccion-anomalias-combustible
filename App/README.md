@@ -15,6 +15,7 @@ Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerenci
 | Dashboard | `src/rutas/dashboard.js` | `GET /` (solo `ADMIN`, `FISCALIZADOR` y `ANALISTA`) |
 | Usuarios | `src/rutas/usuarios.js`, `src/servicios/usuarios.js`, `src/repositorio/usuarios.js` | Listado, alta, edición, estados y contraseña (solo `ADMIN`) |
 | Abastecimientos | `src/rutas/operaciones.js`, `src/servicios/operaciones.js`, `src/repositorio/operaciones.js` | Formulario (solo `OPERADOR`) y ficha de ticket (`ADMIN`, `FISCALIZADOR` y `OPERADOR`) |
+| Vehículos y estaciones | `src/rutas/vehiculos.js`, `src/rutas/estaciones.js`, `src/servicios/vehiculos.js`, `src/servicios/estaciones.js`, `src/repositorio/flota.js` | Altas, ediciones, titularidad, estaciones y surtidores (solo `ADMIN`) |
 | Alertas | `src/rutas/alertas.js`, `src/servicios/alertas.js`, `src/repositorio/alertas.js` | Bandeja, detalle y revisión de alertas (`FISCALIZADOR` revisa, `ADMIN` consulta, `ANALISTA` ve cifras) |
 | Historial | `src/rutas/historial.js`, `src/servicios/historial.js`, `src/repositorio/historial.js` | Historial individual (`OPERADOR`, `ADMIN`, `FISCALIZADOR`) y resúmenes (`ANALISTA`) |
 | Propietarios | `src/rutas/propietarios.js`, `src/servicios/personas.js`, `src/repositorio/personas.js` | Listado, alta, edición y ficha con titularidad (solo `ADMIN`) |
@@ -23,7 +24,7 @@ Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerenci
 | Autenticación | `src/servicios/acceso.js`, `src/repositorio/acceso.js` | Llama a `combustible.pkg_acceso` (que usa `pkg_usuarios.f_autenticar`) |
 | Servicio | `src/servicios/dashboard.js` | Junta los datos y los reutiliza 60 s (`CACHE_SEGUNDOS`) |
 | Repositorio | `src/repositorio/dashboard.js` | Consultas **solo a vistas**: `v_rendimiento_estacion`, `v_resumen_anomalias`, `v_ranking_vehiculos_alertas`, `v_alertas_pendientes`, `mv_ventas_estacion_dia` |
-| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/`, `views/abastecimientos/`, `views/operaciones/`, `views/historial/`, `views/alertas/` | Login, inicio, dashboard (5 indicadores, 2 gráficos y 3 tablas) y los dos módulos de administración |
+| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/`, `views/abastecimientos/`, `views/operaciones/`, `views/historial/`, `views/alertas/`, `views/vehiculos/`, `views/estaciones/` | Login, inicio, dashboard (5 indicadores, 2 gráficos y 3 tablas) y los dos módulos de administración |
 | Salud | `GET /salud` | Responde `ok` si la base contesta; sin sesión, lo usa el healthcheck del contenedor |
 
 Bootstrap y Chart.js se sirven desde `node_modules` (sin CDN) y las páginas no tienen scripts ni estilos en línea,
@@ -336,6 +337,62 @@ echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracl
 
 `17_pkg_seguimiento.sql` crea el paquete y las vistas `v_catalogo_regla_alerta` y `v_resumen_alerta_estado`, otorga `EXECUTE` y `SELECT` a
 `rol_app` y se autoverifica dentro de un `SAVEPOINT`. Es re-ejecutable.
+
+## Vehículos, estaciones y surtidores
+
+Solo el `ADMIN` entra a estos módulos (el servidor responde 403 a cualquier otro rol, también en los `POST`). Las consultas que los otros roles
+necesitan (catálogo de surtidores del operador, filtros de estación en el historial y en alertas) siguen en sus propios flujos y no cambian.
+Toda escritura pasa por `pkg_flota`, que comprueba que quien llama sea un administrador activo, aplica las reglas y deja constancia en
+`bitacora_operacion`; la aplicación no tiene permisos sobre las tablas.
+
+**Vehículos** (`/vehiculos`). Búsqueda por placa (parcial) y país; alta, edición y ficha de detalle. La placa es única **por país** (la misma
+placa en otro país es otro vehículo). Un vehículo es *nacional* (ficha de Aduana obligatoria: chasis único, combustible, marca, modelo, año,
+cilindrada y tanque; DUI, procedencia y fecha de nacionalización opcionales; RFID opcional y único) o *extranjero* (sin ficha ni RFID, como
+exige el modelo). El origen no se cambia al editar. Al crear se puede registrar el titular inicial.
+
+**Titularidad.** La ficha muestra el titular vigente y los anteriores con clase, servicio y fechas. «Cambiar titular» elige a una persona ya
+registrada (buscador), clase, servicio y la **fecha efectiva**: cierra la titularidad anterior (`fecha_baja`) y abre la nueva (`fecha_alta`) en
+esa misma fecha y en una sola transacción. La fecha no puede ser futura ni anterior o igual al inicio de la titularidad vigente. El vehículo
+se bloquea durante el cambio y el formulario lleva la titularidad que la persona vio: si otra solicitud la cambió antes, se rechaza con el aviso
+«cambió mientras tanto» y el índice único `ux_ruat_vigente` es la última barrera (un solo titular vigente). El cambio se ve en la ficha del
+propietario (Propietarios) como vigente o histórico. **Los beneficios abiertos del vehículo se cierran en la fecha efectiva**: el beneficio
+pertenece al titular anterior y el nuevo debe solicitarlo.
+
+**Estaciones** (`/estaciones`). Búsqueda por nombre, NIT o municipio; alta y edición de nombre, NIT (5 a 20 dígitos, único), municipio, zona,
+dirección, latitud (-90 a 90), longitud (-180 a 180) y condición fronteriza. El teléfono, el responsable y el número de cara de las maquetas no
+existen en el modelo y no se muestran. La alta no crea tanques: los combustibles que maneja una estación (`tanque_estacion`) no se gestionan aquí.
+
+**Surtidores.** Se agregan, se edita su código y se activan o desactivan desde la ficha de la estación; el código (letras, números y guiones,
+en mayúsculas) es único por estación. Un surtidor **inactivo conserva sus operaciones** (el ticket anterior lo sigue mostrando) y queda fuera de
+los registros nuevos: el formulario del operador no lo ofrece y, si alguien lo envía a mano, la aplicación y Oracle (`pkg_abastecimiento` -20022 y
+`pkg_transacciones` -20002) lo rechazan.
+
+### Aplicar en una base existente (conservando el volumen)
+
+```bash
+docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/12_seguridad.sh
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/13_pkg_acceso.sql
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/18_pkg_flota.sql
+```
+
+`18_pkg_flota.sql` crea las vistas `v_catalogo_tipo_vehiculo`, `v_catalogo_combustible`, `v_catalogo_municipio`, `v_gestion_vehiculos`,
+`v_gestion_titularidad_vehiculo`, `v_gestion_estaciones_det` y `v_gestion_surtidores`, el paquete `pkg_flota` y sus permisos para `rol_app`, y se
+autoverifica dentro de un `SAVEPOINT`. No toca datos y se puede repetir.
+
+## Probar vehículos y estaciones
+
+| Prueba | Resultado esperado |
+|---|---|
+| `operador01`, `fiscal01` o `analista01` abren `/vehiculos` o `/estaciones` | 403; el menú no muestra esas pantallas |
+| `admin` busca por placa y país | El total coincide con Oracle |
+| Alta con placa y país ya existentes | Se rechaza; la misma placa en otro país se acepta |
+| Alta con RFID o chasis repetidos, año 1800, cilindrada 0 | Mensaje por campo y nada queda a medias |
+| Cambiar titular con fecha futura, igual al inicio, o a la misma persona | Se rechaza y la titularidad no cambia |
+| Cambiar titular con una fecha válida | La anterior queda cerrada y la nueva abierta ese día; el historial se conserva y se ve en Propietarios |
+| Dos cambios simultáneos con la misma titularidad vista | Uno se aplica y el otro avisa «cambió mientras tanto» |
+| Estación con NIT repetido, latitud 91 o longitud -181 | Se rechaza con el mensaje del campo |
+| Surtidor con código repetido en la misma estación | Se rechaza; el mismo código en otra estación se acepta |
+| Desactivar un surtidor con operaciones | El ticket anterior lo sigue mostrando; el operador ya no lo ve y una petición directa se rechaza |
 
 ## Probar alertas
 

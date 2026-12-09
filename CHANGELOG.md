@@ -10,6 +10,11 @@ Corregido, Eliminado), con el número de la PR y el autor.
 ## [Sin publicar]
 
 ### Agregado
+- `App/`: módulos de vehículos (búsqueda, alta, edición, ficha de Aduana y RFID, vehículos extranjeros), cambio de titular con historial,
+  estaciones (búsqueda, alta y edición) y surtidores (agregar, editar código, activar y desactivar), todos solo para el administrador. Un
+  surtidor inactivo conserva su historial y no admite operaciones nuevas (Paul).
+- `Sql/18_pkg_flota.sql`: paquete `pkg_flota` (única puerta de escritura de la app sobre vehículos, titularidad, estaciones y surtidores) y vistas
+  `v_gestion_*` y `v_catalogo_*` de lectura (Paul).
 - `App/`: seguimiento de alertas con bandeja paginada (pendientes primero, por gravedad y antigüedad), filtros por estado, gravedad, regla,
   estación y fecha, detalle con enlace a la ficha del ticket o periodo afectado, y revisión (confirmar o descartar con observación) solo
   para el fiscalizador. El administrador consulta y el analista ve únicamente cifras agregadas (Paul).

@@ -112,8 +112,8 @@ ALTER USER u_backup DEFAULT ROLE ALL;
 -- recibe SELECT solo sobre las vistas (V_%) y vistas materializadas
 -- (MV_%) del esquema combustible. Se recorre el catalogo para que una
 -- vista nueva quede cubierta al re-ejecutar este script.
--- Los unicos EXECUTE que tendra son sobre pkg_acceso, pkg_gestion, pkg_abastecimiento y pkg_seguimiento, que
--- otorgan 13_pkg_acceso.sql, 14_pkg_gestion.sql, 15_pkg_abastecimiento.sql y 17_pkg_seguimiento.sql (corren despues de este script).
+-- Los unicos EXECUTE que tendra son sobre pkg_acceso, pkg_gestion, pkg_abastecimiento, pkg_seguimiento y pkg_flota, que
+-- otorgan 13_pkg_acceso.sql, 14_pkg_gestion.sql, 15_pkg_abastecimiento.sql, 17_pkg_seguimiento.sql y 18_pkg_flota.sql (corren despues de este script).
 -- u_app no tiene cuota: no puede crear objetos.
 -- ------------------------------------------------------------
 CREATE ROLE IF NOT EXISTS rol_app;
@@ -220,7 +220,7 @@ BEGIN
   -- Excepcion: EXECUTE sobre pkg_acceso (13_pkg_acceso.sql) y pkg_gestion (14_pkg_gestion.sql)
   SELECT COUNT(*) INTO l_n FROM dba_tab_privs p
    WHERE p.grantee = 'ROL_APP'
-     AND NOT (p.privilege = 'EXECUTE' AND p.owner = 'COMBUSTIBLE' AND p.table_name IN ('PKG_ACCESO', 'PKG_GESTION', 'PKG_ABASTECIMIENTO', 'PKG_SEGUIMIENTO'))
+     AND NOT (p.privilege = 'EXECUTE' AND p.owner = 'COMBUSTIBLE' AND p.table_name IN ('PKG_ACCESO', 'PKG_GESTION', 'PKG_ABASTECIMIENTO', 'PKG_SEGUIMIENTO', 'PKG_FLOTA'))
      AND (p.privilege <> 'SELECT'
           OR NOT EXISTS (SELECT 1 FROM dba_objects o
                           WHERE o.owner = p.owner AND o.object_name = p.table_name

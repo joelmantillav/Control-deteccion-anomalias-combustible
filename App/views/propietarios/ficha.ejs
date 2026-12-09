@@ -28,8 +28,8 @@
         <span class="text-secondary small"><%= vigentes %> con titularidad vigente · <%= vehiculos.length - vigentes %> en el historial</span>
       </div>
       <p class="text-secondary small">
-        Consulta del historial de titularidad. La vinculación de vehículos, las transferencias y los cambios de
-        vigencia se hacen en el módulo de vehículos.
+        Historial de titularidad. Las transferencias y los cambios de titular se hacen desde la ficha del
+        vehículo, en el módulo de vehículos.
       </p>
       <div class="table-responsive">
         <table class="table align-middle mb-0 tabla-gestion">
@@ -40,7 +40,7 @@
             <% } %>
             <% vehiculos.forEach((v) => { %>
               <tr>
-                <td class="fw-semibold"><%= v.placa %></td>
+                <td class="fw-semibold"><a class="enlace-fila" href="/vehiculos/<%= v.idVehiculo %>"><%= v.placa %></a></td>
                 <td><%= f.clase(v.clase) %></td>
                 <td><%= f.servicio(v.servicio) %></td>
                 <td><%= f.fecha(v.fechaAlta) %></td>

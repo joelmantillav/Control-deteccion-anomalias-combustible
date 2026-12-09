@@ -40,7 +40,7 @@ async function obtener(id) {
 // Vigente primero; luego del mas reciente al mas antiguo
 async function titularidad(idPersona) {
   const filas = await db.consultar(
-    `SELECT id_ruat, placa, pais_placa, clase, servicio, fecha_alta, fecha_baja, estado
+    `SELECT id_ruat, id_vehiculo, placa, pais_placa, clase, servicio, fecha_alta, fecha_baja, estado
        FROM combustible.v_gestion_titularidad
       WHERE id_persona = :id
       ORDER BY CASE estado WHEN 'VIGENTE' THEN 0 ELSE 1 END, fecha_alta DESC, id_ruat DESC`,
