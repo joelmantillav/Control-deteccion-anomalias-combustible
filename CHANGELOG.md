@@ -46,6 +46,9 @@ Corregido, Eliminado), con el número de la PR y el autor.
   (instancia, sesiones, tablespaces, memoria, carga, esperas, lecturas/escrituras, consultas más costosas); `rol_monitor`
   lee además `v$con_sysmetric` (métricas del PDB) (Joel).
 
+- Despliegue en OCI de la versión actual: base recreada con los scripts de hoy, aplicación y Caddy en
+  https://144-33-20-80.sslip.io, 180 comprobaciones en OK en la VM y respaldos programados con `cron` (Joel).
+
 ### Cambiado
 - `Sql/`: los scripts de la aplicación pasan de 13-18 a 12-17 y la seguridad de 12 a 18, al final, porque concentra **todos** los
   `GRANT` del proyecto (12 a 17 ya no otorgan permisos). Re-ejecutar `18_seguridad.sh` después de crear vistas o paquetes (Joel).

@@ -2,8 +2,10 @@
 
 Configuración del despliegue en la nube (punto 3.5 del enunciado).
 
-> **Estado:** en curso. Oracle, la aplicación y Caddy corren en una VM de OCI; falta la
-> evidencia de presupuesto y alertas de gasto, y los respaldos programados con `cron`.
+> **Estado:** desplegado en OCI (VM `tbd-combustible`, región `sa-vinhedo-1`): la versión actual de `working` corre en
+> **https://144-33-20-80.sslip.io** con certificado de Let's Encrypt; desde Internet solo responden los puertos 22 y 443.
+> En la VM pasan las 180 comprobaciones de `Scripts/pruebas/ejecutar_pruebas.sh --rapido` y los respaldos están
+> programados con `cron`. Falta la evidencia de costos (presupuesto, alertas de gasto y el cobro de comprobación en USD).
 
 ## Diseño previsto
 
@@ -55,10 +57,15 @@ Ver [Diagramas/3_12_arquitectura_fisica.png](../Diagramas/3_12_arquitectura_fisi
 
    El sitio queda en `https://<DOMINIO>`. La primera vez Caddy tarda unos segundos en obtener el certificado.
 
+## Notas de operación en la VM
+
+- Usuario `ubuntu`; cada integrante entra con su propia clave (una línea por persona en `~/.ssh/authorized_keys`).
+- La IP pública es efímera: se conserva al reiniciar o detener la VM y solo cambia si la instancia se elimina.
+- Pruebas: `Scripts/pruebas/ejecutar_pruebas.sh --rapido`. `test_08_recuperacion` recrea los contenedores sin Caddy, así
+  que en la nube la persistencia se comprueba reiniciando la VM.
+- Respaldos con `cron` (`crontab -l`): lógico a diario a las 02:00 y físico los domingos a las 03:00, con su registro en
+  `backups/respaldo.log`.
+
 ## Pendiente
 
-
-
-- Presupuesto con alertas de gasto (evidencia del gasto de comprobación).
-- Respaldos programados con `cron` en el host (ver [Scripts/README.md](../Scripts/README.md)).
-- IP pública reservada, para que no cambie antes de la evaluación.
+- Presupuesto con alertas de gasto y el cobro de comprobación en USD (evidencia de costos).
