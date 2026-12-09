@@ -12,6 +12,8 @@
 --   la operacion, mas la cantidad que se esta evaluando.
 -- Errores: -20002 surtidor, -20003 vehiculo, -20004 combustible,
 --          -20006 persona, -20008 revision invalida.
+-- Autor: Gerson Viraca
+-- Fecha: 2026-11-21
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;

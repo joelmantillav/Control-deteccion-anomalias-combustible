@@ -2,7 +2,7 @@
 # ============================================================
 # respaldo_logico.sh
 # Respaldo logico del esquema "combustible" con Data Pump (expdp),
-# usando la cuenta u_backup (solo exporta; ver Sql/12_seguridad.sh).
+# usando la cuenta u_backup (solo exporta; ver Sql/18_seguridad.sh).
 # La exportacion es consistente a un instante (FLASHBACK_TIME) y se hace
 # con la base en linea. El archivo queda en el volumen (dir_backup) y se
 # copia al host en backups/logico/ con su suma SHA-256.

@@ -1,5 +1,5 @@
 -- ============================================================
--- 18_pkg_flota.sql
+-- 17_pkg_flota.sql
 -- Vehiculos, titularidad, estaciones y surtidores desde la aplicacion
 -- (altas, ediciones y cambios: solo ADMIN).
 -- Contiene:
@@ -26,7 +26,10 @@
 -- Errores: -20033 datos no validos, -20034 valor duplicado (placa y pais, RFID,
 --          chasis, NIT, codigo de surtidor), -20035 titularidad (fecha o cambio
 --          concurrente), -20019 quien llama no es un administrador activo.
--- Se ejecuta despues de 12_seguridad.sh y 14_pkg_gestion.sql.
+-- Se ejecuta despues de 13_pkg_gestion.sql.
+-- Los permisos sobre estos objetos los da 18_seguridad.sh (al final).
+-- Autor: Paul Choconi
+-- Fecha: 2026-12-09
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;
@@ -119,13 +122,6 @@ SELECT s.id_surtidor,
        (SELECT COUNT(*) FROM transaccion t WHERE t.id_surtidor = s.id_surtidor) AS operaciones
   FROM surtidor s;
 
-GRANT SELECT ON v_catalogo_tipo_vehiculo      TO rol_app;
-GRANT SELECT ON v_catalogo_combustible        TO rol_app;
-GRANT SELECT ON v_catalogo_municipio          TO rol_app;
-GRANT SELECT ON v_gestion_vehiculos           TO rol_app;
-GRANT SELECT ON v_gestion_titularidad_vehiculo TO rol_app;
-GRANT SELECT ON v_gestion_estaciones_det      TO rol_app;
-GRANT SELECT ON v_gestion_surtidores          TO rol_app;
 
 -- ------------------------------------------------------------
 -- Especificacion
@@ -816,8 +812,6 @@ END pkg_flota;
 /
 SHOW ERRORS
 
-GRANT EXECUTE ON pkg_flota TO rol_app;
-
 -- ------------------------------------------------------------
 -- Verificacion (SAVEPOINT, se deshace)
 -- ------------------------------------------------------------
@@ -845,7 +839,7 @@ DECLARE
     IF p_ok THEN
       DBMS_OUTPUT.PUT_LINE('OK    ' || p_nombre);
     ELSE
-      RAISE_APPLICATION_ERROR(-20999, '18_pkg_flota: FALLO ' || p_nombre);
+      RAISE_APPLICATION_ERROR(-20999, '17_pkg_flota: FALLO ' || p_nombre);
     END IF;
   END chequear;
 
@@ -854,7 +848,7 @@ DECLARE
     IF p_esperado = p_obtenido THEN
       DBMS_OUTPUT.PUT_LINE('OK    ' || p_nombre || ' (' || p_esperado || ')');
     ELSE
-      RAISE_APPLICATION_ERROR(-20999, '18_pkg_flota: FALLO ' || p_nombre
+      RAISE_APPLICATION_ERROR(-20999, '17_pkg_flota: FALLO ' || p_nombre
                                       || ' (esperado ' || p_esperado || ', obtenido ' || p_obtenido || ')');
     END IF;
   END espera;
@@ -866,18 +860,8 @@ BEGIN
               'V_CATALOGO_MUNICIPIO', 'V_GESTION_VEHICULOS', 'V_GESTION_TITULARIDAD_VEHICULO',
               'V_GESTION_ESTACIONES_DET', 'V_GESTION_SURTIDORES')));
   chequear('paquete (2) y 7 vistas VALID', l_n = 9);
-  SELECT COUNT(*) INTO l_n FROM dba_tab_privs
-   WHERE grantee = 'ROL_APP' AND owner = 'COMBUSTIBLE'
-     AND ((table_name = 'PKG_FLOTA' AND privilege = 'EXECUTE')
-          OR (privilege = 'SELECT' AND table_name IN ('V_CATALOGO_TIPO_VEHICULO', 'V_CATALOGO_COMBUSTIBLE',
-              'V_CATALOGO_MUNICIPIO', 'V_GESTION_VEHICULOS', 'V_GESTION_TITULARIDAD_VEHICULO',
-              'V_GESTION_ESTACIONES_DET', 'V_GESTION_SURTIDORES')));
-  chequear('rol_app: EXECUTE pkg_flota y SELECT en las 7 vistas', l_n = 8);
-  SELECT COUNT(*) INTO l_n FROM dba_tab_privs
-   WHERE grantee = 'ROL_APP' AND table_name IN ('VEHICULO', 'FICHA_ADUANA', 'REGISTRO_RUAT', 'ESTACION', 'SURTIDOR');
-  chequear('rol_app no accede a las tablas', l_n = 0);
 
-  SAVEPOINT sp_18;
+  SAVEPOINT sp_17;
   pkg_usuarios.p_crear_usuario('tst_fadm', 'Prueba_2026x', 'ADMIN', p_id_usuario => l_adm);
   pkg_usuarios.p_crear_usuario('tst_fope', 'Prueba_2026x', 'FISCALIZADOR', p_id_usuario => l_op);
   SELECT MIN(id_municipio) INTO l_mun FROM municipio;
@@ -1056,7 +1040,7 @@ BEGIN
         chequear('esperado nulo con titular existente', FALSE);
   EXCEPTION WHEN OTHERS THEN espera('esperar "sin titular" cuando ya hay uno se rechaza', -20035, SQLCODE); END;
 
-  ROLLBACK TO sp_18;
+  ROLLBACK TO sp_17;
   SELECT COUNT(*) INTO l_n FROM usuario_app WHERE username LIKE 'tst\_f%' ESCAPE '\';
   chequear('no quedaron usuarios de prueba', l_n = 0);
   SELECT COUNT(*) INTO l_n FROM vehiculo WHERE placa LIKE 'TSTA%';

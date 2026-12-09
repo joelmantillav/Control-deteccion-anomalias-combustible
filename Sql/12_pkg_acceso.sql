@@ -1,5 +1,5 @@
 -- ============================================================
--- 13_pkg_acceso.sql
+-- 12_pkg_acceso.sql
 -- Paquete pkg_acceso: la unica puerta por la que la cuenta de servicio
 -- u_app (rol_app) inicia sesion a las personas y lee su perfil.
 -- La aplicacion NO recibe EXECUTE sobre pkg_usuarios, que incluye
@@ -15,7 +15,10 @@
 -- queda en bitacora_acceso_app (lo registra f_autenticar).
 -- Re-ejecutable (CREATE OR REPLACE). No hace COMMIT ni ROLLBACK
 -- (f_autenticar es autonoma y confirma su propio registro).
--- Se ejecuta despues de 12_seguridad.sh, que crea rol_app.
+-- Se ejecuta despues de 09_pkg_usuarios.sql.
+-- Los permisos sobre estos objetos los da 18_seguridad.sh (al final).
+-- Autor: Paul Choconi
+-- Fecha: 2026-12-08
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;
@@ -102,11 +105,6 @@ END pkg_acceso;
 SHOW ERRORS
 
 -- ------------------------------------------------------------
--- Permisos: rol_app solo ejecuta pkg_acceso (no pkg_usuarios).
--- ------------------------------------------------------------
-GRANT EXECUTE ON pkg_acceso TO rol_app;
-
--- ------------------------------------------------------------
 -- Verificacion. f_autenticar es autonoma y deja registro en la
 -- bitacora, asi que aqui no se la invoca: el inicio de sesion se prueba
 -- de punta a punta desde la aplicacion (App/README.md, seccion Pruebas).
@@ -123,25 +121,13 @@ DECLARE
     IF p_ok THEN
       DBMS_OUTPUT.PUT_LINE('OK    ' || p_nombre);
     ELSE
-      RAISE_APPLICATION_ERROR(-20999, '13_pkg_acceso: FALLO ' || p_nombre);
+      RAISE_APPLICATION_ERROR(-20999, '12_pkg_acceso: FALLO ' || p_nombre);
     END IF;
   END chequear;
 BEGIN
   SELECT COUNT(*) INTO l_n FROM all_objects
    WHERE owner = 'COMBUSTIBLE' AND object_name = 'PKG_ACCESO' AND status = 'VALID';
   chequear('pkg_acceso (especificacion y cuerpo) VALID', l_n = 2);
-
-  SELECT COUNT(*) INTO l_n FROM dba_tab_privs
-   WHERE grantee = 'ROL_APP' AND owner = 'COMBUSTIBLE' AND table_name = 'PKG_ACCESO' AND privilege = 'EXECUTE';
-  chequear('rol_app ejecuta pkg_acceso', l_n = 1);
-
-  SELECT COUNT(*) INTO l_n FROM dba_tab_privs
-   WHERE grantee = 'ROL_APP' AND table_name = 'PKG_USUARIOS';
-  chequear('rol_app no tiene acceso a pkg_usuarios', l_n = 0);
-
-  SELECT COUNT(*) INTO l_n FROM dba_tab_privs
-   WHERE grantee = 'ROL_APP' AND privilege = 'EXECUTE' AND table_name NOT IN ('PKG_ACCESO', 'PKG_GESTION', 'PKG_ABASTECIMIENTO', 'PKG_SEGUIMIENTO', 'PKG_FLOTA');
-  chequear('rol_app no ejecuta ningun otro objeto (solo pkg_acceso, pkg_gestion, pkg_abastecimiento, pkg_seguimiento y pkg_flota)', l_n = 0);
 
   -- Un usuario inexistente no devuelve perfil (no escribe nada)
   pkg_acceso.p_perfil(-1, l_nom, l_rol, l_ide, l_est);

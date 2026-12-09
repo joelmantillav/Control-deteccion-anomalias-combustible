@@ -11,6 +11,8 @@
 -- Errores: -20001 cantidad o indicador invalido, -20002 surtidor,
 --          -20003 vehiculo, -20004 combustible, -20005 sin precio
 --          internacional, -20006 persona, -20007 recipientes.
+-- Autor: Gerson Viraca
+-- Fecha: 2026-11-21
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;

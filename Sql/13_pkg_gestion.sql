@@ -1,5 +1,5 @@
 -- ============================================================
--- 14_pkg_gestion.sql
+-- 13_pkg_gestion.sql
 -- Gestion de usuarios y propietarios desde la aplicacion (solo ADMIN).
 -- Contiene:
 --   * Vistas de lectura para la cuenta de servicio u_app (rol_app):
@@ -23,7 +23,10 @@
 --          -20018 datos de persona o accion no validos,
 --          -20019 quien llama no es un administrador activo.
 --          (mas los -20013, -20014 y -20015 de pkg_usuarios)
--- Se ejecuta despues de 12_seguridad.sh (crea rol_app) y de 13_pkg_acceso.sql.
+-- Se ejecuta despues de 12_pkg_acceso.sql.
+-- Los permisos sobre estos objetos los da 18_seguridad.sh (al final).
+-- Autor: Paul Choconi
+-- Fecha: 2026-12-09
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;
@@ -453,18 +456,8 @@ END pkg_gestion;
 SHOW ERRORS
 
 -- ------------------------------------------------------------
--- Permisos: rol_app lee las cuatro vistas y ejecuta pkg_gestion.
--- (Las vistas V_ nuevas tambien las cubre 12_seguridad.sh al re-ejecutarse.)
--- ------------------------------------------------------------
-GRANT SELECT ON v_gestion_usuarios    TO rol_app;
-GRANT SELECT ON v_gestion_personas    TO rol_app;
-GRANT SELECT ON v_gestion_titularidad TO rol_app;
-GRANT SELECT ON v_gestion_estaciones  TO rol_app;
-GRANT EXECUTE ON pkg_gestion          TO rol_app;
-
--- ------------------------------------------------------------
 -- Verificacion (SAVEPOINT, se deshace). Todo pasa por pkg_gestion, que no
--- confirma: al terminar se hace ROLLBACK a sp_14.
+-- confirma: al terminar se hace ROLLBACK a sp_13.
 -- ------------------------------------------------------------
 DECLARE
   l_n      NUMBER;
@@ -481,7 +474,7 @@ DECLARE
     IF p_ok THEN
       DBMS_OUTPUT.PUT_LINE('OK    ' || p_nombre);
     ELSE
-      RAISE_APPLICATION_ERROR(-20999, '14_pkg_gestion: FALLO ' || p_nombre);
+      RAISE_APPLICATION_ERROR(-20999, '13_pkg_gestion: FALLO ' || p_nombre);
     END IF;
   END chequear;
 
@@ -500,19 +493,13 @@ BEGIN
      AND status = 'VALID';
   chequear('las 4 vistas de gestion VALID', l_n = 4);
 
-  SELECT COUNT(*) INTO l_n FROM dba_tab_privs
-   WHERE grantee = 'ROL_APP' AND owner = 'COMBUSTIBLE'
-     AND ((table_name = 'PKG_GESTION' AND privilege = 'EXECUTE')
-          OR (table_name LIKE 'V\_GESTION\_%' ESCAPE '\' AND privilege = 'SELECT'));
-  chequear('rol_app: EXECUTE pkg_gestion y SELECT en las 4 vistas', l_n = 5);
-
   -- Las vistas no exponen credenciales
   SELECT COUNT(*) INTO l_n FROM all_tab_columns
    WHERE owner = 'COMBUSTIBLE' AND table_name = 'V_GESTION_USUARIOS'
      AND column_name IN ('PASSWORD_HASH', 'SAL');
   chequear('v_gestion_usuarios no expone hash ni sal', l_n = 0);
 
-  SAVEPOINT sp_14;
+  SAVEPOINT sp_13;
   SELECT MIN(id_estacion) INTO l_est FROM estacion;
   chequear('hay al menos una estacion para la prueba', l_est IS NOT NULL);
 
@@ -626,7 +613,7 @@ BEGIN
    WHERE tabla = 'PERSONA' AND operacion = 'UPDATE' AND id_registro = TO_CHAR(l_per) AND usuario_app = 'tst_goper';
   chequear('la edicion de persona queda en la bitacora con el administrador', l_n = 1);
 
-  ROLLBACK TO sp_14;
+  ROLLBACK TO sp_13;
   SELECT COUNT(*) INTO l_n FROM usuario_app WHERE username LIKE 'tst\_g%' ESCAPE '\';
   chequear('no quedaron usuarios de prueba', l_n = 0);
   SELECT COUNT(*) INTO l_n FROM persona WHERE nro_documento = '9990001';

@@ -1,17 +1,20 @@
 -- ============================================================
--- 16_historial.sql
+-- 15_historial.sql
 -- Vistas de lectura del historial de consumo para la aplicacion.
 --   v_resumen_alertas_dia: por dia, estacion y combustible, cuantas
 --     operaciones activaron al menos una regla (cada operacion cuenta una
 --     sola vez aunque haya activado varias). Complementa a
 --     v_resumen_reglas_dia (que cuenta por regla) y a
---     v_resumen_operaciones_dia (15_pkg_abastecimiento.sql).
+--     v_resumen_operaciones_dia (14_pkg_abastecimiento.sql).
 -- Las tres vistas agregadas son las unicas que usa el rol ANALISTA: no
 -- tienen personas, documentos, placas, vehiculos ni tickets. El historial
 -- individual (v_historial_carga) y la ficha (v_ficha_operacion) quedan
 -- para OPERADOR (solo su estacion), ADMIN y FISCALIZADOR; esa separacion
 -- la aplica la aplicacion en cada consulta y en cada ruta.
--- Re-ejecutable (CREATE OR REPLACE). Se ejecuta despues de 15_pkg_abastecimiento.sql.
+-- Re-ejecutable (CREATE OR REPLACE). Se ejecuta despues de 14_pkg_abastecimiento.sql.
+-- Los permisos sobre estos objetos los da 18_seguridad.sh (al final).
+-- Autor: Paul Choconi
+-- Fecha: 2026-12-09
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;
@@ -36,7 +39,6 @@ SELECT TRUNC(CAST(t.fecha_hora AS DATE)) AS dia,
  GROUP BY TRUNC(CAST(t.fecha_hora AS DATE)), e.id_estacion, e.nombre,
           c.id_combustible, c.nombre, u.simbolo;
 
-GRANT SELECT ON v_resumen_alertas_dia TO rol_app;
 
 -- ------------------------------------------------------------
 -- Verificacion
@@ -51,7 +53,7 @@ DECLARE
     IF p_ok THEN
       DBMS_OUTPUT.PUT_LINE('OK    ' || p_nombre);
     ELSE
-      RAISE_APPLICATION_ERROR(-20999, '16_historial: FALLO ' || p_nombre);
+      RAISE_APPLICATION_ERROR(-20999, '15_historial: FALLO ' || p_nombre);
     END IF;
   END chequear;
 BEGIN
@@ -59,11 +61,6 @@ BEGIN
    WHERE owner = 'COMBUSTIBLE' AND object_type = 'VIEW' AND status = 'VALID'
      AND object_name IN ('V_RESUMEN_OPERACIONES_DIA', 'V_RESUMEN_REGLAS_DIA', 'V_RESUMEN_ALERTAS_DIA');
   chequear('las 3 vistas de resumen VALID', l_n = 3);
-
-  SELECT COUNT(*) INTO l_n FROM dba_tab_privs
-   WHERE grantee = 'ROL_APP' AND privilege = 'SELECT' AND owner = 'COMBUSTIBLE'
-     AND table_name IN ('V_RESUMEN_OPERACIONES_DIA', 'V_RESUMEN_REGLAS_DIA', 'V_RESUMEN_ALERTAS_DIA');
-  chequear('rol_app lee las 3 vistas de resumen', l_n = 3);
 
   -- Las vistas agregadas no exponen datos individuales
   SELECT COUNT(*) INTO l_n FROM all_tab_columns

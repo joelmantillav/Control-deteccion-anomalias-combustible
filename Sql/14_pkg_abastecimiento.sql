@@ -1,12 +1,8 @@
 -- ============================================================
--- 15_pkg_abastecimiento.sql
+-- 14_pkg_abastecimiento.sql
 -- Registro de abastecimientos desde la aplicacion (solo OPERADOR) y
 -- lectura de operaciones para la ficha, el historial y los resumenes.
 -- Contiene:
---   * Tabla solicitud_operacion: una fila por solicitud del formulario
---     (token unico). Hace idempotente el registro: repetir la misma
---     solicitud (doble clic, reintento, "atras" y reenviar) devuelve el
---     mismo ticket sin duplicar la operacion.
 --   * Vistas de lectura para la cuenta de servicio u_app (rol_app):
 --       v_catalogo_surtidor, v_catalogo_combustible_estacion, v_ficha_operacion,
 --       v_resumen_operaciones_dia, v_resumen_reglas_dia.
@@ -19,7 +15,10 @@
 --     este activo, y delega en pkg_transacciones (que decide precios,
 --     alertas y estado). Usa la fecha y hora de Oracle. Una operacion
 --     BLOQUEADA no es un error: se guarda con sus alertas.
--- Re-ejecutable (CREATE OR REPLACE; la tabla se crea solo si falta).
+--     Usa la tabla solicitud_operacion (02_tablas.sql) para que repetir
+--     la misma solicitud (doble clic, reintento, "atras" y reenviar)
+--     devuelva el mismo ticket sin duplicar la operacion.
+-- Re-ejecutable (CREATE OR REPLACE).
 -- El paquete no hace COMMIT ni ROLLBACK: la aplicacion confirma al terminar
 -- el bloque, de modo que operacion, alertas y solicitud van en una sola
 -- transaccion; ante cualquier error Oracle deshace todo.
@@ -29,39 +28,15 @@
 --          -20024 placa no registrada,
 --          -20025 la estacion no maneja ese combustible.
 --          (mas los -20001 a -20007 de pkg_transacciones)
--- Se ejecuta despues de 07_pkg_transacciones.sql, 12_seguridad.sh y 14_pkg_gestion.sql.
+-- Se ejecuta despues de 07_pkg_transacciones.sql y 13_pkg_gestion.sql.
+-- Los permisos sobre estos objetos los da 18_seguridad.sh (al final).
+-- Autor: Paul Choconi
+-- Fecha: 2026-12-09
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;
 SET DEFINE OFF
 SET SERVEROUTPUT ON
-
--- ------------------------------------------------------------
--- Tabla de solicitudes (idempotencia)
--- ------------------------------------------------------------
-DECLARE
-  l_n NUMBER;
-BEGIN
-  SELECT COUNT(*) INTO l_n FROM all_tables WHERE owner = 'COMBUSTIBLE' AND table_name = 'SOLICITUD_OPERACION';
-  IF l_n = 0 THEN
-    EXECUTE IMMEDIATE '
-      CREATE TABLE solicitud_operacion (
-        token           VARCHAR2(32) NOT NULL,
-        id_usuario      NUMBER(6)    NOT NULL,
-        id_transaccion  NUMBER(12),
-        fecha_hora      TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
-        CONSTRAINT pk_solicitud_operacion PRIMARY KEY (token),
-        CONSTRAINT fk_solicitud_usuario FOREIGN KEY (id_usuario)
-          REFERENCES usuario_app (id_usuario),
-        CONSTRAINT fk_solicitud_transaccion FOREIGN KEY (id_transaccion)
-          REFERENCES transaccion (id_transaccion),
-        CONSTRAINT ck_solicitud_token CHECK (REGEXP_LIKE(token, ''^[0-9a-f]{32}$''))
-      )';
-    EXECUTE IMMEDIATE 'CREATE INDEX ix_solicitud_transaccion ON solicitud_operacion (id_transaccion)';
-    EXECUTE IMMEDIATE 'CREATE INDEX ix_solicitud_usuario ON solicitud_operacion (id_usuario)';
-  END IF;
-END;
-/
 
 -- ------------------------------------------------------------
 -- Vistas de lectura
@@ -127,11 +102,6 @@ SELECT TRUNC(CAST(t.fecha_hora AS DATE)) AS dia,
  GROUP BY TRUNC(CAST(t.fecha_hora AS DATE)), e.id_estacion, e.nombre,
           c.id_combustible, c.nombre, u.simbolo, a.codigo_regla, a.bloqueante;
 
-GRANT SELECT ON v_ficha_operacion              TO rol_app;
-GRANT SELECT ON v_catalogo_surtidor            TO rol_app;
-GRANT SELECT ON v_catalogo_combustible_estacion TO rol_app;
-GRANT SELECT ON v_resumen_operaciones_dia      TO rol_app;
-GRANT SELECT ON v_resumen_reglas_dia           TO rol_app;
 
 -- ------------------------------------------------------------
 -- Especificacion
@@ -342,12 +312,6 @@ END pkg_abastecimiento;
 SHOW ERRORS
 
 -- ------------------------------------------------------------
--- Permisos: rol_app ejecuta pkg_abastecimiento (como pkg_acceso y pkg_gestion);
--- no recibe acceso a tablas ni a pkg_transacciones.
--- ------------------------------------------------------------
-GRANT EXECUTE ON pkg_abastecimiento TO rol_app;
-
--- ------------------------------------------------------------
 -- Verificacion (SAVEPOINT, se deshace: no deja datos).
 -- ------------------------------------------------------------
 DECLARE
@@ -387,7 +351,7 @@ DECLARE
     IF p_ok THEN
       DBMS_OUTPUT.PUT_LINE('OK    ' || p_nombre);
     ELSE
-      RAISE_APPLICATION_ERROR(-20999, '15_pkg_abastecimiento: FALLO ' || p_nombre);
+      RAISE_APPLICATION_ERROR(-20999, '14_pkg_abastecimiento: FALLO ' || p_nombre);
     END IF;
   END chequear;
 
@@ -396,7 +360,7 @@ DECLARE
     IF p_esperado = p_obtenido THEN
       DBMS_OUTPUT.PUT_LINE('OK    ' || p_nombre || ' (' || p_esperado || ')');
     ELSE
-      RAISE_APPLICATION_ERROR(-20999, '15_pkg_abastecimiento: FALLO ' || p_nombre
+      RAISE_APPLICATION_ERROR(-20999, '14_pkg_abastecimiento: FALLO ' || p_nombre
                                       || ' (esperado ' || p_esperado || ', obtenido ' || p_obtenido || ')');
     END IF;
   END espera;
@@ -414,18 +378,7 @@ BEGIN
                                                        'V_RESUMEN_OPERACIONES_DIA', 'V_RESUMEN_REGLAS_DIA', 'V_FICHA_OPERACION')));
   chequear('paquete (2) y 5 vistas VALID', l_n = 7);
 
-  SELECT COUNT(*) INTO l_n FROM dba_tab_privs
-   WHERE grantee = 'ROL_APP' AND owner = 'COMBUSTIBLE'
-     AND ((table_name = 'PKG_ABASTECIMIENTO' AND privilege = 'EXECUTE')
-          OR (table_name IN ('V_CATALOGO_SURTIDOR', 'V_CATALOGO_COMBUSTIBLE_ESTACION',
-                             'V_RESUMEN_OPERACIONES_DIA', 'V_RESUMEN_REGLAS_DIA', 'V_FICHA_OPERACION') AND privilege = 'SELECT'));
-  chequear('rol_app: EXECUTE pkg_abastecimiento y SELECT en las 5 vistas', l_n = 6);
-
-  SELECT COUNT(*) INTO l_n FROM dba_tab_privs
-   WHERE grantee = 'ROL_APP' AND table_name IN ('PKG_TRANSACCIONES', 'SOLICITUD_OPERACION', 'TRANSACCION');
-  chequear('rol_app no accede a pkg_transacciones ni a las tablas de operaciones', l_n = 0);
-
-  SAVEPOINT sp_15;
+  SAVEPOINT sp_14;
 
   -- Estacion de prueba con dos surtidores (uno inactivo) y un tanque, otra estacion con su surtidor
   SELECT MIN(id_municipio) INTO l_n FROM municipio;
@@ -530,7 +483,7 @@ BEGIN
   SELECT COUNT(*) INTO l_n FROM detalle_transaccion WHERE id_transaccion = l_tx;
   chequear('la bloqueada no tiene importe (sin detalle)', l_n = 0);
 
-  ROLLBACK TO sp_15;
+  ROLLBACK TO sp_14;
   SELECT COUNT(*) INTO l_n FROM estacion WHERE nit LIKE 'NIT-TST-%';
   chequear('no quedaron datos de prueba', l_n = 0);
   DBMS_OUTPUT.PUT_LINE('OK    pkg_abastecimiento configurado');

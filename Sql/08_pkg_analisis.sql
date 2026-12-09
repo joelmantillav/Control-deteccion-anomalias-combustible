@@ -8,6 +8,8 @@
 -- ROLLBACK, salvo p_refrescar_vistas_materializadas (DBMS_MVIEW.REFRESH
 -- confirma la transaccion por su cuenta).
 -- Rangos de fechas: semiabiertos [p_desde, p_hasta).
+-- Autor: Gerson Viraca
+-- Fecha: 2026-11-21
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;

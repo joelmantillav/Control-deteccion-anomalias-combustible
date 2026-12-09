@@ -22,6 +22,8 @@
 -- Tarda unos 5 minutos: actualiza las estadisticas del optimizador mientras
 -- crece el historial (sin eso los planes quedan los de tablas vacias y la
 -- carga tardaba mas de 6 horas).
+-- Autor: Joel Mantilla (ajustes: Gerson Viraca)
+-- Fecha: 2026-11-22
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;
@@ -843,7 +845,7 @@ BEGIN
     END LOOP;
   END LOOP;
 
-  -- Usuarios de la aplicacion (clave aleatoria; 12_seguridad.sh fija las claves demo)
+  -- Usuarios de la aplicacion (clave aleatoria; 18_seguridad.sh fija las claves demo)
   pkg_usuarios.p_crear_usuario('admin', 'Tmp' || DBMS_RANDOM.STRING('x', 16) || '7z', 'ADMIN', p_id_usuario => l_dummy);
   FOR u IN 1 .. 6 LOOP
     pkg_usuarios.p_crear_usuario('fiscal' || LPAD(u, 2, '0'), 'Tmp' || DBMS_RANDOM.STRING('x', 16) || '7z',

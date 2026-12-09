@@ -1,5 +1,5 @@
 -- ============================================================
--- 17_pkg_seguimiento.sql
+-- 16_pkg_seguimiento.sql
 -- Seguimiento de alertas desde la aplicacion.
 -- Contiene:
 --   * v_catalogo_regla_alerta: reglas de anomalia (para el filtro de la bandeja).
@@ -18,7 +18,10 @@
 -- Errores: -20031 observacion obligatoria para descartar,
 --          -20032 quien llama no es un fiscalizador activo,
 --          -20008 (de pkg_deteccion) alerta inexistente o ya revisada.
--- Se ejecuta despues de 06_pkg_deteccion.sql y 12_seguridad.sh.
+-- Se ejecuta despues de 06_pkg_deteccion.sql.
+-- Los permisos sobre estos objetos los da 18_seguridad.sh (al final).
+-- Autor: Paul Choconi
+-- Fecha: 2026-12-09
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;
@@ -46,8 +49,6 @@ SELECT TRUNC(CAST(d.fecha_deteccion AS DATE)) AS dia,
  GROUP BY TRUNC(CAST(d.fecha_deteccion AS DATE)), d.id_estacion, d.estacion,
           d.codigo_regla, d.gravedad, d.orden_gravedad, d.bloqueante;
 
-GRANT SELECT ON v_catalogo_regla_alerta TO rol_app;
-GRANT SELECT ON v_resumen_alerta_estado TO rol_app;
 
 CREATE OR REPLACE PACKAGE pkg_seguimiento AUTHID DEFINER AS
   -- p_resultado: CONFIRMADA o FALSO_POSITIVO (descartar). La observacion es opcional al confirmar.
@@ -93,8 +94,6 @@ END pkg_seguimiento;
 /
 SHOW ERRORS
 
-GRANT EXECUTE ON pkg_seguimiento TO rol_app;
-
 -- ------------------------------------------------------------
 -- Verificacion (SAVEPOINT, se deshace)
 -- ------------------------------------------------------------
@@ -114,7 +113,7 @@ DECLARE
     IF p_ok THEN
       DBMS_OUTPUT.PUT_LINE('OK    ' || p_nombre);
     ELSE
-      RAISE_APPLICATION_ERROR(-20999, '17_pkg_seguimiento: FALLO ' || p_nombre);
+      RAISE_APPLICATION_ERROR(-20999, '16_pkg_seguimiento: FALLO ' || p_nombre);
     END IF;
   END chequear;
 
@@ -123,7 +122,7 @@ DECLARE
     IF p_esperado = p_obtenido THEN
       DBMS_OUTPUT.PUT_LINE('OK    ' || p_nombre || ' (' || p_esperado || ')');
     ELSE
-      RAISE_APPLICATION_ERROR(-20999, '17_pkg_seguimiento: FALLO ' || p_nombre
+      RAISE_APPLICATION_ERROR(-20999, '16_pkg_seguimiento: FALLO ' || p_nombre
                                       || ' (esperado ' || p_esperado || ', obtenido ' || p_obtenido || ')');
     END IF;
   END espera;
@@ -133,20 +132,13 @@ BEGIN
      AND ((object_name = 'PKG_SEGUIMIENTO' AND object_type IN ('PACKAGE', 'PACKAGE BODY'))
           OR (object_type = 'VIEW' AND object_name IN ('V_CATALOGO_REGLA_ALERTA', 'V_RESUMEN_ALERTA_ESTADO')));
   chequear('paquete (2) y 2 vistas VALID', l_n = 4);
-  SELECT COUNT(*) INTO l_n FROM dba_tab_privs
-   WHERE grantee = 'ROL_APP' AND owner = 'COMBUSTIBLE'
-     AND ((table_name = 'PKG_SEGUIMIENTO' AND privilege = 'EXECUTE')
-          OR (table_name IN ('V_CATALOGO_REGLA_ALERTA', 'V_RESUMEN_ALERTA_ESTADO') AND privilege = 'SELECT'));
-  chequear('rol_app: EXECUTE pkg_seguimiento y SELECT en las 2 vistas', l_n = 3);
-  SELECT COUNT(*) INTO l_n FROM dba_tab_privs WHERE grantee = 'ROL_APP' AND table_name = 'PKG_DETECCION';
-  chequear('rol_app no accede a pkg_deteccion', l_n = 0);
   SELECT COUNT(*) INTO l_n FROM all_tab_columns
    WHERE owner = 'COMBUSTIBLE' AND table_name = 'V_RESUMEN_ALERTA_ESTADO'
      AND (column_name LIKE '%PLACA%' OR column_name LIKE '%PERSONA%' OR column_name LIKE '%TICKET%'
           OR column_name LIKE '%VEHICULO%' OR column_name LIKE '%TRANSACCION%');
   chequear('el resumen de alertas no expone datos individuales', l_n = 0);
 
-  SAVEPOINT sp_17;
+  SAVEPOINT sp_16;
   pkg_usuarios.p_crear_usuario('tst_sfisc', 'Prueba_2026x', 'FISCALIZADOR', p_id_usuario => l_fisc);
   pkg_usuarios.p_crear_usuario('tst_sadm', 'Prueba_2026x', 'ADMIN', p_id_usuario => l_admin);
 
@@ -203,7 +195,7 @@ BEGIN
         chequear('alerta inexistente', FALSE);
   EXCEPTION WHEN OTHERS THEN espera('alerta inexistente', -20008, SQLCODE); END;
 
-  ROLLBACK TO sp_17;
+  ROLLBACK TO sp_16;
   SELECT COUNT(*) INTO l_n FROM usuario_app WHERE username LIKE 'tst\_s%' ESCAPE '\';
   chequear('no quedaron datos de prueba', l_n = 0);
   DBMS_OUTPUT.PUT_LINE('OK    pkg_seguimiento configurado');
