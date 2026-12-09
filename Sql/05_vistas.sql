@@ -9,6 +9,8 @@
 --     (una BLOQUEADA no despacho combustible)
 --   * vigencia semiabierta [fecha_inicio, fecha_fin); NULL = vigente
 --   * semanas ISO (lunes); dia de semana 1 = lunes ... 7 = domingo
+-- Autor: Gerson Viraca
+-- Fecha: 2026-11-18
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;
@@ -618,8 +620,328 @@ SELECT cv.id_vehiculo,
  WHERE t.estado = 'APROBADA'
  GROUP BY cv.id_vehiculo, TRUNC(CAST(t.fecha_hora AS DATE), 'MM');
 
+-- ============================================================
+-- G. INDICADORES DEL DASHBOARD (enunciado 3.8: 3 por integrante)
+-- Una vista por indicador, lista para la aplicacion: trae las columnas
+-- para filtrar (mes o semana, estacion, departamento, tipo de vehiculo,
+-- categoria, regla), la comparacion con el periodo anterior (LAG), un
+-- ranking dentro del periodo (RANK) y, donde corresponde, el nivel de
+-- la situacion (critica o inusual) segun una regla vigente en esa fecha.
+-- Ninguna tiene columnas que identifiquen personas, vehiculos ni
+-- operaciones: las puede leer el rol analista. El detalle individual
+-- lo dan las vistas B y D (solo fiscalizador y aplicacion).
+-- ============================================================
+
+-- G1 (Joel). Vehiculos con consumo real mas de 50 % sobre el esperado,
+--     por mes, tipo de vehiculo y categoria de cilindrada.
+CREATE OR REPLACE VIEW v_ind_consumo_sobre_esperado AS
+SELECT mes,
+       tipo_vehiculo,
+       categoria_cilindrada,
+       nro_vehiculos,
+       vehiculos_sobre_50,
+       porcentaje_sobre_50,
+       LAG(porcentaje_sobre_50) OVER (PARTITION BY tipo_vehiculo, categoria_cilindrada
+                                      ORDER BY mes)                       AS porcentaje_mes_anterior,
+       porcentaje_sobre_50 - LAG(porcentaje_sobre_50)
+         OVER (PARTITION BY tipo_vehiculo, categoria_cilindrada ORDER BY mes) AS variacion_puntos,
+       RANK() OVER (PARTITION BY mes ORDER BY porcentaje_sobre_50 DESC)    AS puesto
+  FROM (SELECT mes, tipo_vehiculo, categoria_cilindrada, nro_vehiculos, vehiculos_sobre_50,
+               ROUND(vehiculos_sobre_50 / nro_vehiculos * 100, 2) AS porcentaje_sobre_50
+          FROM v_consumo_cilindrada);
+
+-- G2 (Joel). Consumo por categoria de cilindrada: real vs esperado,
+--     participacion en el consumo del mes de su tipo de vehiculo
+--     (RATIO_TO_REPORT) y variacion respecto al mes anterior.
+CREATE OR REPLACE VIEW v_ind_consumo_cilindrada AS
+SELECT mes,
+       tipo_vehiculo,
+       categoria_cilindrada,
+       nro_vehiculos,
+       consumo_real,
+       consumo_esperado,
+       promedio_diario_real,
+       promedio_diario_esperado,
+       ROUND((consumo_real / NULLIF(consumo_esperado, 0) - 1) * 100, 2)       AS porcentaje_sobre_esperado,
+       ROUND(RATIO_TO_REPORT(consumo_real)
+               OVER (PARTITION BY mes, tipo_vehiculo) * 100, 2)               AS participacion_porcentaje,
+       LAG(promedio_diario_real) OVER (PARTITION BY tipo_vehiculo, categoria_cilindrada
+                                       ORDER BY mes)                         AS promedio_mes_anterior,
+       ROUND((promedio_diario_real
+              / NULLIF(LAG(promedio_diario_real) OVER (PARTITION BY tipo_vehiculo, categoria_cilindrada
+                                                       ORDER BY mes), 0) - 1) * 100, 2) AS variacion_porcentaje,
+       RANK() OVER (PARTITION BY mes
+                    ORDER BY consumo_real / NULLIF(consumo_esperado, 0) DESC NULLS LAST) AS puesto
+  FROM v_consumo_cilindrada;
+
+-- G3a (Joel, detalle). Personas que cargaron con mas vehiculos distintos
+--     que el umbral de CONCENTRACION_PROPIETARIO vigente en esa semana
+--     (examen: "mas de tres vehiculos en una semana"). Tiene datos
+--     personales: no la lee el analista.
+CREATE OR REPLACE VIEW v_concentracion_persona_semana AS
+SELECT x.semana,
+       x.id_persona,
+       REGEXP_REPLACE(TRIM(p.nombres || ' ' || p.apellido_paterno || ' ' || p.apellido_materno),
+                      ' +', ' ')                AS persona,
+       x.nro_vehiculos,
+       x.nro_cargas,
+       x.cantidad_total,
+       x.umbral
+  FROM (SELECT TRUNC(CAST(t.fecha_hora AS DATE), 'IW') AS semana,
+               t.id_persona,
+               COUNT(DISTINCT cv.id_vehiculo)          AS nro_vehiculos,
+               COUNT(*)                                AS nro_cargas,
+               SUM(t.cantidad_total)                   AS cantidad_total,
+               MAX(r.valor)                            AS umbral
+          FROM transaccion t
+          JOIN carga_vehicular cv ON cv.id_transaccion = t.id_transaccion
+          JOIN regla r            ON r.fecha_inicio <= CAST(t.fecha_hora AS DATE)
+                                 AND (r.fecha_fin IS NULL OR CAST(t.fecha_hora AS DATE) < r.fecha_fin)
+          JOIN tipo_regla tr      ON tr.id_tipo_regla = r.id_tipo_regla
+                                 AND tr.codigo = 'CONCENTRACION_PROPIETARIO'
+         WHERE t.estado = 'APROBADA'
+         GROUP BY TRUNC(CAST(t.fecha_hora AS DATE), 'IW'), t.id_persona
+        HAVING COUNT(DISTINCT cv.id_vehiculo) > MAX(r.valor)) x
+  JOIN persona p ON p.id_persona = x.id_persona;
+
+-- G3 (Joel). Concentracion por persona: por semana, cuantas personas
+--     cargaron y cuantas superaron el umbral, y la variacion semanal.
+CREATE OR REPLACE VIEW v_ind_concentracion_propietario AS
+SELECT a.semana,
+       CASE WHEN a.semana < TRUNC(SYSDATE, 'IW') THEN 'S' ELSE 'N' END    AS semana_completa,
+       a.personas_activas,
+       NVL(c.personas_sobre_umbral, 0)                                   AS personas_sobre_umbral,
+       ROUND(NVL(c.personas_sobre_umbral, 0) / a.personas_activas * 100, 3) AS porcentaje_sobre_umbral,
+       c.max_vehiculos,
+       NVL(c.cantidad_sobre_umbral, 0)                                   AS cantidad_sobre_umbral,
+       LAG(NVL(c.personas_sobre_umbral, 0)) OVER (ORDER BY a.semana)      AS personas_semana_anterior,
+       NVL(c.personas_sobre_umbral, 0)
+         - LAG(NVL(c.personas_sobre_umbral, 0)) OVER (ORDER BY a.semana)  AS variacion
+  FROM (SELECT TRUNC(CAST(t.fecha_hora AS DATE), 'IW') AS semana,
+               COUNT(DISTINCT t.id_persona)            AS personas_activas
+          FROM transaccion t
+          JOIN carga_vehicular cv ON cv.id_transaccion = t.id_transaccion
+         WHERE t.estado = 'APROBADA'
+         GROUP BY TRUNC(CAST(t.fecha_hora AS DATE), 'IW')) a
+  LEFT JOIN (SELECT semana,
+                    COUNT(*)            AS personas_sobre_umbral,
+                    MAX(nro_vehiculos)  AS max_vehiculos,
+                    SUM(cantidad_total) AS cantidad_sobre_umbral
+               FROM v_concentracion_persona_semana
+              GROUP BY semana) c ON c.semana = a.semana;
+
+-- G4 (Jared). Control volumetrico YPFB por estacion, combustible y semana:
+--     disponible (saldo + recibido) vs vendido, si la conciliacion genero
+--     alerta DESBALANCE_YPFB y el puesto de la estacion en esa semana.
+CREATE OR REPLACE VIEW v_ind_control_volumetrico AS
+SELECT ce.semana,
+       ce.id_estacion,
+       ce.estacion,
+       d.nombre                                                   AS departamento,
+       ce.id_combustible,
+       ce.combustible,
+       ce.disponible,
+       ce.recibido,
+       ce.vendido,
+       ce.exceso,
+       ce.porcentaje_vendido,
+       CASE WHEN EXISTS (SELECT 1 FROM alerta a
+                           JOIN regla r       ON r.id_regla       = a.id_regla
+                           JOIN tipo_regla tr ON tr.id_tipo_regla = r.id_tipo_regla
+                          WHERE tr.codigo = 'DESBALANCE_YPFB'
+                            AND a.id_estacion = ce.id_estacion
+                            AND a.periodo_inicio = ce.semana)
+            THEN 'S' ELSE 'N' END                                 AS con_alerta_desbalance,
+       LAG(ce.porcentaje_vendido) OVER (PARTITION BY ce.id_estacion, ce.id_combustible
+                                        ORDER BY ce.semana)       AS porcentaje_semana_anterior,
+       RANK() OVER (PARTITION BY ce.semana
+                    ORDER BY ce.porcentaje_vendido DESC NULLS LAST) AS puesto
+  FROM v_conciliacion_estacion ce
+  JOIN estacion e     ON e.id_estacion     = ce.id_estacion
+  JOIN municipio m    ON m.id_municipio    = e.id_municipio
+  JOIN departamento d ON d.id_departamento = m.id_departamento;
+
+-- G5 (Jared). Autonomia de cada estacion y combustible, con su nivel
+--     segun la regla AUTONOMIA_MINIMA vigente (valor = dias criticos,
+--     valor_secundario = dias bajos). Saldo negativo = INCONSISTENTE (se
+--     vendio mas de lo que habia).
+CREATE OR REPLACE VIEW v_ind_autonomia AS
+SELECT x.*,
+       RANK() OVER (ORDER BY CASE x.nivel WHEN 'INCONSISTENTE' THEN 1 WHEN 'CRITICA' THEN 2
+                                          WHEN 'BAJA' THEN 3 ELSE 4 END,
+                             x.dias_autonomia NULLS LAST)        AS puesto
+  FROM (SELECT ae.id_estacion,
+               ae.estacion,
+               d.nombre                       AS departamento,
+               ae.id_combustible,
+               ae.combustible,
+               ae.capacidad,
+               ae.saldo_actual,
+               ae.porcentaje_ocupacion,
+               ae.promedio_diario_7d,
+               ae.dias_autonomia,
+               r.valor                        AS dias_criticos,
+               r.valor_secundario             AS dias_bajos,
+               CASE WHEN ae.saldo_actual < 0                 THEN 'INCONSISTENTE'
+                    WHEN ae.dias_autonomia IS NULL           THEN 'SIN_VENTAS'
+                    WHEN ae.dias_autonomia < r.valor         THEN 'CRITICA'
+                    WHEN ae.dias_autonomia < r.valor_secundario THEN 'BAJA'
+                    ELSE 'NORMAL' END         AS nivel
+          FROM v_autonomia_estacion ae
+          JOIN estacion e     ON e.id_estacion     = ae.id_estacion
+          JOIN municipio m    ON m.id_municipio    = e.id_municipio
+          JOIN departamento d ON d.id_departamento = m.id_departamento
+          LEFT JOIN (SELECT r.valor, r.valor_secundario
+                       FROM regla r JOIN tipo_regla tr ON tr.id_tipo_regla = r.id_tipo_regla
+                      WHERE tr.codigo = 'AUTONOMIA_MINIMA'
+                        AND r.fecha_inicio <= SYSDATE
+                        AND (r.fecha_fin IS NULL OR SYSDATE < r.fecha_fin)) r ON 1 = 1) x;
+
+-- G6 (Jared). Incremento inusual de ventas: ventas semanales de cada
+--     estacion y combustible contra su promedio de las 4 semanas previas;
+--     inusual segun la regla VARIACION_VENTAS vigente en esa semana.
+CREATE OR REPLACE VIEW v_ind_incremento_ventas AS
+SELECT vv.semana,
+       vv.id_estacion,
+       vv.estacion,
+       d.nombre                                                    AS departamento,
+       vv.combustible,
+       vv.vendido,
+       vv.promedio_4_semanas,
+       vv.variacion_porcentaje,
+       r.valor                                                     AS umbral_porcentaje,
+       CASE WHEN vv.variacion_porcentaje >= r.valor THEN 'S' ELSE 'N' END AS inusual,
+       RANK() OVER (PARTITION BY vv.semana
+                    ORDER BY vv.variacion_porcentaje DESC NULLS LAST)  AS puesto
+  FROM v_variacion_ventas_estacion vv
+  JOIN estacion e     ON e.id_estacion     = vv.id_estacion
+  JOIN municipio m    ON m.id_municipio    = e.id_municipio
+  JOIN departamento d ON d.id_departamento = m.id_departamento
+  LEFT JOIN (SELECT r.valor, r.fecha_inicio, r.fecha_fin
+               FROM regla r JOIN tipo_regla tr ON tr.id_tipo_regla = r.id_tipo_regla
+              WHERE tr.codigo = 'VARIACION_VENTAS') r
+         ON r.fecha_inicio <= vv.semana AND (r.fecha_fin IS NULL OR vv.semana < r.fecha_fin);
+
+-- G7 (Paul). Anomalias por regla y bloqueos, por mes: total, cuantas
+--     fueron en cargas bloqueadas, participacion en el mes, puesto y
+--     variacion respecto al mes anterior.
+CREATE OR REPLACE VIEW v_ind_anomalias_regla AS
+SELECT mes,
+       codigo_regla,
+       bloqueante,
+       total,
+       en_cargas_bloqueadas,
+       ROUND(en_cargas_bloqueadas / total * 100, 2)                      AS porcentaje_bloqueo,
+       ROUND(RATIO_TO_REPORT(total) OVER (PARTITION BY mes) * 100, 2)    AS participacion_porcentaje,
+       LAG(total) OVER (PARTITION BY codigo_regla ORDER BY mes)          AS total_mes_anterior,
+       ROUND((total / NULLIF(LAG(total) OVER (PARTITION BY codigo_regla ORDER BY mes), 0) - 1) * 100, 2)
+                                                                         AS variacion_porcentaje,
+       RANK() OVER (PARTITION BY mes ORDER BY total DESC)                AS puesto
+  FROM (SELECT mes, codigo_regla, MAX(bloqueante) AS bloqueante,
+               SUM(total) AS total, SUM(en_cargas_bloqueadas) AS en_cargas_bloqueadas
+          FROM v_resumen_anomalias
+         GROUP BY mes, codigo_regla);
+
+-- G8 (Paul). Gestion de alertas por mes de deteccion y gravedad: cuantas
+--     se revisaron, cuantas resultaron falsos positivos, horas promedio
+--     hasta la revision y pendientes con mas de una semana.
+CREATE OR REPLACE VIEW v_ind_gestion_alertas AS
+SELECT mes,
+       gravedad,
+       total,
+       pendientes,
+       atendidas,
+       descartadas,
+       ROUND((atendidas + descartadas) / total * 100, 2)                 AS porcentaje_revisadas,
+       ROUND(descartadas / NULLIF(atendidas + descartadas, 0) * 100, 2)  AS porcentaje_falsos_positivos,
+       horas_promedio_revision,
+       pendientes_mas_7_dias,
+       LAG(ROUND((atendidas + descartadas) / total * 100, 2))
+         OVER (PARTITION BY gravedad ORDER BY mes)                       AS porcentaje_revisadas_mes_anterior
+  FROM (SELECT TRUNC(CAST(fecha_deteccion AS DATE), 'MM')                       AS mes,
+               gravedad,
+               COUNT(*)                                                        AS total,
+               SUM(CASE WHEN estado_gestion = 'PENDIENTE'  THEN 1 ELSE 0 END)  AS pendientes,
+               SUM(CASE WHEN estado_gestion = 'ATENDIDA'   THEN 1 ELSE 0 END)  AS atendidas,
+               SUM(CASE WHEN estado_gestion = 'DESCARTADA' THEN 1 ELSE 0 END)  AS descartadas,
+               ROUND(AVG((CAST(fecha_revision AS DATE) - CAST(fecha_deteccion AS DATE)) * 24), 1)
+                                                                               AS horas_promedio_revision,
+               SUM(CASE WHEN estado_gestion = 'PENDIENTE'
+                         AND fecha_deteccion < SYSTIMESTAMP - INTERVAL '7' DAY THEN 1 ELSE 0 END)
+                                                                               AS pendientes_mas_7_dias
+          FROM v_alerta_detalle
+         GROUP BY TRUNC(CAST(fecha_deteccion AS DATE), 'MM'), gravedad);
+
+-- G9 (Paul). Comportamiento temporal: por mes, dia de la semana y hora,
+--     operaciones con alerta frente al total de operaciones de esa franja
+--     (tasa), y su puesto dentro del mes por cantidad de operaciones con
+--     alerta (ordenar por la tasa premiaria franjas con muy pocas operaciones).
+CREATE OR REPLACE VIEW v_ind_comportamiento_temporal AS
+SELECT o.mes,
+       o.dia_semana,
+       o.hora,
+       o.operaciones,
+       NVL(a.operaciones_con_alerta, 0)                                  AS operaciones_con_alerta,
+       NVL(a.bloqueadas, 0)                                              AS bloqueadas,
+       ROUND(NVL(a.operaciones_con_alerta, 0) / o.operaciones * 100, 2)  AS tasa_alerta_porcentaje,
+       RANK() OVER (PARTITION BY o.mes
+                    ORDER BY NVL(a.operaciones_con_alerta, 0) DESC)           AS puesto
+  FROM (SELECT TRUNC(CAST(fecha_hora AS DATE), 'MM')                              AS mes,
+               TRUNC(CAST(fecha_hora AS DATE)) - TRUNC(CAST(fecha_hora AS DATE), 'IW') + 1 AS dia_semana,
+               EXTRACT(HOUR FROM fecha_hora)                                      AS hora,
+               COUNT(*)                                                           AS operaciones
+          FROM transaccion
+         GROUP BY TRUNC(CAST(fecha_hora AS DATE), 'MM'),
+                  TRUNC(CAST(fecha_hora AS DATE)) - TRUNC(CAST(fecha_hora AS DATE), 'IW') + 1,
+                  EXTRACT(HOUR FROM fecha_hora)) o
+  LEFT JOIN (SELECT TRUNC(CAST(t.fecha_hora AS DATE), 'MM')                              AS mes,
+                    TRUNC(CAST(t.fecha_hora AS DATE)) - TRUNC(CAST(t.fecha_hora AS DATE), 'IW') + 1 AS dia_semana,
+                    EXTRACT(HOUR FROM t.fecha_hora)                                      AS hora,
+                    COUNT(*)                                                             AS operaciones_con_alerta,
+                    SUM(CASE WHEN t.estado = 'BLOQUEADA' THEN 1 ELSE 0 END)              AS bloqueadas
+               FROM transaccion t
+              WHERE EXISTS (SELECT 1 FROM alerta al WHERE al.id_transaccion = t.id_transaccion)
+              GROUP BY TRUNC(CAST(t.fecha_hora AS DATE), 'MM'),
+                       TRUNC(CAST(t.fecha_hora AS DATE)) - TRUNC(CAST(t.fecha_hora AS DATE), 'IW') + 1,
+                       EXTRACT(HOUR FROM t.fecha_hora)) a
+         ON a.mes = o.mes AND a.dia_semana = o.dia_semana AND a.hora = o.hora;
+
+-- G10. Situaciones criticas (para el panel de avisos del dashboard):
+--      autonomia critica o inconsistente, desbalance YPFB e incremento
+--      inusual de ventas de la ultima semana completa, y alertas ALTA
+--      pendientes por estacion (la mas antigua primero).
+CREATE OR REPLACE VIEW v_situaciones_criticas AS
+SELECT 'AUTONOMIA_' || nivel                        AS tipo,
+       id_estacion, estacion, departamento, combustible,
+       'Quedan ' || NVL(TO_CHAR(dias_autonomia), '-') || ' dias (saldo ' || saldo_actual || ')' AS detalle,
+       dias_autonomia                               AS valor,
+       CAST(TRUNC(SYSDATE) AS DATE)                 AS fecha
+  FROM v_ind_autonomia
+ WHERE nivel IN ('INCONSISTENTE', 'CRITICA')
+UNION ALL
+SELECT 'DESBALANCE_YPFB', id_estacion, estacion, departamento, combustible,
+       'Vendio ' || porcentaje_vendido || ' % de lo disponible (exceso ' || exceso || ')',
+       porcentaje_vendido, semana
+  FROM v_ind_control_volumetrico
+ WHERE con_alerta_desbalance = 'S'
+   AND semana = TRUNC(SYSDATE, 'IW') - 7
+UNION ALL
+SELECT 'VENTAS_INUSUALES', id_estacion, estacion, departamento, combustible,
+       'Ventas ' || variacion_porcentaje || ' % sobre su promedio de 4 semanas',
+       variacion_porcentaje, semana
+  FROM v_ind_incremento_ventas
+ WHERE inusual = 'S'
+   AND semana = TRUNC(SYSDATE, 'IW') - 7
+UNION ALL
+SELECT 'ALERTAS_ALTA_PENDIENTES', id_estacion, estacion, departamento, NULL,
+       COUNT(*) || ' alertas de gravedad ALTA sin revisar',
+       COUNT(*), CAST(MIN(fecha_deteccion) AS DATE)
+  FROM v_alerta_detalle
+ WHERE estado_gestion = 'PENDIENTE' AND gravedad = 'ALTA'
+ GROUP BY id_estacion, estacion, departamento;
+
 -- ------------------------------------------------------------
--- Verificacion: las 22 vistas y las 2 vistas materializadas existen,
+-- Verificacion: las 33 vistas y las 2 vistas materializadas existen,
 -- son validas y se pueden consultar (aunque devuelvan 0 filas antes
 -- de cargar datos).
 -- Se usa all_* + esquema actual para que funcione como SYS (arranque
@@ -637,9 +959,22 @@ BEGIN
     DBMS_OUTPUT.PUT_LINE(RPAD(r.object_name, 34) || l_n || ' filas');
   END LOOP;
 
-  SELECT COUNT(*) INTO l_n FROM all_views WHERE owner = l_schema;
-  IF l_n <> 22 THEN
-    RAISE_APPLICATION_ERROR(-20999, '05_vistas: se esperaban 22 vistas y hay ' || l_n);
+  -- Solo las vistas de este script (otros scripts crean mas vistas)
+  SELECT COUNT(*) INTO l_n FROM all_views
+   WHERE owner = l_schema
+     AND view_name IN ('V_REGLA_VIGENTE', 'V_PRECIO_VIGENTE', 'V_BENEFICIO_VIGENTE', 'V_VEHICULO_DETALLE',
+                       'V_HISTORIAL_CARGA', 'V_CONSUMO_VEHICULO_DIA', 'V_CONSUMO_PROPIETARIO_MES',
+                       'V_USO_VEHICULOS_PERSONA_SEMANA', 'V_CONSUMO_ESPERADO_VS_REAL', 'V_CONSUMO_CILINDRADA',
+                       'V_BALANCE_ESTACION_DIA', 'V_CONCILIACION_ESTACION', 'V_AUTONOMIA_ESTACION',
+                       'V_VARIACION_VENTAS_ESTACION', 'V_RENDIMIENTO_ESTACION', 'V_ALERTA_DETALLE',
+                       'V_ALERTAS_PENDIENTES', 'V_ALERTAS_REINCIDENTES', 'V_ALERTAS_TEMPORAL',
+                       'V_RESUMEN_ANOMALIAS', 'V_RANKING_VEHICULOS_ALERTAS', 'V_RECLAMOS_CALIDAD',
+                       'V_IND_CONSUMO_SOBRE_ESPERADO', 'V_IND_CONSUMO_CILINDRADA', 'V_CONCENTRACION_PERSONA_SEMANA',
+                       'V_IND_CONCENTRACION_PROPIETARIO', 'V_IND_CONTROL_VOLUMETRICO', 'V_IND_AUTONOMIA',
+                       'V_IND_INCREMENTO_VENTAS', 'V_IND_ANOMALIAS_REGLA', 'V_IND_GESTION_ALERTAS',
+                       'V_IND_COMPORTAMIENTO_TEMPORAL', 'V_SITUACIONES_CRITICAS');
+  IF l_n <> 33 THEN
+    RAISE_APPLICATION_ERROR(-20999, '05_vistas: se esperaban 33 vistas y hay ' || l_n);
   END IF;
   SELECT COUNT(*) INTO l_n FROM all_mviews WHERE owner = l_schema;
   IF l_n <> 2 THEN
@@ -650,6 +985,6 @@ BEGIN
   IF l_n > 0 THEN
     RAISE_APPLICATION_ERROR(-20999, '05_vistas: hay ' || l_n || ' vistas invalidas');
   END IF;
-  DBMS_OUTPUT.PUT_LINE('OK    22 vistas y 2 vistas materializadas validas');
+  DBMS_OUTPUT.PUT_LINE('OK    33 vistas y 2 vistas materializadas validas');
 END;
 /
