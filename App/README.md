@@ -82,12 +82,12 @@ escritura y la búsqueda JSON) dan 403 a los demás roles y redirigen al login s
 
 ## Ejecutar en local (contra la base del contenedor)
 
-Requiere la base creada (ver [Sql/](../Sql/README.md)) con `13_pkg_acceso.sql` aplicado. Si la base ya existía antes de esta
+Requiere la base creada (ver [Sql/](../Sql/README.md)) con `12_pkg_acceso.sql` aplicado. Si la base ya existía antes de esta
 tarea, aplicarlo sin perder el volumen:
 
 ```bash
-docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/12_seguridad.sh
-echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/13_pkg_acceso.sql
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/12_pkg_acceso.sql
+docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/18_seguridad.sh
 ```
 
 ```bash
@@ -98,11 +98,19 @@ SESSION_SECRET="$(openssl rand -hex 32)" npm run dev    # http://localhost:3000
 
 En la nube corre en su propio contenedor junto a Oracle y Caddy: ver [Despliegue/](../Despliegue/).
 
+**Usuario de cada pedido en Oracle.** La base filtra filas por estación (VPD, ver
+[Sql/README](../Sql/README.md#qué-usa-la-aplicación)) y `u_app` sin usuario fijado no ve operaciones ni alertas. `src/db.js`
+lo resuelve: el middleware `usuarioDelPedido` guarda el id del usuario de la sesión (`AsyncLocalStorage`) y cada
+`consultar`/`ejecutar` llama `pkg_sesion.p_iniciar` al tomar la conexión y `p_terminar` antes de devolverla al pool. Así un
+operador solo ve su estación aunque una consulta olvide filtrar, y la auditoría registra el usuario de la aplicación.
+
 ## Probar el acceso en local
 
-**1. Cuenta de prueba.** Los usuarios sintéticos (`admin`, `fiscal01`, `analista01`, `operador01`...) se crean con claves
-aleatorias que nadie conoce. Para entrar hay que fijar una clave (mínimo 10 caracteres, con letra y número). Se pasa por
-una variable de entorno de la terminal, **nunca en un archivo del repositorio ni escrita en el comando**:
+**1. Cuenta de prueba.** `Sql/18_seguridad.sh` fija la clave de `admin` (`ADMIN_APP_PWD` del `.env`) y la de una cuenta
+por rol: `fiscal01`, `analista01` y `operador01` (`DEMO_PWD`). Los demás usuarios sintéticos (`fiscal02`, `operador02`...)
+quedan con claves aleatorias que nadie conoce. Para entrar con uno de ellos hay que fijar una clave (mínimo 10 caracteres,
+con letra y número). Se pasa por una variable de entorno de la terminal, **nunca en un archivo del repositorio ni escrita
+en el comando**:
 
 ```bash
 read -rs CLAVE_PRUEBA; export CLAVE_PRUEBA        # escribir la clave; no se muestra
@@ -182,7 +190,7 @@ ver [Sql/README.md](../Sql/README.md).
 
 ## Probar usuarios y propietarios
 
-Requiere la base con `14_pkg_gestion.sql` aplicado y una clave para `admin` (ver «Cuenta de prueba» arriba). Entrar como `admin` y comprobar:
+Requiere la base con `13_pkg_gestion.sql` aplicado y una clave para `admin` (ver «Cuenta de prueba» arriba). Entrar como `admin` y comprobar:
 
 | Prueba | Resultado esperado |
 |---|---|
@@ -278,7 +286,7 @@ alertas pendientes agrupadas por regla y estación. `ADMIN` y `FISCALIZADOR` ven
 
 ## Probar el historial
 
-Requiere `15_pkg_abastecimiento.sql` y `16_historial.sql` aplicados y las cuentas de prueba de «Cuenta de prueba».
+Requiere `14_pkg_abastecimiento.sql` y `15_historial.sql` aplicados y las cuentas de prueba de «Cuenta de prueba».
 
 | Prueba | Resultado esperado |
 |---|---|
@@ -330,13 +338,12 @@ vez, gana la primera revisión confirmada y la segunda ve el aviso «ya fue aten
 ### Aplicar en una base existente (conservando el volumen)
 
 ```bash
-docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/12_seguridad.sh
-echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/13_pkg_acceso.sql
-echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/17_pkg_seguimiento.sql
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/12_pkg_acceso.sql
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/16_pkg_seguimiento.sql
+docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/18_seguridad.sh
 ```
 
-`17_pkg_seguimiento.sql` crea el paquete y las vistas `v_catalogo_regla_alerta` y `v_resumen_alerta_estado`, otorga `EXECUTE` y `SELECT` a
-`rol_app` y se autoverifica dentro de un `SAVEPOINT`. Es re-ejecutable.
+`16_pkg_seguimiento.sql` crea el paquete y las vistas `v_catalogo_regla_alerta` y `v_resumen_alerta_estado` y se autoverifica dentro de un `SAVEPOINT`. Es re-ejecutable.
 
 ## Vehículos, estaciones y surtidores
 
@@ -370,13 +377,13 @@ los registros nuevos: el formulario del operador no lo ofrece y, si alguien lo e
 ### Aplicar en una base existente (conservando el volumen)
 
 ```bash
-docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/12_seguridad.sh
-echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/13_pkg_acceso.sql
-echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/18_pkg_flota.sql
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/12_pkg_acceso.sql
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/17_pkg_flota.sql
+docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/18_seguridad.sh
 ```
 
-`18_pkg_flota.sql` crea las vistas `v_catalogo_tipo_vehiculo`, `v_catalogo_combustible`, `v_catalogo_municipio`, `v_gestion_vehiculos`,
-`v_gestion_titularidad_vehiculo`, `v_gestion_estaciones_det` y `v_gestion_surtidores`, el paquete `pkg_flota` y sus permisos para `rol_app`, y se
+`17_pkg_flota.sql` crea las vistas `v_catalogo_tipo_vehiculo`, `v_catalogo_combustible`, `v_catalogo_municipio`, `v_gestion_vehiculos`,
+`v_gestion_titularidad_vehiculo`, `v_gestion_estaciones_det` y `v_gestion_surtidores`, y el paquete `pkg_flota`, y se
 autoverifica dentro de un `SAVEPOINT`. No toca datos y se puede repetir.
 
 ## Probar vehículos y estaciones
@@ -412,7 +419,7 @@ autoverifica dentro de un `SAVEPOINT`. No toca datos y se puede repetir.
 
 ## Probar abastecimientos
 
-Requiere `15_pkg_abastecimiento.sql` aplicado y la contraseña de prueba de `operador01` (restablecerla como se explica en
+Requiere `14_pkg_abastecimiento.sql` aplicado y la contraseña de prueba de `operador01` (restablecerla como se explica en
 «Cuenta de prueba»). Entrar como `operador01` y comprobar:
 
 | Prueba | Resultado esperado |

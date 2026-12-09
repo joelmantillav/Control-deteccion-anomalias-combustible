@@ -58,7 +58,7 @@ La programación se hace con `cron` en el host (por ejemplo, en la VM de la nube
 
 ### Seguridad del respaldo
 
-- `u_backup` (creada en `Sql/12_seguridad.sh`) solo puede **exportar**. Restaurar exige privilegios de importación
+- `u_backup` (creada en `Sql/18_seguridad.sh`) solo puede **exportar**. Restaurar exige privilegios de importación
   que tiene solo un administrador (`SYSTEM`): quien respalda no puede sobrescribir la base.
 - Las claves se leen dentro del contenedor desde las variables del `.env` y van en un archivo de parámetros
   temporal con permisos 600: no aparecen en la línea de comandos ni en la lista de procesos.
