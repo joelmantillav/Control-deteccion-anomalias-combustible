@@ -7,6 +7,9 @@
   <link rel="icon" type="image/png" href="/static/img/login/logo-gota-escudo.png">
   <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/static/css/estilos.css">
+  <script src="/static/js/comun.js" defer></script>
+  <% (locals.scripts || []).forEach((src) => { %><script src="<%= src %>" defer></script>
+  <% }) %>
 </head>
 <body>
   <nav class="navbar barra" aria-label="Principal">
@@ -19,8 +22,9 @@
         <ul class="nav menu-principal flex-grow-1">
           <% menu.forEach((m) => { %>
             <li class="nav-item">
-              <a class="nav-link menu-enlace<%= m.ruta === rutaActual ? ' activo' : '' %>"
-                 href="<%= m.ruta %>"<%- m.ruta === rutaActual ? ' aria-current="page"' : '' %>><%= m.texto %></a>
+              <% const activo = m.ruta === rutaActual || (m.ruta !== '/' && rutaActual.startsWith(m.ruta + '/')); %>
+              <a class="nav-link menu-enlace<%= activo ? ' activo' : '' %>"
+                 href="<%= m.ruta %>"<%- activo ? ' aria-current="page"' : '' %>><%= m.texto %></a>
             </li>
           <% }) %>
         </ul>
@@ -37,3 +41,8 @@
       <% } %>
     </div>
   </nav>
+  <% if (locals.flash) { %>
+    <div class="container-xl pt-3">
+      <div class="alert alert-<%= flash.tipo %> alert-flash mb-0" role="<%= flash.tipo === 'danger' ? 'alert' : 'status' %>"><%= flash.texto %></div>
+    </div>
+  <% } %>

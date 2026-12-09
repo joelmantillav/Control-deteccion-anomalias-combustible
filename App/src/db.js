@@ -21,16 +21,22 @@ async function consultar(sql, binds = {}) {
   }
 }
 
-// Ejecuta un bloque PL/SQL y devuelve los parametros OUT (outBinds)
-async function ejecutar(sql, binds = {}) {
+// Ejecuta un bloque PL/SQL y devuelve los parametros OUT (outBinds).
+// Los paquetes no confirman: con { confirmar: true } se hace COMMIT solo si el bloque termino bien;
+// si falla, la conexion vuelve al pool y Oracle deshace lo pendiente.
+async function ejecutar(sql, binds = {}, { confirmar = false } = {}) {
   const conexion = await pool.getConnection();
   try {
-    const resultado = await conexion.execute(sql, binds);
+    const resultado = await conexion.execute(sql, binds, { autoCommit: confirmar });
     return resultado.outBinds;
   } finally {
     await conexion.close();
   }
 }
+
+// COLUMNA_UNO -> columnaUno (las filas de Oracle llegan con los nombres en mayusculas)
+const camel = (clave) => clave.toLowerCase().replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
+const aCamel = (fila) => Object.fromEntries(Object.entries(fila).map(([k, v]) => [camel(k), v]));
 
 async function cerrar() {
   if (pool) {
@@ -38,4 +44,4 @@ async function cerrar() {
   }
 }
 
-module.exports = { iniciar, consultar, ejecutar, cerrar, oracledb };
+module.exports = { iniciar, consultar, ejecutar, aCamel, cerrar, oracledb };

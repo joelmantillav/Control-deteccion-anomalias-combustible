@@ -12,6 +12,20 @@ const pantallas = [
     descripcion: 'Indicadores de abastecimiento, alertas y estaciones con más bloqueos.',
     roles: ['ADMIN', 'FISCALIZADOR', 'ANALISTA'],
   },
+  {
+    id: 'usuarios',
+    texto: 'Usuarios',
+    ruta: '/usuarios',
+    descripcion: 'Altas, roles, estados y contraseñas de las cuentas de la aplicación.',
+    roles: ['ADMIN'],
+  },
+  {
+    id: 'propietarios',
+    texto: 'Propietarios',
+    ruta: '/propietarios',
+    descripcion: 'Datos de las personas y sus vehículos vinculados (titularidad vigente e histórica).',
+    roles: ['ADMIN'],
+  },
 ];
 
 const ETIQUETA_ROL = {

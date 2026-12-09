@@ -3,7 +3,7 @@ const express = require('express');
 const config = require('./config');
 const db = require('./db');
 const formato = require('./formato');
-const { sesion, cargarUsuario } = require('./middleware/sesion');
+const { sesion, cargarUsuario, requiereRol } = require('./middleware/sesion');
 
 const app = express();
 const raiz = path.join(__dirname, '..');
@@ -53,6 +53,10 @@ app.use(cargarUsuario);
 app.use('/', require('./rutas/acceso'));
 app.use('/', require('./rutas/inicio'));
 app.use('/', require('./rutas/dashboard'));
+
+// Modulos de administracion: todas sus rutas (lectura y escritura) exigen el rol ADMIN
+app.use('/usuarios', requiereRol('ADMIN'), require('./rutas/usuarios'));
+app.use('/propietarios', requiereRol('ADMIN'), require('./rutas/propietarios'));
 
 app.use((req, res) => {
   res.status(404).render('error', { titulo: 'Página no encontrada', detalle: 'La dirección no existe.' });

@@ -140,8 +140,8 @@ BEGIN
   chequear('rol_app no tiene acceso a pkg_usuarios', l_n = 0);
 
   SELECT COUNT(*) INTO l_n FROM dba_tab_privs
-   WHERE grantee = 'ROL_APP' AND privilege = 'EXECUTE' AND table_name <> 'PKG_ACCESO';
-  chequear('rol_app no ejecuta ningun otro objeto', l_n = 0);
+   WHERE grantee = 'ROL_APP' AND privilege = 'EXECUTE' AND table_name NOT IN ('PKG_ACCESO', 'PKG_GESTION');
+  chequear('rol_app no ejecuta ningun otro objeto (solo pkg_acceso y pkg_gestion)', l_n = 0);
 
   -- Un usuario inexistente no devuelve perfil (no escribe nada)
   pkg_acceso.p_perfil(-1, l_nom, l_rol, l_ide, l_est);

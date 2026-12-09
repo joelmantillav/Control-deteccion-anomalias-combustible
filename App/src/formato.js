@@ -21,7 +21,18 @@ const REGLAS = {
   DESBALANCE_YPFB: 'Desbalance con YPFB',
 };
 
+const CLASES = { AUTOMOVIL: 'Automóvil', CAMION: 'Camión', CAMIONETA: 'Camioneta', MOTOCICLETA: 'Motocicleta' };
+const SERVICIOS = { PARTICULAR: 'Particular', PUBLICO: 'Público', OFICIAL: 'Oficial' };
+const ROLES = { ADMIN: 'Administrador', OPERADOR: 'Operador', FISCALIZADOR: 'Fiscalizador', ANALISTA: 'Analista' };
+const ESTADOS = { ACTIVO: 'Activo', BLOQUEADO: 'Bloqueado', INACTIVO: 'Inactivo' };
+const titulo = (t) => (t || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+
 module.exports = {
+  clase: (v) => CLASES[v] || titulo(v),
+  servicio: (v) => SERVICIOS[v] || titulo(v),
+  rol: (v) => ROLES[v] || titulo(v),
+  estado: (v) => ESTADOS[v] || titulo(v),
+  titulo,
   n: (v) => numero.format(v ?? 0),
   pct: (v) => `${decimal.format(v ?? 0)} %`,
   fecha: (v) => (v ? fecha.format(v) : '—'),

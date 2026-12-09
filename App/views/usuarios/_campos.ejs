@@ -1,0 +1,34 @@
+<%# Rol, estacion y persona vinculada (alta y edicion). Parametros: valores, errores, estaciones %>
+<div class="col-md-6">
+  <label for="rol" class="form-label fw-semibold">Rol <span class="text-danger" aria-hidden="true">*</span></label>
+  <select class="form-select<%= errores.rol ? ' is-invalid' : '' %>" id="rol" name="rol" required data-rol-select>
+    <% ['ADMIN', 'OPERADOR', 'FISCALIZADOR', 'ANALISTA'].forEach((r) => { %>
+      <option value="<%= r %>"<%= valores.rol === r ? ' selected' : '' %>><%= f.rol(r) %></option>
+    <% }) %>
+  </select>
+  <% if (errores.rol) { %><div class="invalid-feedback"><%= errores.rol %></div><% } %>
+</div>
+<div class="col-md-6<%= valores.rol === 'OPERADOR' ? '' : ' d-none' %>" data-bloque-estacion>
+  <label for="id_estacion" class="form-label fw-semibold">Estación <span class="text-danger" aria-hidden="true">*</span></label>
+  <select class="form-select<%= errores.id_estacion ? ' is-invalid' : '' %>" id="id_estacion" name="id_estacion"
+          <%- valores.rol === 'OPERADOR' ? 'required' : '' %>>
+    <option value="">Seleccione una estación</option>
+    <% estaciones.forEach((e) => { %>
+      <option value="<%= e.idEstacion %>"<%= String(valores.id_estacion) === String(e.idEstacion) ? ' selected' : '' %>><%= e.nombre %> · <%= e.municipio %></option>
+    <% }) %>
+  </select>
+  <% if (errores.id_estacion) { %><div class="invalid-feedback"><%= errores.id_estacion %></div><% } %>
+  <div class="form-text">Obligatoria para el operador.</div>
+</div>
+<div class="col-12">
+  <label for="persona-q" class="form-label fw-semibold">Persona vinculada <span class="text-secondary fw-normal">(opcional)</span></label>
+  <div class="persona-buscador" data-url="/usuarios/personas/buscar">
+    <input type="hidden" name="id_persona" value="<%= valores.id_persona %>" data-persona-id>
+    <input type="text" class="form-control<%= errores.id_persona ? ' is-invalid' : '' %>" id="persona-q" autocomplete="off"
+           placeholder="Buscar por nombre o documento (mínimo 2 letras)" value="<%= valores.personaEtiqueta || '' %>"
+           role="combobox" aria-expanded="false" aria-controls="persona-lista" aria-autocomplete="list" data-persona-texto>
+    <ul class="list-group persona-lista" id="persona-lista" role="listbox" hidden data-persona-lista></ul>
+    <% if (errores.id_persona) { %><div class="invalid-feedback d-block"><%= errores.id_persona %></div><% } %>
+  </div>
+  <div class="form-text">Elija una persona de la lista. Si escribe y no elige, no se vincula ninguna.</div>
+</div>

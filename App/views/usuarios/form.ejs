@@ -1,0 +1,41 @@
+<%- include('../parciales/cabecera', { titulo, scripts: ['/static/js/usuarios.js'] }) %>
+  <main class="container-xl py-4">
+    <div class="contenedor-form">
+      <h1 class="h3 mb-1">Nuevo usuario</h1>
+      <a class="d-inline-block mb-3" href="/usuarios">← Volver a usuarios</a>
+
+      <% if (error) { %><div class="alert alert-danger" role="alert"><%= error %></div><% } %>
+      <form method="post" action="/usuarios/nuevo" class="panel" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrf() %>">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label for="username" class="form-label fw-semibold">Nombre de usuario <span class="text-danger" aria-hidden="true">*</span></label>
+            <input type="text" class="form-control<%= errores.username ? ' is-invalid' : '' %>" id="username" name="username"
+                   value="<%= valores.username %>" maxlength="40" required autocomplete="off" autocapitalize="none" spellcheck="false">
+            <% if (errores.username) { %><div class="invalid-feedback"><%= errores.username %></div>
+            <% } else { %><div class="form-text">Minúsculas, números, punto o guion bajo; de 3 a 30; empieza con letra.</div><% } %>
+          </div>
+          <%- include('_campos', { valores, errores, estaciones }) %>
+          <div class="col-md-6">
+            <label for="clave" class="form-label fw-semibold">Contraseña inicial <span class="text-danger" aria-hidden="true">*</span></label>
+            <input type="password" class="form-control<%= errores.clave ? ' is-invalid' : '' %>" id="clave" name="clave"
+                   maxlength="64" required autocomplete="new-password">
+            <% if (errores.clave) { %><div class="invalid-feedback"><%= errores.clave %></div>
+            <% } else { %><div class="form-text">De 10 a 64 caracteres, con letras y números, sin espacios.</div><% } %>
+          </div>
+          <div class="col-md-6">
+            <label for="confirmacion" class="form-label fw-semibold">Confirmar contraseña <span class="text-danger" aria-hidden="true">*</span></label>
+            <input type="password" class="form-control<%= errores.confirmacion ? ' is-invalid' : '' %>" id="confirmacion" name="confirmacion"
+                   maxlength="64" required autocomplete="new-password">
+            <% if (errores.confirmacion) { %><div class="invalid-feedback"><%= errores.confirmacion %></div><% } %>
+          </div>
+        </div>
+        <hr>
+        <div class="d-flex justify-content-end gap-2">
+          <a class="btn btn-outline-secondary" href="/usuarios">Cancelar</a>
+          <button type="submit" class="btn btn-petroleo">Crear usuario</button>
+        </div>
+      </form>
+    </div>
+  </main>
+<%- include('../parciales/pie') %>

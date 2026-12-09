@@ -63,6 +63,12 @@ async function cargarUsuario(req, res, next) {
   res.locals.csrf = () => tokenCsrf(req);
   res.locals.inicioUrl = '/';
   res.locals.rutaActual = req.path;
+  // Mensaje de una sola vez (patron "post/redirect/get"): req.flash('success', 'Guardado')
+  res.locals.flash = req.session.flash || null;
+  if (req.session.flash) delete req.session.flash;
+  req.flash = (tipo, texto) => {
+    req.session.flash = { tipo, texto };
+  };
   const actual = req.session.usuario;
   if (!actual) return next();
   try {

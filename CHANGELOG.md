@@ -10,6 +10,13 @@ Corregido, Eliminado), con el número de la PR y el autor.
 ## [Sin publicar]
 
 ### Agregado
+- `App/`: gestión de usuarios y propietarios (solo `ADMIN`). Usuarios: listado paginado con búsqueda y filtros, alta con
+  confirmación de contraseña, edición de rol, persona y estación, activar, desactivar, desbloquear y restablecer contraseña.
+  Propietarios: listado paginado, alta y edición de la persona (incluso sin vehículos) y ficha con la titularidad vigente e
+  histórica de sus vehículos, en modo consulta (Paul).
+- `Sql/14_pkg_gestion.sql`: vistas `v_gestion_*` y paquete `pkg_gestion` con la escritura de estos módulos. Comprueba al
+  administrador, fija el contexto de auditoría para que `bitacora_operacion` guarde quién hizo el cambio y protege al
+  último administrador activo dentro de la misma transacción. `rol_app` lo ejecuta sin tocar tablas ni `pkg_usuarios` (Paul).
 - `App/`: acceso y navegación por roles. Pantalla de inicio de sesión (fondo con tres fotos y logo), sesiones del lado
   del servidor con expiración, protección CSRF, cierre de sesión por `POST`, dashboard protegido en `/`, página
   `/inicio` y menú según el rol (`ADMIN`, `OPERADOR`, `FISCALIZADOR`, `ANALISTA`). Nueva variable `SESSION_SECRET` (Paul).

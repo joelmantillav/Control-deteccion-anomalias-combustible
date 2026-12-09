@@ -1,0 +1,62 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h1 class="h3 mb-0">Usuarios</h1>
+      <a class="btn btn-petroleo" href="/usuarios/nuevo">+ Nuevo usuario</a>
+    </div>
+
+    <section class="panel mb-3" aria-label="Filtros">
+      <form method="get" action="/usuarios" class="row g-3 align-items-end">
+        <div class="col-md-5">
+          <label for="q" class="form-label fw-semibold">Buscar usuario</label>
+          <input type="search" class="form-control" id="q" name="q" value="<%= filtro.q %>" maxlength="30"
+                 placeholder="Nombre de usuario" autocomplete="off">
+        </div>
+        <div class="col-md-3">
+          <label for="rol" class="form-label fw-semibold">Rol</label>
+          <select class="form-select" id="rol" name="rol">
+            <option value="">Todos</option>
+            <% roles.forEach((r) => { %><option value="<%= r %>"<%= filtro.rol === r ? ' selected' : '' %>><%= f.rol(r) %></option><% }) %>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label for="estado" class="form-label fw-semibold">Estado</label>
+          <select class="form-select" id="estado" name="estado">
+            <option value="">Todos</option>
+            <% estados.forEach((e) => { %><option value="<%= e %>"<%= filtro.estado === e ? ' selected' : '' %>><%= f.estado(e) %></option><% }) %>
+          </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+          <a class="btn btn-outline-secondary" href="<%= enlaces.limpiar %>">Limpiar</a>
+          <button type="submit" class="btn btn-petroleo">Filtrar</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel p-0 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 tabla-gestion">
+          <thead>
+            <tr><th>Usuario</th><th>Rol</th><th>Estación</th><th>Estado</th><th>Último acceso</th><th class="text-end">Acciones</th></tr>
+          </thead>
+          <tbody>
+            <% if (filas.length === 0) { %>
+              <tr><td colspan="6" class="text-center text-secondary py-4">No hay usuarios con esos filtros.</td></tr>
+            <% } %>
+            <% filas.forEach((u) => { %>
+              <tr>
+                <td class="fw-semibold"><a class="enlace-fila" href="/usuarios/<%= u.idUsuario %>"><%= u.username %></a></td>
+                <td><%= f.rol(u.rol) %></td>
+                <td><%= u.estacion || '—' %></td>
+                <td><span class="estado estado-<%= u.estado.toLowerCase() %>"><%= f.estado(u.estado) %></span></td>
+                <td><%= f.fechaHora(u.ultimoAcceso) %></td>
+                <td class="text-end"><a class="btn btn-outline-secondary btn-sm" href="/usuarios/<%= u.idUsuario %>">Editar</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <%- include('../parciales/paginacion', { paginacion, enlaces }) %>
+  </main>
+<%- include('../parciales/pie') %>

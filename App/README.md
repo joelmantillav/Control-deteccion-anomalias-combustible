@@ -2,9 +2,9 @@
 
 Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerencial (punto 3.8).
 
-> **Estado:** en curso. Hay **acceso con sesión y menú por rol**, y un **dashboard básico de solo lectura** (`/`).
-> Faltan la gestión de usuarios y propietarios, los formularios de operaciones y los 9 indicadores del equipo
-> (3 por integrante).
+> **Estado:** en curso. Hay **acceso con sesión y menú por rol**, la **gestión de usuarios y propietarios** (solo
+> `ADMIN`) y un **dashboard básico de solo lectura** (`/`). Faltan los formularios de operaciones, vehículos,
+> estaciones y los 9 indicadores del equipo (3 por integrante). La interfaz es solo para escritorio.
 
 ## Qué hay hoy
 
@@ -13,12 +13,14 @@ Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerenci
 | Acceso | `src/rutas/acceso.js` | `GET/POST /login` y `POST /logout` |
 | Inicio | `src/rutas/inicio.js` | `GET /inicio`: datos de la cuenta y pantallas disponibles (todos los roles) |
 | Dashboard | `src/rutas/dashboard.js` | `GET /` (solo `ADMIN`, `FISCALIZADOR` y `ANALISTA`) |
+| Usuarios | `src/rutas/usuarios.js`, `src/servicios/usuarios.js`, `src/repositorio/usuarios.js` | Listado, alta, edición, estados y contraseña (solo `ADMIN`) |
+| Propietarios | `src/rutas/propietarios.js`, `src/servicios/personas.js`, `src/repositorio/personas.js` | Listado, alta, edición y ficha con titularidad (solo `ADMIN`) |
 | Sesión y roles | `src/middleware/sesion.js` | Sesión, CSRF, `requiereSesion` y `requiereRol(...)` |
 | Menú | `src/menu.js` | Pantallas y roles que las ven; de aquí salen el menú y la pantalla de inicio de cada rol |
 | Autenticación | `src/servicios/acceso.js`, `src/repositorio/acceso.js` | Llama a `combustible.pkg_acceso` (que usa `pkg_usuarios.f_autenticar`) |
 | Servicio | `src/servicios/dashboard.js` | Junta los datos y los reutiliza 60 s (`CACHE_SEGUNDOS`) |
 | Repositorio | `src/repositorio/dashboard.js` | Consultas **solo a vistas**: `v_rendimiento_estacion`, `v_resumen_anomalias`, `v_ranking_vehiculos_alertas`, `v_alertas_pendientes`, `mv_ventas_estacion_dia` |
-| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs` | Login, inicio y dashboard (5 indicadores, 2 gráficos y 3 tablas) |
+| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/` | Login, inicio, dashboard (5 indicadores, 2 gráficos y 3 tablas) y los dos módulos de administración |
 | Salud | `GET /salud` | Responde `ok` si la base contesta; sin sesión, lo usa el healthcheck del contenedor |
 
 Bootstrap y Chart.js se sirven desde `node_modules` (sin CDN) y las páginas no tienen scripts ni estilos en línea,
@@ -53,8 +55,12 @@ para cumplir la política de seguridad de contenido.
 
 | Rol | Entra a | Pantalla inicial |
 |---|---|---|
-| `ADMIN`, `FISCALIZADOR`, `ANALISTA` | `/inicio` y el dashboard `/` | `/` |
+| `ADMIN` | `/inicio`, el dashboard `/`, `/usuarios` y `/propietarios` | `/` |
+| `FISCALIZADOR`, `ANALISTA` | `/inicio` y el dashboard `/` | `/` |
 | `OPERADOR` | `/inicio` (el dashboard muestra todas las estaciones, por eso `/` le da 403) | `/inicio` |
+
+`/usuarios` y `/propietarios` se montan con `requiereRol('ADMIN')` en `src/servidor.js`: **todas** sus rutas (lectura,
+escritura y la búsqueda JSON) dan 403 a los demás roles y redirigen al login sin sesión; el menú solo las muestra al `ADMIN`.
 
 ### Variables de entorno
 
@@ -136,6 +142,72 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -d 'usuario=x&clave=y' $U/login
 curl -s $U/salud                                                                     # {"estado":"ok"}
 ```
 
+## Usuarios y propietarios
+
+**Usuarios** (`/usuarios`)
+
+- Listado de 10 por página, con búsqueda por nombre de usuario (sin distinguir mayúsculas; `%` y `_` se toman literales) y
+  filtros por rol y estado. Muestra usuario, rol, estación, estado y último acceso.
+- Alta: usuario (minúsculas, números, punto o guion bajo; 3 a 30; empieza con letra), rol, persona vinculada opcional
+  (se busca por nombre o documento), estación obligatoria solo para el operador, contraseña inicial y confirmación. La
+  política de contraseña (10 a 64 caracteres, letra y número, sin espacios) la aplica `pkg_usuarios` y el mensaje sale junto al campo.
+- Ficha de la cuenta: editar rol, persona y estación; acciones **Activar**, **Desactivar** y **Desbloquear** según el estado
+  (inactiva: activar; activa: desactivar; bloqueada: desbloquear o desactivar); y **restablecer la contraseña** (también
+  desbloquea). Las cuentas no se borran: al desactivarlas se conservan sus datos y su historial.
+- **Último administrador:** no se puede quitar el rol `ADMIN` ni desactivar al único `ADMIN` activo. La regla está en
+  `pkg_gestion` (Oracle), dentro de la misma transacción que modifica la cuenta y con los administradores activos bloqueados
+  (`FOR UPDATE`), así que dos administradores que se degraden a la vez no pueden dejar el sistema sin ninguno. El bloqueo
+  automático por 5 intentos fallidos no pasa por esa regla: un administrador bloqueado se recupera con «Desbloquear».
+
+**Propietarios** (`/propietarios`)
+
+- Listado de 10 por página con búsqueda por nombre o documento. Alta y edición de los datos de `persona`: tipo (CI o
+  pasaporte), número, complemento (solo CI), nombres, apellidos (al menos uno) y nacionalidad. Se puede registrar a una
+  persona sin vehículos. Un documento repetido da el mensaje «Ya existe una persona con el documento…».
+- Ficha: datos personales y los vehículos vinculados (placa, clase, servicio Particular, Público u Oficial, fechas y estado).
+  La titularidad **vigente** (sin fecha de baja) va primero y la **histórica** después. Es solo consulta: vincular vehículos,
+  transferir y cambiar vigencias corresponde al módulo de vehículos.
+
+**Oracle (mínimo privilegio).** `u_app` no escribe en ninguna tabla: lee las vistas `v_gestion_usuarios`, `v_gestion_personas`,
+`v_gestion_titularidad` y `v_gestion_estaciones` (sin hash ni sal) y ejecuta `pkg_gestion` (además de `pkg_acceso`). Cada
+procedimiento de `pkg_gestion` recibe el ID del administrador que actúa, comprueba que siga siendo `ADMIN` y `ACTIVO` y fija
+`CLIENT_IDENTIFIER` con su usuario antes de modificar, así `bitacora_operacion` guarda quién hizo cada cambio (el alta de
+persona se registra desde el propio paquete). Al terminar limpia el contexto para que la conexión vuelva limpia al pool.
+Reutiliza `pkg_usuarios` y no hace `COMMIT`: la app confirma al terminar el bloque. Aplicar sobre una base existente:
+ver [Sql/README.md](../Sql/README.md).
+
+## Probar usuarios y propietarios
+
+Requiere la base con `14_pkg_gestion.sql` aplicado y una clave para `admin` (ver «Cuenta de prueba» arriba). Entrar como `admin` y comprobar:
+
+| Prueba | Resultado esperado |
+|---|---|
+| Menú como `admin` / como `analista01` | `admin` ve Usuarios y Propietarios; los demás roles no |
+| `/usuarios` y `/propietarios` como `analista01`, `fiscal01` u `operador01` | «Acceso denegado» (403); sin sesión, redirige al login |
+| Listado: buscar `operador0`, filtrar por rol y estado, ir a la página 2 | Los filtros se conservan al paginar; «Limpiar» los quita |
+| Nuevo usuario: contraseña corta o confirmación distinta | Error junto al campo; no se crea nada |
+| Nuevo usuario con rol Operador y sin estación | «El operador debe tener una estación asignada» |
+| Nuevo usuario repetido | «Ya existe el usuario…» |
+| Crear un usuario válido y entrar con él | Ingresa; su rol define el menú |
+| Desactivar y activar una cuenta, desbloquear una bloqueada (`bloqueado01`) | El estado cambia y el botón siguiente depende del estado |
+| Restablecer la contraseña | La anterior deja de servir; la nueva sirve |
+| Desactivar a `admin` o cambiarle el rol, siendo el único administrador | «Debe quedar al menos un administrador activo…» |
+| Nuevo propietario con un CI ya registrado | «Ya existe una persona con el documento CI…» |
+| Propietario sin vehículos, y propietario con vehículos | La ficha avisa que no tiene vehículos / muestra Vigente antes que Histórico |
+
+Comprobar la auditoría tras los cambios (como administrador de Oracle):
+
+```bash
+docker exec -i oracle-combustible sqlplus -s / as sysdba <<'SQL'
+ALTER SESSION SET CONTAINER = FREEPDB1;
+SELECT usuario_app, tabla, operacion, id_registro, modulo
+  FROM combustible.bitacora_operacion
+ WHERE tabla IN ('USUARIO_APP', 'PERSONA') ORDER BY id_bitacora DESC FETCH FIRST 10 ROWS ONLY;
+SQL
+```
+
+`usuario_app` es el administrador que hizo el cambio y `modulo` es `APP_COMBUSTIBLE`.
+
 ## Diseño previsto
 
 Ver [Diagramas/3_12_arquitectura_logica.png](../Diagramas/3_12_arquitectura_logica.png).
@@ -151,5 +223,5 @@ La aplicación corre en su propio contenedor, en la red interna `red-combustible
 
 ## Módulos previstos
 
-Gestión de usuarios (tarea 2), propietarios, vehículos, estaciones, operaciones (cargas y bidones),
-historial, revisión de alertas y dashboard con 9 indicadores (3 por integrante).
+Vehículos, estaciones, operaciones (cargas y bidones), historial, revisión de alertas y dashboard con
+9 indicadores (3 por integrante).
