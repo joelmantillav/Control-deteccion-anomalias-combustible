@@ -143,23 +143,27 @@ Editar `.env` y cambiar **todas** las claves. Cada una debe tener al menos 12 ca
 minúsculas, números y un símbolo, y no usar comillas, espacios ni `$`. El archivo `.env` está en `.gitignore` y
 nunca se sube.
 
-### 3. Crear y levantar la base
+### 3. Crear y levantar la base y la aplicación
 
 ```bash
 Scripts/iniciar.sh
 ```
 
 La primera vez Oracle crea la base y ejecuta en orden los scripts de `Sql/`: usuario, tablas, datos base,
-paquetes, vistas, triggers, unas 62.000 operaciones simuladas y la seguridad del respaldo. Tarda unos 10 minutos
-y el script muestra cada paso. Al terminar presenta el estado de la solución.
+paquetes, vistas, triggers, unas 62.000 operaciones simuladas, la seguridad y la auditoría. Tarda unos 10 minutos
+y el script muestra cada paso. También construye la imagen de la aplicación (`App/`) y la levanta en su propio
+contenedor, que espera a que la base esté creada. Al terminar presenta el estado de la solución.
+
+La aplicación queda en **http://localhost:3000** (solo desde la propia máquina). Cuentas de prueba: `admin`
+(clave `ADMIN_APP_PWD` del `.env`) y `operador01`, `fiscal01`, `analista01` (clave `DEMO_PWD`).
 
 Equivale a `docker compose up -d` seguido de `docker logs -f oracle-combustible` hasta que aparezca
-`DATABASE IS READY TO USE!`.
+`DATABASE IS READY TO USE!`. Después de cambiar el código de la aplicación: `docker compose up -d --build app`.
 
 ### 4. Verificar
 
 ```bash
-Scripts/estado.sh       # contenedor, instancia, esquema, cuentas y respaldos
+Scripts/estado.sh       # contenedores, aplicacion, instancia, esquema, cuentas y respaldos
 Scripts/conectar.sh     # SQL*Plus como administrador en FREEPDB1, esquema combustible
 ```
 
@@ -174,8 +178,8 @@ docker logs oracle-combustible 2>&1 | grep -c -E "ORA-|PLS-|SP2-"     # debe dar
 
 | Tarea | Comando | Datos |
 |---|---|---|
-| Iniciar | `Scripts/iniciar.sh` | Abre los datos guardados en el volumen |
-| Detener | `Scripts/detener.sh` | Cierre ordenado; los datos se conservan |
+| Iniciar | `Scripts/iniciar.sh` | Levanta la base y la aplicación con los datos guardados en el volumen |
+| Detener | `Scripts/detener.sh` | Detiene la aplicación y la base (cierre ordenado); los datos se conservan |
 | Reiniciar | `Scripts/reiniciar.sh` | Se conservan |
 | Ver el estado | `Scripts/estado.sh` | — |
 | Conectarse | `Scripts/conectar.sh [usuario]` | — |

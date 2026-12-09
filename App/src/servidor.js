@@ -78,28 +78,37 @@ app.use((err, req, res, next) => {
   });
 });
 
+// Cierre ordenado ante docker stop. Se registra antes de conectar: dentro del contenedor la app
+// es el proceso 1 y, sin manejador, ignoraria la senal mientras espera a Oracle (y Docker la
+// mataria al vencer el plazo).
+let servidor = null;
+async function detener() {
+  if (servidor) servidor.close();
+  try {
+    await db.cerrar();
+  } finally {
+    process.exit(0);
+  }
+}
+process.on('SIGTERM', detener);
+process.on('SIGINT', detener);
+
 async function arrancar() {
-  // Oracle puede tardar en estar lista: reintenta el pool antes de rendirse
+  // Oracle puede tardar en estar lista (crear la base desde cero toma unos 10 minutos y u_app se
+  // crea al final): reintenta cada 10 s hasta 15 minutos antes de rendirse
   for (let intento = 1; ; intento++) {
     try {
       await db.iniciar();
       break;
     } catch (err) {
-      if (intento >= 30) throw err;
-      console.warn(`Base no disponible (intento ${intento}/30): ${err.message}`);
+      if (intento >= 90) throw err;
+      console.warn(`Base no disponible (intento ${intento}/90): ${err.message}`);
       await new Promise((r) => setTimeout(r, 10000));
     }
   }
-  const servidor = app.listen(config.puerto, () => {
+  servidor = app.listen(config.puerto, () => {
     console.log(`App escuchando en el puerto ${config.puerto}`);
   });
-  const detener = async () => {
-    servidor.close();
-    await db.cerrar();
-    process.exit(0);
-  };
-  process.on('SIGTERM', detener);
-  process.on('SIGINT', detener);
 }
 
 arrancar().catch((err) => {

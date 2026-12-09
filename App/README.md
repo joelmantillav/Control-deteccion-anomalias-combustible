@@ -80,15 +80,16 @@ escritura y la búsqueda JSON) dan 403 a los demás roles y redirigen al login s
 | `TRUST_PROXY` | No | sin definir | `1` detrás de Caddy |
 | `CACHE_SEGUNDOS` | No | `60` | Cache del dashboard |
 
-## Ejecutar en local (contra la base del contenedor)
+## Ejecutar en local
 
-Requiere la base creada (ver [Sql/](../Sql/README.md)) con `12_pkg_acceso.sql` aplicado. Si la base ya existía antes de esta
-tarea, aplicarlo sin perder el volumen:
+La app ya está en el `docker-compose.yml` de la raíz: `Scripts/iniciar.sh` (o `docker compose up -d`) la construye y la
+levanta en **http://localhost:3000**, conectada a `oracle:1521` por la red interna. Tras cambiar el código:
 
 ```bash
-echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/12_pkg_acceso.sql
-docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/18_seguridad.sh
+docker compose up -d --build app
 ```
+
+Para desarrollar con recarga automática, fuera del contenedor (detener antes el de la app para liberar el puerto):
 
 ```bash
 cd App && npm install

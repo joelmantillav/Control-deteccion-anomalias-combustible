@@ -41,8 +41,40 @@ services:
       retries: 5
       start_period: 15m
 
-# Red propia: la aplicacion y el dashboard se conectaran a "oracle:1521"
-# por esta red, sin pasar por el puerto publicado.
+  # Aplicacion web y dashboard (Node.js). Se conecta a Oracle por la red interna
+  # (oracle:1521) con la cuenta u_app, que solo lee vistas y ejecuta paquetes.
+  app:
+    build: ./App
+    image: combustible-app:latest
+    container_name: app-combustible
+    restart: unless-stopped
+    # Proceso init (tini) como PID 1: reenvia las senales y recoge procesos huerfanos
+    init: true
+    environment:
+      DB_USUARIO: u_app
+      DB_CLAVE: ${APP_DB_PWD:?Falta APP_DB_PWD}
+      DB_CADENA: oracle:1521/FREEPDB1
+      PUERTO: "3000"
+      SESSION_SECRET: ${SESSION_SECRET:?Falta SESSION_SECRET en el .env (openssl rand -hex 32)}
+    ports:
+      # Solo desde la propia maquina (http://localhost:3000). En la nube el acceso
+      # publico es por Caddy (HTTPS): ver Despliegue/docker-compose.prod.yml
+      - "127.0.0.1:3000:3000"
+    # Oracle responde al healthcheck antes de terminar los scripts de creacion: la app
+    # reintenta la conexion hasta que exista u_app (y se reinicia si se agota)
+    depends_on:
+      oracle:
+        condition: service_healthy
+    networks:
+      - red-combustible
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+# Red propia: la aplicacion se conecta a "oracle:1521" por esta red, sin pasar
+# por el puerto publicado.
 networks:
   red-combustible:
     name: red-combustible

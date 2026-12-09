@@ -7,12 +7,12 @@ en la máquina donde corre Docker. `comun.sh` tiene las variables y funciones qu
 
 | Script | Qué hace |
 |---|---|
-| `iniciar.sh` | Verifica `.env` e imagen, levanta el contenedor y espera a que la base esté lista (en la primera creación muestra cada script de `Sql/`). Termina mostrando el estado |
-| `detener.sh` | Cierre ordenado (`SHUTDOWN IMMEDIATE`, hasta 5 minutos); los datos quedan en el volumen |
+| `iniciar.sh` | Verifica `.env` e imagen, levanta la base y la aplicación y espera a que ambas estén listas (en la primera creación muestra cada script de `Sql/`). Termina mostrando el estado |
+| `detener.sh` | Detiene la aplicación y luego la base con cierre ordenado (`SHUTDOWN IMMEDIATE`, hasta 5 minutos); los datos quedan en el volumen |
 | `reiniciar.sh` | `detener.sh` + `iniciar.sh` |
-| `reconstruir.sh` | Borra contenedor y volumen, recrea la base desde `Sql/` y muestra el tiempo, los errores del log y la verificación de los datos. Pide escribir `RECONSTRUIR` (o `--si`) |
-| `estado.sh` | Contenedor (salud, puertos, red, volumen), instancia, tablespace, esquema, cuentas y últimos respaldos |
-| `desplegar.sh` | Nube: construye la aplicación y levanta Oracle, app y Caddy (HTTPS) con `Despliegue/docker-compose.prod.yml`. Requiere `DOMINIO` en el `.env` |
+| `reconstruir.sh` | Borra contenedores y volumen, recrea la base desde `Sql/`, reconstruye la imagen de la aplicación y muestra el tiempo, los errores del log y la verificación de los datos. Pide escribir `RECONSTRUIR` (o `--si`) |
+| `estado.sh` | Contenedores de la base y de la aplicación (salud, puertos, red, volumen, `/salud`), instancia, tablespace, esquema, cuentas y últimos respaldos |
+| `desplegar.sh` | Nube: agrega Caddy (HTTPS, único puerto público 443) a la base y la aplicación con `Despliegue/docker-compose.prod.yml`. Requiere `DOMINIO` en el `.env` |
 | `conectar.sh [usuario]` | SQL*Plus dentro del contenedor: sin argumento, como administrador en `FREEPDB1` con el esquema `combustible`; con un usuario, pide su clave. Acepta SQL por la entrada estándar |
 
 ```bash

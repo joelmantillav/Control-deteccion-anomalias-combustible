@@ -21,9 +21,12 @@ Ver [Diagramas/3_12_arquitectura_fisica.png](../Diagramas/3_12_arquitectura_fisi
 
 | Archivo | Contenido |
 |---|---|
-| `docker-compose.prod.yml` | Agrega `app` (Node.js) y `caddy` (HTTPS) al `docker-compose.yml` de la raíz. Solo publica el 443 |
+| `docker-compose.prod.yml` | Agrega `caddy` (HTTPS) al `docker-compose.yml` de la raíz (que ya trae Oracle y la app) y marca la app como detrás de un proxy (`TRUST_PROXY=1`). Solo publica el 443 |
 | `Caddyfile` | Proxy inverso a `app:3000` y certificado de Let's Encrypt obtenido por el 443 (TLS-ALPN) |
 | `../Scripts/desplegar.sh` | Construye la app y levanta los tres contenedores |
+
+**Probado en local** con `DOMINIO=localhost` (Caddy firma con su propia autoridad): HTTPS con HTTP/2, cookie de sesión
+`Secure` y `HttpOnly`, HSTS y política de contenido en las respuestas, y el puerto 80 cerrado.
 
 ## Pasos en la VM
 

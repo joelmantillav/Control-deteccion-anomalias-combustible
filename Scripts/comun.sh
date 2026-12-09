@@ -7,6 +7,7 @@
 
 RAIZ=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 CONTENEDOR=${CONTENEDOR:-oracle-combustible}
+CONTENEDOR_APP=${CONTENEDOR_APP:-app-combustible}
 
 # Carpeta de Data Pump dentro del contenedor (directorio dir_backup)
 DIR_BD=/opt/oracle/oradata/backup
@@ -62,6 +63,18 @@ esperar_listo() {
     sleep 10
   done
   ERRORES_LOG=$(echo "$log" | grep -c -E "ORA-|PLS-|SP2-" || true)
+}
+
+# Espera a que la aplicacion responda su healthcheck (maximo p_minutos, por defecto 5).
+# Si la base se acaba de crear, la app pudo agotar sus reintentos y reiniciarse: se espera igual.
+esperar_app() {
+  local limite=$(( $(date +%s) + ${1:-5} * 60 )) estado
+  while true; do
+    estado=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$CONTENEDOR_APP" 2>/dev/null || true)
+    [ "$estado" = "healthy" ] && return 0
+    [ "$(date +%s)" -lt "$limite" ] || error "la aplicacion no respondio a tiempo (ver: docker logs $CONTENEDOR_APP)"
+    sleep 5
+  done
 }
 
 # Ejecuta SQL (por la entrada estandar) como SYSDBA dentro del PDB

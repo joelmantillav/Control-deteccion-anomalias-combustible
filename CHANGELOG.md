@@ -24,6 +24,8 @@ Corregido, Eliminado), con el número de la PR y el autor.
 - `App/`: dashboard con los 9 indicadores del enunciado (3 por integrante) sobre las vistas `v_ind_*`: filtros por mes,
   departamento, estación, combustible, tipo de vehículo y categoría; comparación con el mes anterior, tendencia, rankings, mapa
   de calor día-hora, panel de situaciones críticas y la decisión que habilita cada indicador. Se conserva el resumen general (Joel).
+- `docker-compose.yml`: la aplicación corre en su propio contenedor junto a la base (`http://localhost:3000`, solo local); los
+  scripts de operación la levantan, detienen, esperan y muestran su estado. El compose de producción solo agrega Caddy (Joel).
 - `Sql/19_auditoria.sql`: auditoría unificada con sesiones, inicios fallidos, cuentas y privilegios, recomendaciones CIS, DML sobre
   22 tablas críticas, lectura de datos sensibles fuera de la aplicación y toda la actividad de SYS, SYSTEM y `u_dba`; solo SYS la
   administra y la verificación comprueba de punta a punta quién, cuándo, qué objeto y qué operación (Joel).
@@ -45,6 +47,10 @@ Corregido, Eliminado), con el número de la PR y el autor.
   scripts 12 a 17 (Joel).
 - Las vistas materializadas quedaban `NEEDS_COMPILE` y algunos paquetes inválidos al terminar la creación: `18_seguridad.sh`
   recompila el esquema, refresca las vistas materializadas y verifica que no quede nada inválido (Joel).
+- `App/src/servidor.js`: la app ignoraba `docker stop` mientras esperaba a Oracle (sin manejador de la señal siendo el proceso 1) y
+  Docker la mataba a los 5 minutos; ahora se cierra al instante (Joel).
+- `App/src/db.js`: al crear la base desde cero la app quedaba escuchando sin haberse conectado (el pool se crea sin probar la
+  conexión) y la primera petición fallaba; ahora prueba una conexión real y reintenta hasta que exista `u_app` (Joel).
 
 - `App/`: módulos de vehículos (búsqueda, alta, edición, ficha de Aduana y RFID, vehículos extranjeros), cambio de titular con historial,
   estaciones (búsqueda, alta y edición) y surtidores (agregar, editar código, activar y desactivar), todos solo para el administrador. Un

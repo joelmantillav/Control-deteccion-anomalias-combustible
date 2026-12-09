@@ -15,8 +15,18 @@ oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
 let pool;
 const pedido = new AsyncLocalStorage();
 
+// Crea el pool y prueba una conexion real: el driver crea el pool sin conectarse, y sin esta
+// prueba la app quedaria escuchando aunque la cuenta u_app aun no exista (mientras se crea la base)
 async function iniciar() {
-  pool = await oracledb.createPool(config.db);
+  const nuevo = await oracledb.createPool(config.db);
+  try {
+    const conexion = await nuevo.getConnection();
+    await conexion.close();
+  } catch (err) {
+    await nuevo.close(0).catch(() => {});
+    throw err;
+  }
+  pool = nuevo;
 }
 
 // Middleware: todo lo que haga el resto del pedido corre con el id del usuario de la sesion
