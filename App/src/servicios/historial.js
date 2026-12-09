@@ -104,4 +104,4 @@ async function resumen(query) {
 
 const consultar = (usuario, query) => (usuario.rol === 'ANALISTA' ? resumen(query) : individual(usuario, query));
 
-module.exports = { consultar };
+module.exports = { consultar, entero, texto, fechaValida };

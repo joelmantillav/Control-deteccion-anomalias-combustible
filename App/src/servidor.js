@@ -55,6 +55,7 @@ app.use('/', require('./rutas/inicio'));
 app.use('/', require('./rutas/dashboard'));
 app.use('/', require('./rutas/operaciones'));
 app.use('/', require('./rutas/historial'));
+app.use('/', require('./rutas/alertas'));
 
 // Modulos de administracion: todas sus rutas (lectura y escritura) exigen el rol ADMIN
 app.use('/usuarios', requiereRol('ADMIN'), require('./rutas/usuarios'));

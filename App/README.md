@@ -15,6 +15,7 @@ Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerenci
 | Dashboard | `src/rutas/dashboard.js` | `GET /` (solo `ADMIN`, `FISCALIZADOR` y `ANALISTA`) |
 | Usuarios | `src/rutas/usuarios.js`, `src/servicios/usuarios.js`, `src/repositorio/usuarios.js` | Listado, alta, edición, estados y contraseña (solo `ADMIN`) |
 | Abastecimientos | `src/rutas/operaciones.js`, `src/servicios/operaciones.js`, `src/repositorio/operaciones.js` | Formulario (solo `OPERADOR`) y ficha de ticket (`ADMIN`, `FISCALIZADOR` y `OPERADOR`) |
+| Alertas | `src/rutas/alertas.js`, `src/servicios/alertas.js`, `src/repositorio/alertas.js` | Bandeja, detalle y revisión de alertas (`FISCALIZADOR` revisa, `ADMIN` consulta, `ANALISTA` ve cifras) |
 | Historial | `src/rutas/historial.js`, `src/servicios/historial.js`, `src/repositorio/historial.js` | Historial individual (`OPERADOR`, `ADMIN`, `FISCALIZADOR`) y resúmenes (`ANALISTA`) |
 | Propietarios | `src/rutas/propietarios.js`, `src/servicios/personas.js`, `src/repositorio/personas.js` | Listado, alta, edición y ficha con titularidad (solo `ADMIN`) |
 | Sesión y roles | `src/middleware/sesion.js` | Sesión, CSRF, `requiereSesion` y `requiereRol(...)` |
@@ -22,7 +23,7 @@ Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerenci
 | Autenticación | `src/servicios/acceso.js`, `src/repositorio/acceso.js` | Llama a `combustible.pkg_acceso` (que usa `pkg_usuarios.f_autenticar`) |
 | Servicio | `src/servicios/dashboard.js` | Junta los datos y los reutiliza 60 s (`CACHE_SEGUNDOS`) |
 | Repositorio | `src/repositorio/dashboard.js` | Consultas **solo a vistas**: `v_rendimiento_estacion`, `v_resumen_anomalias`, `v_ranking_vehiculos_alertas`, `v_alertas_pendientes`, `mv_ventas_estacion_dia` |
-| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/`, `views/abastecimientos/`, `views/operaciones/`, `views/historial/` | Login, inicio, dashboard (5 indicadores, 2 gráficos y 3 tablas) y los dos módulos de administración |
+| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/`, `views/abastecimientos/`, `views/operaciones/`, `views/historial/`, `views/alertas/` | Login, inicio, dashboard (5 indicadores, 2 gráficos y 3 tablas) y los dos módulos de administración |
 | Salud | `GET /salud` | Responde `ok` si la base contesta; sin sesión, lo usa el healthcheck del contenedor |
 
 Bootstrap y Chart.js se sirven desde `node_modules` (sin CDN) y las páginas no tienen scripts ni estilos en línea,
@@ -303,6 +304,54 @@ SQL
 ```
 
 El volumen despachado de la pantalla es la suma de la fila `APROBADA` (por unidad); la fila `BLOQUEADA` no entra en el consumo.
+
+## Seguimiento de alertas
+
+`/alertas` abre con las alertas **pendientes**, de la más grave a la menos grave y, dentro de cada gravedad, de la más antigua a la más
+reciente. Filtros: estado, gravedad, regla, estación y fecha de detección; diez filas por página y los filtros se conservan al paginar.
+Cada fila muestra regla, gravedad, fecha, estación, placa (si hay), valor observado y umbral. El detalle (`/alertas/:id`) enlaza la
+**ficha del ticket** existente cuando la alerta es de una transacción; si es de estación (por ejemplo `DESBALANCE_YPFB`) no hay ticket y muestra
+la **semana afectada**.
+
+| Rol | Qué puede hacer |
+|---|---|
+| `FISCALIZADOR` | Bandeja, detalle y **revisar** (confirmar o descartar) |
+| `ADMIN` | Bandeja y detalle; no revisa (el servidor responde 403 al `POST`) |
+| `ANALISTA` | Solo cifras agregadas por regla y estación (`v_resumen_alerta_estado`); sin placas, personas ni tickets; el detalle da 403 |
+| `OPERADOR` | Sin acceso a Alertas (403). Conserva el motivo del bloqueo en la ficha del ticket de su estación |
+
+**Revisión.** La aplicación llama a `pkg_seguimiento.p_revisar`, que solo admite a un fiscalizador activo, exige observación con texto para
+**descartar** (confirmar la admite vacía), fija el contexto de auditoría y delega en `pkg_deteccion.p_revisar_alerta`. La identidad sale de
+la sesión y la fecha la pone Oracle: lo que llegue en el formulario no cuenta. La alerta revisada conserva resultado, observación, revisor y
+fecha, y ya no se modifica (un trigger lo impide). `p_revisar_alerta` bloquea la fila (`FOR UPDATE`): si dos fiscalizadores revisan a la
+vez, gana la primera revisión confirmada y la segunda ve el aviso «ya fue atendida» sin pisarla.
+
+### Aplicar en una base existente (conservando el volumen)
+
+```bash
+docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/12_seguridad.sh
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/13_pkg_acceso.sql
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/17_pkg_seguimiento.sql
+```
+
+`17_pkg_seguimiento.sql` crea el paquete y las vistas `v_catalogo_regla_alerta` y `v_resumen_alerta_estado`, otorga `EXECUTE` y `SELECT` a
+`rol_app` y se autoverifica dentro de un `SAVEPOINT`. Es re-ejecutable.
+
+## Probar alertas
+
+| Prueba | Resultado esperado |
+|---|---|
+| `fiscal01` abre Alertas | Pendientes primero; las de gravedad Alta y más antiguas arriba |
+| Filtrar por estado, gravedad, regla, estación y fechas, solos y combinados | El total coincide con Oracle |
+| Abrir una alerta de transacción | Enlace «Ver ficha del ticket» que abre la ficha |
+| Abrir una alerta `DESBALANCE_YPFB` | Muestra la semana afectada y no hay enlace a ticket |
+| Confirmar sin observación | Queda confirmada, con revisor y fecha de Oracle |
+| Descartar sin observación | Se rechaza; la alerta sigue pendiente |
+| Descartar con observación | Queda descartada y la observación visible |
+| Enviar dos revisiones a la vez | Gana una; la otra ve «ya fue atendida» |
+| `admin` abre el detalle / intenta revisar | Ve el detalle sin formulario; el `POST` da 403 |
+| `analista01` abre Alertas / `/alertas/<id>` | Solo cifras / 403 |
+| `operador01` abre `/alertas` | 403 |
 
 ## Probar abastecimientos
 

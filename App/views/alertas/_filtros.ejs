@@ -1,0 +1,48 @@
+<%# Parametros: filtro, reglas, estaciones, conEstado, extra %>
+<section class="panel mb-3" aria-label="Filtros">
+  <form method="get" action="/alertas" class="row g-3 align-items-end">
+    <% if (conEstado) { %>
+    <div class="col-lg-2">
+      <label for="estado" class="form-label fw-semibold">Estado</label>
+      <select class="form-select" id="estado" name="estado">
+        <% [['PENDIENTE','Pendiente'],['ATENDIDA','Confirmada'],['DESCARTADA','Descartada'],['TODAS','Todas']].forEach(([v, t]) => { %>
+          <option value="<%= v %>"<%= (filtro.estado || 'TODAS') === v ? ' selected' : '' %>><%= t %></option>
+        <% }) %>
+      </select>
+    </div>
+    <% } %>
+    <div class="col-lg-2">
+      <label for="gravedad" class="form-label fw-semibold">Gravedad</label>
+      <select class="form-select" id="gravedad" name="gravedad">
+        <option value="">Todas</option>
+        <% [['ALTA','Alta'],['MEDIA','Media'],['BAJA','Baja']].forEach(([v, t]) => { %><option value="<%= v %>"<%= filtro.gravedad === v ? ' selected' : '' %>><%= t %></option><% }) %>
+      </select>
+    </div>
+    <div class="col-lg-3">
+      <label for="regla" class="form-label fw-semibold">Regla</label>
+      <select class="form-select" id="regla" name="regla">
+        <option value="">Todas</option>
+        <% reglas.forEach((r) => { %><option value="<%= r.codigoRegla %>"<%= filtro.regla === r.codigoRegla ? ' selected' : '' %>><%= f.regla(r.codigoRegla) %></option><% }) %>
+      </select>
+    </div>
+    <div class="col-lg-3">
+      <label for="estacion" class="form-label fw-semibold">Estación</label>
+      <select class="form-select" id="estacion" name="estacion">
+        <option value="">Todas</option>
+        <% estaciones.forEach((e) => { %><option value="<%= e.idEstacion %>"<%= filtro.idEstacion === e.idEstacion ? ' selected' : '' %>><%= e.nombre %></option><% }) %>
+      </select>
+    </div>
+    <div class="col-6 col-lg-2">
+      <label for="desde" class="form-label fw-semibold">Detectada desde</label>
+      <input type="date" class="form-control" id="desde" name="desde" value="<%= filtro.desde || '' %>">
+    </div>
+    <div class="col-6 col-lg-2">
+      <label for="hasta" class="form-label fw-semibold">Hasta</label>
+      <input type="date" class="form-control" id="hasta" name="hasta" value="<%= filtro.hasta || '' %>">
+    </div>
+    <div class="col-lg-auto ms-auto d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="/alertas">Limpiar</a>
+      <button class="btn btn-petroleo" type="submit">Filtrar</button>
+    </div>
+  </form>
+</section>

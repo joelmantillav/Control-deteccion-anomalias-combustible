@@ -193,3 +193,4 @@ body.login {
 .aviso-aprobada { border-left: 4px solid #2a8a3e; background: #f1faf3; }
 .importe { font-size: 1.6rem; font-weight: 700; color: var(--petroleo-oscuro); }
 .form-control::placeholder { text-transform: none; }
+.estado-pendiente { background: #fef0e1; color: #8a4b00; }

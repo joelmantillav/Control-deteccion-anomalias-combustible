@@ -27,6 +27,13 @@ const pantallas = [
     roles: ROLES,
   },
   {
+    id: 'alertas',
+    texto: 'Alertas',
+    ruta: '/alertas',
+    descripcion: 'Seguimiento de alertas: bandeja, detalle y revisión (el analista solo ve cifras agregadas).',
+    roles: ['ADMIN', 'FISCALIZADOR', 'ANALISTA'],
+  },
+  {
     id: 'usuarios',
     texto: 'Usuarios',
     ruta: '/usuarios',

@@ -1,0 +1,42 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <main class="container-xl py-4">
+    <h1 class="h3 mb-1">Seguimiento de alertas</h1>
+    <p class="text-secondary mb-3">Las más graves primero y, dentro de cada gravedad, las más antiguas.<%= puedeRevisar ? '' : ' Solo el fiscalizador puede confirmar o descartar.' %></p>
+
+    <%- include('_filtros', { filtro, reglas, estaciones, conEstado: true }) %>
+    <% if (error) { %><div class="alert alert-warning" role="alert"><%= error %></div><% } %>
+
+    <section class="row g-3 mb-3" aria-label="Alertas por estado">
+      <div class="col-4"><div class="tarjeta"><div class="etiqueta">Pendientes</div><div class="valor" data-total-pendientes><%= f.n(totales.PENDIENTE) %></div></div></div>
+      <div class="col-4"><div class="tarjeta"><div class="etiqueta">Confirmadas</div><div class="valor"><%= f.n(totales.ATENDIDA) %></div></div></div>
+      <div class="col-4"><div class="tarjeta"><div class="etiqueta">Descartadas</div><div class="valor"><%= f.n(totales.DESCARTADA) %></div></div></div>
+    </section>
+
+    <section class="panel p-0 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 tabla-gestion" data-tabla-alertas>
+          <thead>
+            <tr><th>Detectada</th><th>Regla</th><th>Gravedad</th><th>Estación</th><th>Placa</th><th class="text-end">Observado</th><th class="text-end">Umbral</th><th>Estado</th><th class="text-end">Acciones</th></tr>
+          </thead>
+          <tbody>
+            <% if (filas.length === 0) { %><tr><td colspan="9" class="text-center text-secondary py-4">No hay alertas con esos filtros.</td></tr><% } %>
+            <% filas.forEach((a) => { %>
+              <tr>
+                <td class="small"><%= f.fechaHora(a.fechaDeteccion) %></td>
+                <td><%= f.regla(a.codigoRegla) %><% if (a.bloqueante === 'S') { %> <span class="small text-secondary">· bloquea</span><% } %></td>
+                <td><span class="badge gravedad-<%= a.gravedad.toLowerCase() %>"><%= f.titulo(a.gravedad) %></span></td>
+                <td><%= a.estacion || '—' %></td>
+                <td class="font-monospace"><%= a.placa || '—' %></td>
+                <td class="text-end"><%= a.valorObservado == null ? '—' : f.cant(a.valorObservado, '') %></td>
+                <td class="text-end"><%= a.valorUmbral == null ? '—' : f.cant(a.valorUmbral, '') %></td>
+                <td><span class="badge estado-<%= a.estadoGestion === 'PENDIENTE' ? 'pendiente' : a.estadoGestion === 'ATENDIDA' ? 'activo' : 'inactivo' %>"><%= a.estadoGestion === 'PENDIENTE' ? 'Pendiente' : a.estadoGestion === 'ATENDIDA' ? 'Confirmada' : 'Descartada' %></span></td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="/alertas/<%= a.idAlerta %>"><%= puedeRevisar && a.estadoGestion === 'PENDIENTE' ? 'Revisar' : 'Ver detalle' %></a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <%- include('../parciales/paginacion', { paginacion, enlaces }) %>
+  </main>
+<%- include('../parciales/pie') %>

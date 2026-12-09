@@ -10,6 +10,11 @@ Corregido, Eliminado), con el número de la PR y el autor.
 ## [Sin publicar]
 
 ### Agregado
+- `App/`: seguimiento de alertas con bandeja paginada (pendientes primero, por gravedad y antigüedad), filtros por estado, gravedad, regla,
+  estación y fecha, detalle con enlace a la ficha del ticket o periodo afectado, y revisión (confirmar o descartar con observación) solo
+  para el fiscalizador. El administrador consulta y el analista ve únicamente cifras agregadas (Paul).
+- `Sql/17_pkg_seguimiento.sql`: paquete `pkg_seguimiento` (única puerta de escritura de la app sobre alertas, sobre `pkg_deteccion`) y vistas
+  `v_catalogo_regla_alerta` y `v_resumen_alerta_estado` (Paul).
 - `App/`: historial de consumo paginado con filtros por fecha, estación, combustible, placa, persona, estado y modalidad. El operador ve solo
   su estación; el administrador y el fiscalizador, todas; el analista recibe únicamente resúmenes por periodo, estación, combustible y regla
   (sin personas, placas ni tickets). Separa la cantidad solicitada del volumen despachado, suma solo aprobadas y muestra litros y m³ por
