@@ -1,0 +1,35 @@
+Prueba de persistencia en la nube: reinicio completo de la VM (OCI, tbd-combustible)
+Fecha:   2026-12-09 17:10 -04
+Version: v0.5.0-6-g994f945
+
+1. Foto de los datos antes del reinicio (filas por tabla del esquema combustible)
+   32 tablas, 215403 filas
+
+2. sudo systemctl reboot a las 17:10:44
+   SSH disponible de nuevo a los 21 s; https://144-33-20-80.sslip.io/salud responde ok a los 64 s, sin intervencion
+
+3. Estado despues del reinicio
+   arranque del sistema: 2026-12-09 17:10:55
+app-combustible  Up About a minute (healthy)  127.0.0.1:3000->3000/tcp
+oracle-combustible  Up About a minute (healthy)  127.0.0.1:1521->1521/tcp
+caddy-combustible  Up About a minute  80/tcp, 2019/tcp, 443/udp, 0.0.0.0:443->443/tcp, [::]:443->443/tcp
+   32 tablas, 215403 filas
+   RESULTADO: filas por tabla identicas antes y despues del reinicio
+
+4. Acceso desde Internet despues del reinicio (los 4 roles por HTTPS)
+   salud: {"estado":"ok"}
+   login admin: 302 -> https://144-33-20-80.sslip.io/
+   login operador01: 302 -> https://144-33-20-80.sslip.io/inicio
+   login fiscal01: 302 -> https://144-33-20-80.sslip.io/
+   login analista01: 302 -> https://144-33-20-80.sslip.io/
+     admin /: 200 98329B 6.011611s
+     admin /: 200 98329B 0.909262s
+     admin /usuarios: 200 10952B 0.498111s
+     admin /vehiculos: 200 12464B 0.405515s
+     admin /estaciones: 200 12454B 0.405277s
+     admin /propietarios: 200 11744B 0.407236s
+     fiscal01 /alertas: 200 15490B 0.447243s
+     analista01 /: 200 93474B 3.513491s
+     operador01 /historial: 200 14556B 0.985872s
+     operador01 /abastecimientos/nuevo: 200 8994B 0.409187s
+     operador01 /: 403 2585B 0.306804s
