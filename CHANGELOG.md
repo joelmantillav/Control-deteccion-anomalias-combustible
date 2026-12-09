@@ -10,6 +10,41 @@ Corregido, Eliminado), con el número de la PR y el autor.
 ## [Sin publicar]
 
 ### Agregado
+- `App/`: módulos de vehículos (búsqueda, alta, edición, ficha de Aduana y RFID, vehículos extranjeros), cambio de titular con historial,
+  estaciones (búsqueda, alta y edición) y surtidores (agregar, editar código, activar y desactivar), todos solo para el administrador. Un
+  surtidor inactivo conserva su historial y no admite operaciones nuevas (Paul).
+- `Sql/18_pkg_flota.sql`: paquete `pkg_flota` (única puerta de escritura de la app sobre vehículos, titularidad, estaciones y surtidores) y vistas
+  `v_gestion_*` y `v_catalogo_*` de lectura (Paul).
+- `App/`: seguimiento de alertas con bandeja paginada (pendientes primero, por gravedad y antigüedad), filtros por estado, gravedad, regla,
+  estación y fecha, detalle con enlace a la ficha del ticket o periodo afectado, y revisión (confirmar o descartar con observación) solo
+  para el fiscalizador. El administrador consulta y el analista ve únicamente cifras agregadas (Paul).
+- `Sql/17_pkg_seguimiento.sql`: paquete `pkg_seguimiento` (única puerta de escritura de la app sobre alertas, sobre `pkg_deteccion`) y vistas
+  `v_catalogo_regla_alerta` y `v_resumen_alerta_estado` (Paul).
+- `App/`: historial de consumo paginado con filtros por fecha, estación, combustible, placa, persona, estado y modalidad. El operador ve solo
+  su estación; el administrador y el fiscalizador, todas; el analista recibe únicamente resúmenes por periodo, estación, combustible y regla
+  (sin personas, placas ni tickets). Separa la cantidad solicitada del volumen despachado, suma solo aprobadas y muestra litros y m³ por
+  separado. El dashboard del analista deja de mostrar placas y filas individuales (Paul).
+- `Sql/16_historial.sql`: vista `v_resumen_alertas_dia` (cada operación con alerta cuenta una vez) y comprobaciones de que los resúmenes
+  coinciden con las tablas y no exponen datos individuales (Paul).
+- `App/`: registro de abastecimientos (solo `OPERADOR`, en la estación de su cuenta) con las modalidades carga vehicular y compra
+  en bidón, verificación de huella y RFID simulada, y ficha de ticket reutilizable (aprobada con importe en Bs, bloqueada con el
+  motivo y sin importe). El `ADMIN` y el `FISCALIZADOR` consultan fichas de todas las estaciones; el operador, solo las de la suya.
+  Un doble envío recupera el mismo ticket sin duplicar la operación (Paul).
+- `Sql/15_pkg_abastecimiento.sql`: paquete `pkg_abastecimiento` (valida operador, estación y surtidor, usa la hora de Oracle,
+  delega en `pkg_transacciones` y reserva la solicitud en `solicitud_operacion`), más vistas de catálogo, ficha y resúmenes
+  agregados. `rol_app` lo ejecuta sin acceso a tablas ni a `pkg_transacciones` (Paul).
+- `App/`: gestión de usuarios y propietarios (solo `ADMIN`). Usuarios: listado paginado con búsqueda y filtros, alta con
+  confirmación de contraseña, edición de rol, persona y estación, activar, desactivar, desbloquear y restablecer contraseña.
+  Propietarios: listado paginado, alta y edición de la persona (incluso sin vehículos) y ficha con la titularidad vigente e
+  histórica de sus vehículos, en modo consulta (Paul).
+- `Sql/14_pkg_gestion.sql`: vistas `v_gestion_*` y paquete `pkg_gestion` con la escritura de estos módulos. Comprueba al
+  administrador, fija el contexto de auditoría para que `bitacora_operacion` guarde quién hizo el cambio y protege al
+  último administrador activo dentro de la misma transacción. `rol_app` lo ejecuta sin tocar tablas ni `pkg_usuarios` (Paul).
+- `App/`: acceso y navegación por roles. Pantalla de inicio de sesión (fondo con tres fotos y logo), sesiones del lado
+  del servidor con expiración, protección CSRF, cierre de sesión por `POST`, dashboard protegido en `/`, página
+  `/inicio` y menú según el rol (`ADMIN`, `OPERADOR`, `FISCALIZADOR`, `ANALISTA`). Nueva variable `SESSION_SECRET` (Paul).
+- `Sql/13_pkg_acceso.sql`: paquete `pkg_acceso` (inicio de sesión y perfil sobre `pkg_usuarios.f_autenticar`). `rol_app`
+  ejecuta solo este paquete, sin acceso a `pkg_usuarios` ni a las tablas de credenciales; `12_seguridad.sh` lo verifica (Paul).
 - `App/`: dashboard básico de solo lectura (Node.js 22 + Express + EJS + Chart.js) con 5 indicadores,
   operaciones por mes, alertas por regla, estaciones con más bloqueos, vehículos con más alertas y últimas
   alertas pendientes; contenedor sin root y healthcheck `/salud` (Paul).

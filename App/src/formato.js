@@ -21,7 +21,27 @@ const REGLAS = {
   DESBALANCE_YPFB: 'Desbalance con YPFB',
 };
 
+const CLASES = { AUTOMOVIL: 'Automóvil', CAMION: 'Camión', CAMIONETA: 'Camioneta', MOTOCICLETA: 'Motocicleta' };
+const SERVICIOS = { PARTICULAR: 'Particular', PUBLICO: 'Público', OFICIAL: 'Oficial' };
+const ROLES = { ADMIN: 'Administrador', OPERADOR: 'Operador', FISCALIZADOR: 'Fiscalizador', ANALISTA: 'Analista' };
+const ESTADOS = { ACTIVO: 'Activo', BLOQUEADO: 'Bloqueado', INACTIVO: 'Inactivo' };
+const mes = new Intl.DateTimeFormat('es-BO', { month: 'long', year: 'numeric', timeZone: 'America/La_Paz' });
+const cantidad = new Intl.NumberFormat('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+const bs = new Intl.NumberFormat('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const UNIDADES = { L: 'L', m3: 'm³' };
+const titulo = (t) => (t || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+
 module.exports = {
+  clase: (v) => CLASES[v] || titulo(v),
+  servicio: (v) => SERVICIOS[v] || titulo(v),
+  rol: (v) => ROLES[v] || titulo(v),
+  estado: (v) => ESTADOS[v] || titulo(v),
+  titulo,
+  mes: (v) => (v ? mes.format(v).replace(/^./, (c) => c.toUpperCase()) : '—'),
+  ticket: (v) => `TK-${String(v ?? '').padStart(6, '0')}`,
+  unidad: (u) => UNIDADES[u] || u || '',
+  cant: (v, u) => `${cantidad.format(v ?? 0)} ${UNIDADES[u] || u || ''}`.trim(),
+  bs: (v) => `Bs ${bs.format(v ?? 0)}`,
   n: (v) => numero.format(v ?? 0),
   pct: (v) => `${decimal.format(v ?? 0)} %`,
   fecha: (v) => (v ? fecha.format(v) : '—'),

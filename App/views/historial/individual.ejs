@@ -1,0 +1,102 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <main class="container-xl py-4">
+    <h1 class="h3 mb-1">Historial de consumo</h1>
+    <% if (esOperador) { %><p class="mb-3 text-secondary">Estación: <strong class="text-body"><%= estacionFija %></strong> · solo se muestran las operaciones de su estación.</p><% } else { %><div class="mb-3"></div><% } %>
+
+    <section class="panel mb-3" aria-label="Filtros">
+      <form method="get" action="/historial" class="row g-3 align-items-end">
+        <input type="hidden" name="f" value="1">
+        <div class="col-6 col-lg-2">
+          <label for="desde" class="form-label fw-semibold">Desde</label>
+          <input type="date" class="form-control" id="desde" name="desde" value="<%= filtro.desde || '' %>">
+        </div>
+        <div class="col-6 col-lg-2">
+          <label for="hasta" class="form-label fw-semibold">Hasta</label>
+          <input type="date" class="form-control" id="hasta" name="hasta" value="<%= filtro.hasta || '' %>">
+        </div>
+        <% if (!esOperador) { %>
+        <div class="col-lg-4">
+          <label for="estacion" class="form-label fw-semibold">Estación</label>
+          <select class="form-select" id="estacion" name="estacion">
+            <option value="">Todas</option>
+            <% estaciones.forEach((e) => { %><option value="<%= e.idEstacion %>"<%= filtro.idEstacion === e.idEstacion ? ' selected' : '' %>><%= e.nombre %></option><% }) %>
+          </select>
+        </div>
+        <% } %>
+        <div class="col-lg-<%= esOperador ? 4 : 4 %>">
+          <label for="combustible" class="form-label fw-semibold">Combustible</label>
+          <select class="form-select" id="combustible" name="combustible">
+            <option value="">Todos</option>
+            <% combustibles.forEach((c) => { %><option value="<%= c.idCombustible %>"<%= filtro.idCombustible === c.idCombustible ? ' selected' : '' %>><%= c.combustible %></option><% }) %>
+          </select>
+        </div>
+        <div class="col-6 col-lg-2">
+          <label for="placa" class="form-label fw-semibold">Placa</label>
+          <input type="search" class="form-control text-uppercase" id="placa" name="placa" value="<%= filtro.placa %>" maxlength="15" placeholder="Todas" autocomplete="off">
+        </div>
+        <div class="col-6 col-lg-3">
+          <label for="persona" class="form-label fw-semibold">Persona</label>
+          <input type="search" class="form-control" id="persona" name="persona" value="<%= filtro.persona %>" maxlength="40" placeholder="Nombre o documento" autocomplete="off">
+        </div>
+        <div class="col-6 col-lg-2">
+          <label for="estado" class="form-label fw-semibold">Estado</label>
+          <select class="form-select" id="estado" name="estado">
+            <option value="">Todos</option>
+            <option value="APROBADA"<%= filtro.estado === 'APROBADA' ? ' selected' : '' %>>Aprobada</option>
+            <option value="BLOQUEADA"<%= filtro.estado === 'BLOQUEADA' ? ' selected' : '' %>>Bloqueada</option>
+          </select>
+        </div>
+        <div class="col-6 col-lg-2">
+          <label for="tipo" class="form-label fw-semibold">Modalidad</label>
+          <select class="form-select" id="tipo" name="tipo">
+            <option value="">Todas</option>
+            <option value="VEHICULAR"<%= filtro.tipo === 'VEHICULAR' ? ' selected' : '' %>>Carga vehicular</option>
+            <option value="BIDON"<%= filtro.tipo === 'BIDON' ? ' selected' : '' %>>Compra en bidón</option>
+          </select>
+        </div>
+        <div class="col-lg-3 d-flex gap-2 ms-lg-auto justify-content-lg-end">
+          <a class="btn btn-outline-secondary" href="<%= enlaces.limpiar %>">Limpiar</a>
+          <button type="submit" class="btn btn-petroleo">Filtrar</button>
+        </div>
+      </form>
+    </section>
+
+    <% if (error) { %><div class="alert alert-warning" role="alert"><%= error %></div><% } %>
+
+    <%- include('_resumen_totales', { totales }) %>
+
+    <section class="panel p-0 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 tabla-gestion" data-tabla-historial>
+          <thead>
+            <tr>
+              <th>Fecha</th><th>Ticket</th><% if (!esOperador) { %><th>Estación</th><% } %><th>Placa</th><th>Persona</th><th>Combustible</th>
+              <th class="text-end">Solicitada</th><th class="text-end">Despachada</th><th>Estado</th><th class="text-end">Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (filas.length === 0) { %>
+              <tr><td colspan="<%= esOperador ? 9 : 10 %>" class="text-center text-secondary py-4">No hay operaciones con esos filtros.</td></tr>
+            <% } %>
+            <% filas.forEach((o) => { const aprobada = o.estado === 'APROBADA'; %>
+              <tr>
+                <td class="small"><%= f.fechaHora(o.fechaHora) %></td>
+                <td class="fw-semibold"><%= f.ticket(o.nroTicket) %></td>
+                <% if (!esOperador) { %><td><%= o.estacion %></td><% } %>
+                <td class="font-monospace"><%= o.placa || (o.tipoTransaccion === 'BIDON' ? 'Bidón' : '—') %></td>
+                <td><%= o.persona || 'Sin identificar' %></td>
+                <td><%= o.combustible %></td>
+                <td class="text-end"><%= f.cant(o.cantidadTotal, o.unidad) %></td>
+                <td class="text-end"><%= aprobada ? f.cant(o.cantidadTotal, o.unidad) : '—' %></td>
+                <td><span class="badge estado-<%= aprobada ? 'activo' : 'bloqueado' %>"><%= aprobada ? 'Aprobada' : 'Bloqueada' %></span></td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="/operaciones/<%= o.nroTicket %>">Ver detalle</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <%- include('../parciales/paginacion', { paginacion, enlaces }) %>
+  </main>
+<%- include('../parciales/pie') %>

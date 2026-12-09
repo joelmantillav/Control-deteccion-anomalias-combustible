@@ -1,0 +1,33 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <main class="container-xl py-4">
+    <h1 class="h3 mb-1">Seguimiento de alertas</h1>
+    <p class="text-secondary mb-3">Cifras agregadas por regla y estación. No incluyen placas, personas ni tickets.</p>
+    <%- include('_filtros', { filtro, reglas, estaciones, conEstado: false }) %>
+    <% if (error) { %><div class="alert alert-warning" role="alert"><%= error %></div><% } %>
+    <section class="row g-3 mb-3" aria-label="Totales">
+      <div class="col-6 col-lg-3"><div class="tarjeta"><div class="etiqueta">Alertas</div><div class="valor" data-total-alertas><%= f.n(totales.total) %></div></div></div>
+      <div class="col-6 col-lg-3"><div class="tarjeta"><div class="etiqueta">Pendientes</div><div class="valor" data-total-pendientes><%= f.n(totales.pendientes) %></div></div></div>
+      <div class="col-6 col-lg-3"><div class="tarjeta"><div class="etiqueta">Confirmadas</div><div class="valor"><%= f.n(totales.atendidas) %></div></div></div>
+      <div class="col-6 col-lg-3"><div class="tarjeta"><div class="etiqueta">Descartadas</div><div class="valor"><%= f.n(totales.descartadas) %></div></div></div>
+    </section>
+    <h2 class="h5">Por regla</h2>
+    <section class="panel p-0 overflow-hidden mb-4">
+      <table class="table align-middle mb-0 tabla-gestion" data-tabla-reglas>
+        <thead><tr><th>Regla</th><th>Gravedad</th><th class="text-end">Total</th><th class="text-end">Pendientes</th><th class="text-end">Confirmadas</th><th class="text-end">Descartadas</th></tr></thead>
+        <tbody>
+          <% if (porRegla.length === 0) { %><tr><td colspan="6" class="text-center text-secondary py-4">Sin alertas con esos filtros.</td></tr><% } %>
+          <% porRegla.forEach((r) => { %><tr><td><%= f.regla(r.codigoRegla) %></td><td><span class="badge gravedad-<%= r.gravedad.toLowerCase() %>"><%= f.titulo(r.gravedad) %></span></td><td class="text-end fw-semibold"><%= f.n(r.total) %></td><td class="text-end"><%= f.n(r.pendientes) %></td><td class="text-end"><%= f.n(r.atendidas) %></td><td class="text-end"><%= f.n(r.descartadas) %></td></tr><% }) %>
+        </tbody>
+      </table>
+    </section>
+    <h2 class="h5">Estaciones con más alertas pendientes</h2>
+    <section class="panel p-0 overflow-hidden">
+      <table class="table align-middle mb-0 tabla-gestion" data-tabla-estaciones>
+        <thead><tr><th>Estación</th><th class="text-end">Total</th><th class="text-end">Pendientes</th><th class="text-end">Confirmadas</th><th class="text-end">Descartadas</th></tr></thead>
+        <tbody>
+          <% porEstacion.forEach((r) => { %><tr><td><%= r.estacion || 'Sin estación' %></td><td class="text-end fw-semibold"><%= f.n(r.total) %></td><td class="text-end"><%= f.n(r.pendientes) %></td><td class="text-end"><%= f.n(r.atendidas) %></td><td class="text-end"><%= f.n(r.descartadas) %></td></tr><% }) %>
+        </tbody>
+      </table>
+    </section>
+  </main>
+<%- include('../parciales/pie') %>

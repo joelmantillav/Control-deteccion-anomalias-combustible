@@ -1,0 +1,69 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <% const e = estacion; %>
+  <main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+      <div>
+        <h1 class="h3 mb-1">Detalle de estación</h1>
+        <a href="/estaciones">← Volver a estaciones</a>
+      </div>
+      <a class="btn btn-petroleo" href="/estaciones/<%= e.idEstacion %>/editar">Editar estación</a>
+    </div>
+
+    <section class="panel mb-3" aria-labelledby="t-datos">
+      <h2 class="h5 mb-3" id="t-datos"><%= e.nombre %></h2>
+      <div class="row">
+        <dl class="row mb-0 ficha col-lg-6">
+          <dt class="col-sm-4">NIT</dt><dd class="col-sm-8"><%= e.nit %></dd>
+          <dt class="col-sm-4">Municipio</dt><dd class="col-sm-8"><%= e.municipio %> <span class="text-secondary">· <%= e.departamento %></span></dd>
+          <dt class="col-sm-4">Zona</dt><dd class="col-sm-8"><%= e.zona || '—' %></dd>
+          <dt class="col-sm-4">Dirección</dt><dd class="col-sm-8"><%= e.direccion || '—' %></dd>
+        </dl>
+        <dl class="row mb-0 ficha col-lg-6">
+          <dt class="col-sm-4">Latitud</dt><dd class="col-sm-8"><%= e.latitud %></dd>
+          <dt class="col-sm-4">Longitud</dt><dd class="col-sm-8"><%= e.longitud %></dd>
+          <dt class="col-sm-4">Fronteriza</dt><dd class="col-sm-8"><%= e.esFronteriza === 'S' ? 'Sí' : 'No' %></dd>
+          <dt class="col-sm-4">Surtidores</dt><dd class="col-sm-8"><%= e.surtidoresActivos %> activos de <%= e.surtidores %></dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="t-surtidores">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h2 class="h5 mb-0" id="t-surtidores">Surtidores</h2>
+        <form method="post" action="/estaciones/<%= e.idEstacion %>/surtidores" class="d-flex gap-2 align-items-start" data-form-surtidor-nuevo>
+          <input type="hidden" name="_csrf" value="<%= csrf() %>">
+          <div>
+            <label for="codigo-nuevo" class="visually-hidden">Código del nuevo surtidor</label>
+            <input type="text" class="form-control text-uppercase<%= errorSurtidor ? ' is-invalid' : '' %>" id="codigo-nuevo" name="codigo" value="<%= codigoNuevo %>" maxlength="20" placeholder="Código, ej.: S3" autocomplete="off" required>
+            <% if (errorSurtidor) { %><div class="invalid-feedback" data-error-surtidor><%= errorSurtidor %></div><% } %>
+          </div>
+          <button type="submit" class="btn btn-petroleo text-nowrap">+ Agregar surtidor</button>
+        </form>
+      </div>
+      <p class="text-secondary small">El código es único dentro de la estación. Un surtidor inactivo conserva sus operaciones anteriores y no admite nuevas.</p>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 tabla-gestion" data-tabla-surtidores>
+          <thead><tr><th>Código</th><th>Estado</th><th class="text-end">Operaciones registradas</th><th class="text-end">Acciones</th></tr></thead>
+          <tbody>
+            <% if (surtidores.length === 0) { %><tr><td colspan="4" class="text-center text-secondary py-4">Esta estación aún no tiene surtidores.</td></tr><% } %>
+            <% surtidores.forEach((s) => { const activo = s.estado === 'ACTIVO'; %>
+              <tr>
+                <td class="fw-semibold"><%= s.codigo %></td>
+                <td><span class="estado <%= activo ? 'estado-activo' : 'estado-inactivo' %>"><%= activo ? 'Activo' : 'Inactivo' %></span></td>
+                <td class="text-end"><%= f.n(s.operaciones) %></td>
+                <td class="text-end text-nowrap">
+                  <a class="btn btn-outline-secondary btn-sm" href="/estaciones/<%= e.idEstacion %>/surtidores/<%= s.idSurtidor %>/editar">Editar código</a>
+                  <form method="post" action="/estaciones/<%= e.idEstacion %>/surtidores/<%= s.idSurtidor %>/estado" class="d-inline">
+                    <input type="hidden" name="_csrf" value="<%= csrf() %>">
+                    <input type="hidden" name="accion" value="<%= activo ? 'DESACTIVAR' : 'ACTIVAR' %>">
+                    <button type="submit" class="btn btn-sm <%= activo ? 'btn-outline-danger' : 'btn-outline-success' %>"><%= activo ? 'Desactivar' : 'Activar' %></button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+<%- include('../parciales/pie') %>

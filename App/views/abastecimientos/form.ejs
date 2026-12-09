@@ -1,0 +1,112 @@
+<%- include('../parciales/cabecera', { titulo, scripts: ['/static/js/persona-buscador.js', '/static/js/abastecimiento.js'] }) %>
+  <main class="container-xl py-4">
+    <div class="contenedor-form-ancho">
+      <h1 class="h3 mb-1">Nuevo abastecimiento</h1>
+      <p class="mb-3 fs-5">Estación: <strong data-estacion><%= usuario.estacion %></strong></p>
+
+      <% if (error) { %><div class="alert alert-danger" role="alert"><%= error %></div><% } %>
+
+      <form method="post" action="/abastecimientos" class="panel p-0 overflow-hidden" novalidate data-form-abastecimiento>
+        <input type="hidden" name="_csrf" value="<%= csrf() %>">
+        <input type="hidden" name="token" value="<%= valores.token %>">
+        <input type="hidden" name="modalidad" value="<%= valores.modalidad %>" data-modalidad-campo>
+
+        <div class="pestanas" role="tablist" aria-label="Modalidad de abastecimiento">
+          <button type="button" class="pestana" role="tab" id="tab-vehicular" aria-controls="panel-comun"
+                  data-modalidad="VEHICULAR" aria-selected="<%= valores.modalidad === 'VEHICULAR' %>">Carga vehicular</button>
+          <button type="button" class="pestana" role="tab" id="tab-bidon" aria-controls="panel-comun"
+                  data-modalidad="BIDON" aria-selected="<%= valores.modalidad === 'BIDON' %>">Compra en bidón</button>
+        </div>
+
+        <div class="p-4" id="panel-comun" role="tabpanel">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="persona-q" class="form-label fw-semibold">Persona <span class="text-danger">*</span></label>
+              <div class="persona-buscador" data-url="/abastecimientos/personas/buscar">
+                <input type="hidden" name="id_persona" value="<%= valores.id_persona || '' %>" data-persona-id>
+                <input type="text" class="form-control<%= errores.id_persona ? ' is-invalid' : '' %>" id="persona-q" autocomplete="off"
+                       placeholder="Buscar por nombre o documento (mínimo 2 letras)" value="<%= valores.personaEtiqueta || '' %>"
+                       role="combobox" aria-expanded="false" aria-controls="persona-lista" aria-autocomplete="list" data-persona-texto>
+                <ul class="list-group persona-lista" id="persona-lista" role="listbox" hidden data-persona-lista></ul>
+                <% if (errores.id_persona) { %><div class="invalid-feedback d-block"><%= errores.id_persona %></div><% } %>
+              </div>
+            </div>
+
+            <div class="col-md-6" data-solo="VEHICULAR">
+              <label for="placa" class="form-label fw-semibold">Placa <span class="text-danger">*</span></label>
+              <input type="text" class="form-control text-uppercase<%= errores.placa ? ' is-invalid' : '' %>" id="placa" name="placa"
+                     value="<%= valores.placa || '' %>" maxlength="15" autocomplete="off" placeholder="Ej.: 1234ABC">
+              <% if (errores.placa) { %><div class="invalid-feedback"><%= errores.placa %></div><% } %>
+            </div>
+
+            <div class="col-md-6" data-solo="BIDON">
+              <label for="nro_recipientes" class="form-label fw-semibold">Número de recipientes <span class="text-danger">*</span></label>
+              <input type="number" class="form-control<%= errores.nro_recipientes ? ' is-invalid' : '' %>" id="nro_recipientes"
+                     name="nro_recipientes" value="<%= valores.nro_recipientes || '' %>" min="1" max="999" step="1" inputmode="numeric">
+              <% if (errores.nro_recipientes) { %><div class="invalid-feedback"><%= errores.nro_recipientes %></div><% } %>
+            </div>
+
+            <div class="col-md-6">
+              <label for="id_surtidor" class="form-label fw-semibold">Surtidor <span class="text-danger">*</span></label>
+              <select class="form-select<%= errores.id_surtidor ? ' is-invalid' : '' %>" id="id_surtidor" name="id_surtidor">
+                <option value="">Seleccione un surtidor</option>
+                <% surtidores.forEach((s) => { %>
+                  <option value="<%= s.idSurtidor %>"<%= String(s.idSurtidor) === String(valores.id_surtidor) ? ' selected' : '' %>>Surtidor <%= s.codigo %></option>
+                <% }) %>
+              </select>
+              <% if (errores.id_surtidor) { %><div class="invalid-feedback"><%= errores.id_surtidor %></div><% } %>
+            </div>
+
+            <div class="col-md-6">
+              <label for="id_combustible" class="form-label fw-semibold">Combustible <span class="text-danger">*</span></label>
+              <select class="form-select<%= errores.id_combustible ? ' is-invalid' : '' %>" id="id_combustible" name="id_combustible" data-combustible>
+                <option value="">Seleccione un combustible</option>
+                <% combustibles.forEach((c) => { %>
+                  <option value="<%= c.idCombustible %>" data-unidad="<%= f.unidad(c.unidad) %>"<%= String(c.idCombustible) === String(valores.id_combustible) ? ' selected' : '' %>><%= c.combustible %></option>
+                <% }) %>
+              </select>
+              <% if (errores.id_combustible) { %><div class="invalid-feedback"><%= errores.id_combustible %></div><% } %>
+            </div>
+
+            <div class="col-md-6">
+              <label for="cantidad" class="form-label fw-semibold">Cantidad <span class="text-danger">*</span></label>
+              <div class="input-group<%= errores.cantidad ? ' has-validation' : '' %>">
+                <input type="text" class="form-control<%= errores.cantidad ? ' is-invalid' : '' %>" id="cantidad" name="cantidad"
+                       value="<%= valores.cantidad || '' %>" inputmode="decimal" maxlength="12" autocomplete="off" placeholder="0,00">
+                <span class="input-group-text unidad-cantidad" data-unidad-texto>L</span>
+                <% if (errores.cantidad) { %><div class="invalid-feedback"><%= errores.cantidad %></div><% } %>
+              </div>
+            </div>
+
+            <div class="col-md-6" data-solo="BIDON">
+              <label for="motivo" class="form-label fw-semibold">Motivo declarado <span class="text-secondary fw-normal">(opcional)</span></label>
+              <input type="text" class="form-control" id="motivo" name="motivo" value="<%= valores.motivo || '' %>" maxlength="200"
+                     autocomplete="off" placeholder="Ej.: generador, maquinaria agrícola">
+            </div>
+          </div>
+
+          <hr class="my-4">
+          <fieldset>
+            <legend class="h6 fw-semibold mb-1">Verificación simulada</legend>
+            <p class="text-secondary small mb-2">La huella y el RFID son simulados: no hay lector conectado. Marque lo que el cliente superó; si no, Oracle cobra a precio internacional.</p>
+            <div class="d-flex flex-wrap gap-4">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="huella" name="huella" value="S"<%= valores.huella === 'S' ? ' checked' : '' %>>
+                <label class="form-check-label" for="huella">Huella verificada</label>
+              </div>
+              <div class="form-check" data-solo="VEHICULAR">
+                <input class="form-check-input" type="checkbox" id="rfid" name="rfid" value="S"<%= valores.rfid === 'S' ? ' checked' : '' %>>
+                <label class="form-check-label" for="rfid">RFID leído</label>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2 px-4 py-3 pie-form">
+          <a class="btn btn-outline-secondary" href="/inicio">Cancelar</a>
+          <button type="submit" class="btn btn-petroleo" data-texto-boton>Registrar carga</button>
+        </div>
+      </form>
+    </div>
+  </main>
+<%- include('../parciales/pie') %>

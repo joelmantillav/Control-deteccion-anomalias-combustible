@@ -72,7 +72,19 @@ function alertasPendientesRecientes(limite = 10) {
      FETCH FIRST :limite ROWS ONLY`, { limite });
 }
 
+// Alertas pendientes agrupadas (sin placas ni filas individuales): para el rol ANALISTA
+function alertasPendientesAgrupadas(limite = 10) {
+  return consultar(`
+    SELECT codigo_regla, gravedad, estacion, departamento, COUNT(*) AS pendientes,
+           MAX(fecha_deteccion) AS ultima
+      FROM combustible.v_alertas_pendientes
+     GROUP BY codigo_regla, gravedad, orden_gravedad, estacion, departamento
+     ORDER BY orden_gravedad, pendientes DESC, estacion
+     FETCH FIRST :limite ROWS ONLY`, { limite });
+}
+
 module.exports = {
+  alertasPendientesAgrupadas,
   indicadores,
   operacionesPorMes,
   alertasPorRegla,

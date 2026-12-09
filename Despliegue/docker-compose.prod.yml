@@ -13,6 +13,9 @@ services:
       DB_CLAVE: ${APP_DB_PWD:?Falta APP_DB_PWD}
       DB_CADENA: oracle:1521/FREEPDB1
       PUERTO: "3000"
+      SESSION_SECRET: ${SESSION_SECRET:?Falta SESSION_SECRET en el .env (openssl rand -hex 32)}
+      # Detras de Caddy: la cookie de sesion sale Secure y se lee la IP real del cliente
+      TRUST_PROXY: "1"
     # Sin "ports": la app solo se alcanza desde la red interna (por Caddy)
     expose:
       - "3000"

@@ -1,11 +1,13 @@
 const express = require('express');
 const servicio = require('../servicios/dashboard');
+const { requiereRol } = require('../middleware/sesion');
 
 const rutas = express.Router();
 
-rutas.get('/', async (req, res, next) => {
+// Datos de todas las estaciones: no se muestran al operador de estacion
+rutas.get('/', requiereRol('ADMIN', 'FISCALIZADOR', 'ANALISTA'), async (req, res, next) => {
   try {
-    res.render('dashboard', await servicio.obtener());
+    res.render('dashboard', await servicio.obtener(req.usuario.rol));
   } catch (err) {
     next(err);
   }

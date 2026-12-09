@@ -1,0 +1,161 @@
+<%- include('../parciales/cabecera', { titulo, scripts: ['/static/js/persona-buscador.js', '/static/js/vehiculo-form.js'] }) %>
+  <% const edicion = Boolean(vehiculo); const campo = (n) => (errores[n] ? ' is-invalid' : ''); const nacional = valores.nacional === 'S'; %>
+  <main class="container-xl py-4">
+    <div class="contenedor-form-ancho">
+      <h1 class="h3 mb-1"><%= titulo %></h1>
+      <a class="d-inline-block mb-3" href="<%= edicion ? '/vehiculos/' + vehiculo.idVehiculo : '/vehiculos' %>">← Volver</a>
+      <% if (error) { %><div class="alert alert-danger" role="alert"><%= error %></div><% } %>
+      <% if (Object.keys(errores).length) { %><div class="alert alert-warning" role="alert">Revise los campos marcados.</div><% } %>
+
+      <form method="post" action="<%= edicion ? '/vehiculos/' + vehiculo.idVehiculo + '/editar' : '/vehiculos/nuevo' %>" class="panel" novalidate data-form-vehiculo>
+        <input type="hidden" name="_csrf" value="<%= csrf() %>">
+        <h2 class="h5 mb-3">Vehículo</h2>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label for="placa" class="form-label fw-semibold">Placa <span class="text-danger" aria-hidden="true">*</span></label>
+            <input type="text" class="form-control text-uppercase<%= campo('placa') %>" id="placa" name="placa" value="<%= valores.placa %>" maxlength="15" required autocomplete="off">
+            <%- include('_error', { errores, nombre: 'placa' }) %>
+          </div>
+          <div class="col-md-3">
+            <label for="pais" class="form-label fw-semibold">País de la placa <span class="text-danger" aria-hidden="true">*</span></label>
+            <select class="form-select<%= campo('pais') %>" id="pais" name="pais" required>
+              <% paises.forEach((p) => { %><option value="<%= p %>"<%= valores.pais === p ? ' selected' : '' %>><%= p %></option><% }) %>
+            </select>
+            <%- include('_error', { errores, nombre: 'pais' }) %>
+          </div>
+          <div class="col-md-5">
+            <label for="id_tipo" class="form-label fw-semibold">Tipo de vehículo <span class="text-danger" aria-hidden="true">*</span></label>
+            <select class="form-select<%= campo('id_tipo') %>" id="id_tipo" name="id_tipo" required>
+              <option value="">Elija…</option>
+              <% tipos.forEach((t) => { %><option value="<%= t.idTipoVehiculo %>"<%= String(valores.id_tipo) === String(t.idTipoVehiculo) ? ' selected' : '' %>><%= f.titulo(t.nombre) %></option><% }) %>
+            </select>
+            <%- include('_error', { errores, nombre: 'id_tipo' }) %>
+          </div>
+          <div class="col-12">
+            <% if (edicion) { %>
+              <input type="hidden" name="nacional" value="<%= valores.nacional %>">
+              <p class="mb-0"><span class="fw-semibold">Origen:</span> <%= nacional ? 'Nacional (con ficha de Aduana)' : 'Extranjero (sin ficha de Aduana ni RFID)' %> <span class="text-secondary small">· no se cambia al editar</span></p>
+            <% } else { %>
+              <span class="form-label fw-semibold d-block">Origen</span>
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="nacional" id="nacional-s" value="S"<%= nacional ? ' checked' : '' %> data-origen>
+                <label class="form-check-label" for="nacional-s">Nacional (con ficha de Aduana)</label>
+              </div>
+              <div class="form-check form-check-inline">
+                <input class="form-check-input" type="radio" name="nacional" id="nacional-n" value="N"<%= nacional ? '' : ' checked' %> data-origen>
+                <label class="form-check-label" for="nacional-n">Extranjero (sin ficha ni RFID)</label>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <div data-seccion-ficha<%= nacional ? '' : ' hidden' %>>
+          <hr>
+          <h2 class="h5 mb-3">Ficha de Aduana y RFID</h2>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="codigo_rfid" class="form-label fw-semibold">Código RFID</label>
+              <input type="text" class="form-control<%= campo('codigo_rfid') %>" id="codigo_rfid" name="codigo_rfid" value="<%= valores.codigo_rfid %>" maxlength="40" autocomplete="off">
+              <%- include('_error', { errores, nombre: 'codigo_rfid' }) %>
+              <div class="form-text">Opcional; único por vehículo.</div>
+            </div>
+            <div class="col-md-6">
+              <label for="nro_chasis" class="form-label fw-semibold">N.º de chasis <span class="text-danger" aria-hidden="true">*</span></label>
+              <input type="text" class="form-control<%= campo('nro_chasis') %>" id="nro_chasis" name="nro_chasis" value="<%= valores.nro_chasis %>" maxlength="30" autocomplete="off">
+              <%- include('_error', { errores, nombre: 'nro_chasis' }) %>
+            </div>
+            <div class="col-md-4">
+              <label for="marca" class="form-label fw-semibold">Marca <span class="text-danger" aria-hidden="true">*</span></label>
+              <input type="text" class="form-control<%= campo('marca') %>" id="marca" name="marca" value="<%= valores.marca %>" maxlength="50" autocomplete="off">
+              <%- include('_error', { errores, nombre: 'marca' }) %>
+            </div>
+            <div class="col-md-4">
+              <label for="modelo" class="form-label fw-semibold">Modelo <span class="text-danger" aria-hidden="true">*</span></label>
+              <input type="text" class="form-control<%= campo('modelo') %>" id="modelo" name="modelo" value="<%= valores.modelo %>" maxlength="50" autocomplete="off">
+              <%- include('_error', { errores, nombre: 'modelo' }) %>
+            </div>
+            <div class="col-md-4">
+              <label for="anio_fabricacion" class="form-label fw-semibold">Año de fabricación <span class="text-danger" aria-hidden="true">*</span></label>
+              <input type="text" inputmode="numeric" class="form-control<%= campo('anio_fabricacion') %>" id="anio_fabricacion" name="anio_fabricacion" value="<%= valores.anio_fabricacion %>" maxlength="4" autocomplete="off">
+              <%- include('_error', { errores, nombre: 'anio_fabricacion' }) %>
+            </div>
+            <div class="col-md-4">
+              <label for="id_combustible" class="form-label fw-semibold">Combustible <span class="text-danger" aria-hidden="true">*</span></label>
+              <select class="form-select<%= campo('id_combustible') %>" id="id_combustible" name="id_combustible">
+                <option value="">Elija…</option>
+                <% combustibles.forEach((c) => { %><option value="<%= c.idCombustible %>"<%= String(valores.id_combustible) === String(c.idCombustible) ? ' selected' : '' %>><%= c.nombre %></option><% }) %>
+              </select>
+              <%- include('_error', { errores, nombre: 'id_combustible' }) %>
+            </div>
+            <div class="col-md-4">
+              <label for="cilindrada" class="form-label fw-semibold">Cilindrada (cc) <span class="text-danger" aria-hidden="true">*</span></label>
+              <input type="text" inputmode="numeric" class="form-control<%= campo('cilindrada') %>" id="cilindrada" name="cilindrada" value="<%= valores.cilindrada %>" maxlength="6" autocomplete="off">
+              <%- include('_error', { errores, nombre: 'cilindrada' }) %>
+            </div>
+            <div class="col-md-4">
+              <label for="capacidad_tanque" class="form-label fw-semibold">Capacidad de tanque (L) <span class="text-danger" aria-hidden="true">*</span></label>
+              <input type="text" inputmode="decimal" class="form-control<%= campo('capacidad_tanque') %>" id="capacidad_tanque" name="capacidad_tanque" value="<%= valores.capacidad_tanque %>" maxlength="10" autocomplete="off">
+              <%- include('_error', { errores, nombre: 'capacidad_tanque' }) %>
+            </div>
+            <div class="col-md-4">
+              <label for="nro_dui" class="form-label fw-semibold">N.º de DUI</label>
+              <input type="text" class="form-control<%= campo('nro_dui') %>" id="nro_dui" name="nro_dui" value="<%= valores.nro_dui %>" maxlength="30" autocomplete="off">
+              <%- include('_error', { errores, nombre: 'nro_dui' }) %>
+            </div>
+            <div class="col-md-4">
+              <label for="pais_procedencia" class="form-label fw-semibold">País de procedencia</label>
+              <input type="text" class="form-control" id="pais_procedencia" name="pais_procedencia" value="<%= valores.pais_procedencia %>" maxlength="50" autocomplete="off">
+            </div>
+            <div class="col-md-4">
+              <label for="fecha_nacionalizacion" class="form-label fw-semibold">Fecha de nacionalización</label>
+              <input type="date" class="form-control<%= campo('fecha_nacionalizacion') %>" id="fecha_nacionalizacion" name="fecha_nacionalizacion" value="<%= valores.fecha_nacionalizacion %>">
+              <%- include('_error', { errores, nombre: 'fecha_nacionalizacion' }) %>
+            </div>
+          </div>
+        </div>
+
+        <% if (!edicion) { %>
+        <hr>
+        <h2 class="h5 mb-1">Titular inicial <span class="text-secondary fw-normal fs-6">(opcional)</span></h2>
+        <p class="text-secondary small">Puede registrarlo ahora o después con «Cambiar titular» desde la ficha.</p>
+        <div class="row g-3">
+          <div class="col-12">
+            <label for="persona-q" class="form-label fw-semibold">Persona</label>
+            <div class="persona-buscador" data-url="/vehiculos/personas/buscar">
+              <input type="hidden" name="id_persona" value="<%= valores.id_persona %>" data-persona-id>
+              <input type="text" class="form-control<%= campo('id_persona') %>" id="persona-q" autocomplete="off" placeholder="Buscar por nombre o documento (mínimo 2 letras)"
+                     value="<%= valores.personaEtiqueta || '' %>" role="combobox" aria-expanded="false" aria-controls="persona-lista" aria-autocomplete="list" data-persona-texto>
+              <ul class="list-group persona-lista" id="persona-lista" role="listbox" hidden data-persona-lista></ul>
+              <%- include('_error', { errores, nombre: 'id_persona' }) %>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <label for="clase" class="form-label fw-semibold">Clase</label>
+            <select class="form-select<%= campo('clase') %>" id="clase" name="clase">
+              <% ['AUTOMOVIL', 'CAMIONETA', 'CAMION', 'MOTOCICLETA'].forEach((c) => { %><option value="<%= c %>"<%= valores.clase === c ? ' selected' : '' %>><%= f.clase(c) %></option><% }) %>
+            </select>
+            <%- include('_error', { errores, nombre: 'clase' }) %>
+          </div>
+          <div class="col-md-4">
+            <label for="servicio" class="form-label fw-semibold">Servicio</label>
+            <select class="form-select<%= campo('servicio') %>" id="servicio" name="servicio">
+              <% ['PARTICULAR', 'PUBLICO', 'OFICIAL'].forEach((c) => { %><option value="<%= c %>"<%= valores.servicio === c ? ' selected' : '' %>><%= f.servicio(c) %></option><% }) %>
+            </select>
+            <%- include('_error', { errores, nombre: 'servicio' }) %>
+          </div>
+          <div class="col-md-4">
+            <label for="fecha_efectiva" class="form-label fw-semibold">Titular desde</label>
+            <input type="date" class="form-control<%= campo('fecha_efectiva') %>" id="fecha_efectiva" name="fecha_efectiva" value="<%= valores.fecha_efectiva %>">
+            <%- include('_error', { errores, nombre: 'fecha_efectiva' }) %>
+          </div>
+        </div>
+        <% } %>
+        <hr>
+        <div class="d-flex justify-content-end gap-2">
+          <a class="btn btn-outline-secondary" href="<%= edicion ? '/vehiculos/' + vehiculo.idVehiculo : '/vehiculos' %>">Cancelar</a>
+          <button type="submit" class="btn btn-petroleo"><%= edicion ? 'Guardar cambios' : 'Registrar vehículo' %></button>
+        </div>
+      </form>
+    </div>
+  </main>
+<%- include('../parciales/pie') %>

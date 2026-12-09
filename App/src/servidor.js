@@ -3,6 +3,7 @@ const express = require('express');
 const config = require('./config');
 const db = require('./db');
 const formato = require('./formato');
+const { sesion, cargarUsuario, requiereRol } = require('./middleware/sesion');
 
 const app = express();
 const raiz = path.join(__dirname, '..');
@@ -19,7 +20,7 @@ app.use((req, res, next) => {
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'same-origin',
     'Content-Security-Policy':
-      "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'",
+      "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
   });
   next();
 });
@@ -39,7 +40,28 @@ app.get('/salud', async (req, res) => {
   }
 });
 
+// Desde aqui todo es dinamico: detras de Caddy, cookies Secure y sin cache de paginas con datos
+if (config.confiarProxy) app.set('trust proxy', config.confiarProxy);
+app.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+app.use(express.urlencoded({ extended: false, limit: '4kb' }));
+app.use(sesion);
+app.use(cargarUsuario);
+
+app.use('/', require('./rutas/acceso'));
+app.use('/', require('./rutas/inicio'));
 app.use('/', require('./rutas/dashboard'));
+app.use('/', require('./rutas/operaciones'));
+app.use('/', require('./rutas/historial'));
+app.use('/', require('./rutas/alertas'));
+
+// Modulos de administracion: todas sus rutas (lectura y escritura) exigen el rol ADMIN
+app.use('/usuarios', requiereRol('ADMIN'), require('./rutas/usuarios'));
+app.use('/propietarios', requiereRol('ADMIN'), require('./rutas/propietarios'));
+app.use('/vehiculos', requiereRol('ADMIN'), require('./rutas/vehiculos'));
+app.use('/estaciones', requiereRol('ADMIN'), require('./rutas/estaciones'));
 
 app.use((req, res) => {
   res.status(404).render('error', { titulo: 'Página no encontrada', detalle: 'La dirección no existe.' });
