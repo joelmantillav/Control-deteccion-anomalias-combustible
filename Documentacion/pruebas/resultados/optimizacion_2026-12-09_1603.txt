@@ -1,0 +1,370 @@
+Prueba de optimizacion
+Fecha:        2026-12-09 16:03:53 -04
+Version:      v0.5.0-4-g4845cbe
+Operaciones:  61901
+
+################################################################
+# Caso 1 - Reescritura: consumo esperado por vehiculo y mes
+################################################################
+
+=== ANTES: funcion PL/SQL por fila (definicion anterior de la vista)
+
+     FILAS CONSUMO_ESPERADO_TOTAL
+---------- ----------------------
+     11011		  4141920
+Elapsed: 00:00:00.96
+
+Statistics
+----------------------------------------------------------
+      45481  recursive calls
+	183  db block gets
+     197636  consistent gets
+	  0  physical reads
+      83556  redo size
+	701  bytes sent via SQL*Net to client
+	108  bytes received via SQL*Net from client
+	  2  SQL*Net roundtrips to/from client
+      21448  sorts (memory)
+	  0  sorts (disk)
+	  1  rows processed
+
+--- Plan real (el costo de la funcion no aparece en el plan: esta en las "recursive calls" de arriba)
+
+  COUNT(*) SUM(CONSUMO_ESPERADO)
+---------- ---------------------
+     11011		 4141920
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID	dn09hjf3hmw43, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ COUNT(*), SUM(consumo_esperado)
+FROM (	 SELECT x.id_vehiculo,		x.placa,
+x.tipo_vehiculo,	  x.categoria_cilindrada,
+x.cilindrada,	       x.mes,	       x.nro_cargas,
+x.consumo_real, 	 x.esperado_dia,	  x.dias,
+x.esperado_dia * x.dias 				  AS
+consumo_esperado,	   x.consumo_real - x.esperado_dia * x.dias
+	     AS diferencia,	     ROUND((x.consumo_real /
+NULLIF(x.esperado_dia * x.dias, 0) - 1) * 100, 2) AS
+porcentaje_sobre_esperado,	    CASE WHEN x.consumo_real >
+x.esperado_dia * x.dias * 1.5 THEN 'S' ELSE 'N' END AS supera_50
+FROM (SELECT c.id_vehiculo,		     vd.placa,
+vd.tipo_vehiculo,		   vd.categoria_cilindrada,
+     vd.cilindrada,		     c.mes,
+c.nro_cargas,		       c.consumo_real,
+pkg_reglas.f_consumo_esperado_dia(c.i
+
+Plan hash value: 3314586954
+
+-------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation		   | Name		  | Starts | A-Rows |	A-Time	 | Buffers |  OMem |  1Mem | Used-Mem |
+-------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT	   |			  |	 1 |	  1 |00:00:00.88 |     192K|	   |	   |	      |
+|   1 |  SORT AGGREGATE 	   |			  |	 1 |	  1 |00:00:00.88 |     192K|	   |	   |	      |
+|*  2 |   HASH JOIN		   |			  |	 1 |  11011 |00:00:00.04 |     760 |  2546K|  2546K| 1253K (0)|
+|   3 |    JOIN FILTER CREATE	   | :BF0000		  |	 1 |   1614 |00:00:00.01 |	58 |	   |	   |	      |
+|   4 |     MERGE JOIN OUTER	   |			  |	 1 |   1614 |00:00:00.01 |	58 |	   |	   |	      |
+|   5 |      SORT JOIN		   |			  |	 1 |   1614 |00:00:00.01 |	52 | 74752 | 74752 |65536  (0)|
+|*  6 |       HASH JOIN RIGHT OUTER|			  |	 1 |   1614 |00:00:00.01 |	52 |  2546K|  2546K| 1662K (0)|
+|*  7 |        TABLE ACCESS FULL   | REGISTRO_RUAT	  |	 1 |   1513 |00:00:00.01 |	15 |	   |	   |	      |
+|*  8 |        HASH JOIN OUTER	   |			  |	 1 |   1614 |00:00:00.01 |	37 |  1856K|  1856K| 1716K (0)|
+|   9 | 	TABLE ACCESS FULL  | VEHICULO		  |	 1 |   1614 |00:00:00.01 |	15 |	   |	   |	      |
+|  10 | 	TABLE ACCESS FULL  | FICHA_ADUANA	  |	 1 |   1513 |00:00:00.01 |	22 |	   |	   |	      |
+|* 11 |      FILTER		   |			  |   1614 |   1513 |00:00:00.01 |	 6 |	   |	   |	      |
+|* 12 |       SORT JOIN 	   |			  |   1614 |   3748 |00:00:00.01 |	 6 | 73728 | 73728 |	      |
+|  13 |        TABLE ACCESS FULL   | CATEGORIA_CILINDRADA |	 1 |	  5 |00:00:00.01 |	 6 |	   |	   |	      |
+|  14 |    VIEW 		   |			  |	 1 |  11011 |00:00:00.03 |     702 |	   |	   |	      |
+|  15 |     HASH GROUP BY	   |			  |	 1 |  11011 |00:00:00.03 |     702 |  1702K|  1362K| 2166K (0)|
+|  16 |      JOIN FILTER USE	   | :BF0000		  |	 1 |  57390 |00:00:00.01 |     702 |	   |	   |	      |
+|* 17 |       HASH JOIN 	   |			  |	 1 |  57390 |00:00:00.01 |     702 |  4640K|  2561K| 4737K (0)|
+|  18 |        TABLE ACCESS FULL   | CARGA_VEHICULAR	  |	 1 |  60328 |00:00:00.01 |     203 |	   |	   |	      |
+|* 19 |        TABLE ACCESS FULL   | TRANSACCION	  |	 1 |  58726 |00:00:00.01 |     499 |	   |	   |	      |
+-------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - access("V"."ID_VEHICULO"="C"."ID_VEHICULO")
+   6 - access("RU"."ID_VEHICULO"="V"."ID_VEHICULO")
+   7 - filter("RU"."FECHA_BAJA" IS NULL)
+   8 - access("F"."ID_FICHA"="V"."ID_FICHA")
+  11 - filter(("CC"."CC_MAX" IS NULL OR "F"."CILINDRADA"<="CC"."CC_MAX"))
+  12 - access(INTERNAL_FUNCTION("F"."CILINDRADA")>=INTERNAL_FUNCTION("CC"."CC_MIN"))
+       filter(INTERNAL_FUNCTION("F"."CILINDRADA")>=INTERNAL_FUNCTION("CC"."CC_MIN"))
+  17 - access("T"."ID_TRANSACCION"="CV"."ID_TRANSACCION")
+  19 - filter("T"."ESTADO"='APROBADA')
+
+Note
+-----
+   - this is an adaptive plan
+
+
+=== DESPUES: subconsulta escalar por (mes, tipo, categoria) - vista actual
+
+     FILAS CONSUMO_ESPERADO_TOTAL
+---------- ----------------------
+     11011		  4141920
+Elapsed: 00:00:00.09
+
+Statistics
+----------------------------------------------------------
+	555  recursive calls
+	110  db block gets
+       1728  consistent gets
+	  0  physical reads
+      34832  redo size
+	701  bytes sent via SQL*Net to client
+	108  bytes received via SQL*Net from client
+	  2  SQL*Net roundtrips to/from client
+	165  sorts (memory)
+	  0  sorts (disk)
+	  1  rows processed
+
+--- Plan real: en la linea de REGLA, Starts = veces que se resolvio la regla (una por combinacion)
+
+  COUNT(*) SUM(CONSUMO_ESPERADO)
+---------- ---------------------
+     11011		 4141920
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID	70wkr8xf9ym95, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ COUNT(*), SUM(consumo_esperado)
+FROM v_consumo_esperado_vs_real
+
+Plan hash value: 3737553009
+
+--------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation		    | Name		   | Starts | A-Rows |	 A-Time   | Buffers |  OMem |  1Mem | Used-Mem |
+--------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT	    |			   |	  1 |	   1 |00:00:00.05 |    1583 |	    |	    |	       |
+|   1 |  TABLE ACCESS BY INDEX ROWID| REGLA		   |	163 |	 163 |00:00:00.01 |	819 |	    |	    |	       |
+|*  2 |   INDEX UNIQUE SCAN	    | PK_REGLA		   |	163 |	 163 |00:00:00.01 |	656 |	    |	    |	       |
+|   3 |  SORT AGGREGATE 	    |			   |	  1 |	   1 |00:00:00.05 |    1583 |	    |	    |	       |
+|   4 |   MERGE JOIN OUTER	    |			   |	  1 |  11011 |00:00:00.04 |	764 |	    |	    |	       |
+|   5 |    SORT JOIN		    |			   |	  1 |  11011 |00:00:00.03 |	758 |	549K|	457K|  487K (0)|
+|*  6 |     HASH JOIN		    |			   |	  1 |  11011 |00:00:00.02 |	758 |  1744K|  1744K| 1271K (0)|
+|   7 |      JOIN FILTER CREATE     | :BF0000		   |	  1 |	1614 |00:00:00.01 |	 56 |	    |	    |	       |
+|*  8 |       HASH JOIN RIGHT OUTER |			   |	  1 |	1614 |00:00:00.01 |	 56 |  2546K|  2546K| 1656K (0)|
+|*  9 |        TABLE ACCESS FULL    | REGISTRO_RUAT	   |	  1 |	1513 |00:00:00.01 |	 15 |	    |	    |	       |
+|* 10 |        HASH JOIN RIGHT OUTER|			   |	  1 |	1614 |00:00:00.01 |	 41 |  1995K|  1995K| 1606K (0)|
+|  11 | 	TABLE ACCESS FULL   | FICHA_ADUANA	   |	  1 |	1513 |00:00:00.01 |	 22 |	    |	    |	       |
+|  12 | 	NESTED LOOPS	    |			   |	  1 |	1614 |00:00:00.01 |	 19 |	    |	    |	       |
+|  13 | 	 TABLE ACCESS FULL  | VEHICULO		   |	  1 |	1614 |00:00:00.01 |	 15 |	    |	    |	       |
+|* 14 | 	 INDEX UNIQUE SCAN  | PK_TIPO_VEHICULO	   |   1614 |	1614 |00:00:00.01 |	  4 |	    |	    |	       |
+|  15 |      VIEW		    |			   |	  1 |  11011 |00:00:00.02 |	702 |	    |	    |	       |
+|  16 |       HASH GROUP BY	    |			   |	  1 |  11011 |00:00:00.02 |	702 |  1702K|  1362K| 2151K (0)|
+|  17 |        JOIN FILTER USE	    | :BF0000		   |	  1 |  57390 |00:00:00.01 |	702 |	    |	    |	       |
+|* 18 | 	HASH JOIN	    |			   |	  1 |  57390 |00:00:00.01 |	702 |  4640K|  2561K| 4726K (0)|
+|  19 | 	 TABLE ACCESS FULL  | CARGA_VEHICULAR	   |	  1 |  60328 |00:00:00.01 |	203 |	    |	    |	       |
+|* 20 | 	 TABLE ACCESS FULL  | TRANSACCION	   |	  1 |  58726 |00:00:00.01 |	499 |	    |	    |	       |
+|* 21 |    FILTER		    |			   |  11011 |  10336 |00:00:00.01 |	  6 |	    |	    |	       |
+|* 22 |     SORT JOIN		    |			   |  11011 |  25564 |00:00:00.01 |	  6 | 73728 | 73728 |	       |
+|  23 |      TABLE ACCESS FULL	    | CATEGORIA_CILINDRADA |	  1 |	   5 |00:00:00.01 |	  6 |	    |	    |	       |
+--------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - access("R"."ID_REGLA"="PKG_REGLAS"."F_ID_REGLA_VIGENTE"('CONSUMO_ESPERADO',CAST(:B1 AS TIMESTAMP),:B2,:B3))
+   6 - access("V"."ID_VEHICULO"="C"."ID_VEHICULO")
+   8 - access("RU"."ID_VEHICULO"="V"."ID_VEHICULO")
+   9 - filter("RU"."FECHA_BAJA" IS NULL)
+  10 - access("F"."ID_FICHA"="V"."ID_FICHA")
+  14 - access("TV"."ID_TIPO_VEHICULO"="V"."ID_TIPO_VEHICULO")
+  18 - access("T"."ID_TRANSACCION"="CV"."ID_TRANSACCION")
+  20 - filter("T"."ESTADO"='APROBADA')
+  21 - filter(("CC"."CC_MAX" IS NULL OR "F"."CILINDRADA"<="CC"."CC_MAX"))
+  22 - access(INTERNAL_FUNCTION("F"."CILINDRADA")>=INTERNAL_FUNCTION("CC"."CC_MIN"))
+       filter(INTERNAL_FUNCTION("F"."CILINDRADA")>=INTERNAL_FUNCTION("CC"."CC_MIN"))
+
+
+=== Mismo resultado: filas que estan en una version y no en la otra (debe ser 0 y 0)
+
+SOLO_ANTES SOLO_DESPUES
+---------- ------------
+	 0	      0
+
+################################################################
+# Caso 2 - Indice: top 10 de vehiculos por consumo en una semana
+################################################################
+
+=== SIN el indice ix_transaccion_fecha (invisible para el optimizador)
+
+ID_VEHICULO    CONSUMO
+----------- ----------
+	903	 594.7
+	356	 579.3
+       1321	 572.1
+	417	 565.8
+       1364	 514.9
+	236	 509.5
+       1591	 508.7
+       1004	 505.7
+	171	 492.7
+       1525	   475
+Elapsed: 00:00:00.01
+
+Statistics
+----------------------------------------------------------
+	  0  recursive calls
+	  0  db block gets
+	702  consistent gets
+	  0  physical reads
+	  0  redo size
+	861  bytes sent via SQL*Net to client
+	108  bytes received via SQL*Net from client
+	  2  SQL*Net roundtrips to/from client
+	  1  sorts (memory)
+	  0  sorts (disk)
+	 10  rows processed
+
+
+ID_VEHICULO    CONSUMO
+----------- ----------
+	903	 594.7
+	356	 579.3
+       1321	 572.1
+	417	 565.8
+       1364	 514.9
+	236	 509.5
+       1591	 508.7
+       1004	 505.7
+	171	 492.7
+       1525	   475
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID	77jjz2v2w2r67, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ x.* FROM ( SELECT cv.id_vehiculo,
+SUM(t.cantidad_total) AS consumo   FROM transaccion t	JOIN
+carga_vehicular cv ON cv.id_transaccion = t.id_transaccion  WHERE
+t.fecha_hora >= TIMESTAMP '2026-12-01 00:00:00'    AND t.fecha_hora <
+TIMESTAMP '2026-12-08 00:00:00'    AND t.estado = 'APROBADA'  GROUP BY
+cv.id_vehiculo	ORDER BY consumo DESC  FETCH FIRST 10 ROWS ONLY ) x
+
+Plan hash value: 1744437667
+
+------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation		 | Name 	   | Starts | A-Rows |	 A-Time   | Buffers |  OMem |  1Mem | Used-Mem |
+------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT	 |		   |	  1 |	  10 |00:00:00.01 |	702 |	    |	    |	       |
+|   1 |  VIEW			 |		   |	  1 |	  10 |00:00:00.01 |	702 |	    |	    |	       |
+|*  2 |   COUNT STOPKEY 	 |		   |	  1 |	  10 |00:00:00.01 |	702 |	    |	    |	       |
+|   3 |    VIEW 		 |		   |	  1 |	  10 |00:00:00.01 |	702 |	    |	    |	       |
+|*  4 |     SORT ORDER BY STOPKEY|		   |	  1 |	  10 |00:00:00.01 |	702 |  2048 |  2048 | 2048  (0)|
+|   5 |      HASH GROUP BY	 |		   |	  1 |	1342 |00:00:00.01 |	702 |  1186K|  1186K| 1513K (0)|
+|*  6 |       HASH JOIN 	 |		   |	  1 |	2251 |00:00:00.01 |	702 |  1922K|  1922K| 1640K (0)|
+|*  7 |        TABLE ACCESS FULL | TRANSACCION	   |	  1 |	2300 |00:00:00.01 |	499 |	    |	    |	       |
+|   8 |        TABLE ACCESS FULL | CARGA_VEHICULAR |	  1 |  60328 |00:00:00.01 |	203 |	    |	    |	       |
+------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter(ROWNUM<=10)
+   4 - filter(ROWNUM<=10)
+   6 - access("CV"."ID_TRANSACCION"="T"."ID_TRANSACCION")
+   7 - filter(("T"."FECHA_HORA">=TIMESTAMP' 2026-12-01 00:00:00.000000000' AND "T"."ESTADO"='APROBADA' AND
+	      "T"."FECHA_HORA"<TIMESTAMP' 2026-12-08 00:00:00.000000000'))
+
+
+=== CON el indice ix_transaccion_fecha
+
+ID_VEHICULO    CONSUMO
+----------- ----------
+	903	 594.7
+	356	 579.3
+       1321	 572.1
+	417	 565.8
+       1364	 514.9
+	236	 509.5
+       1591	 508.7
+       1004	 505.7
+	171	 492.7
+       1525	   475
+Elapsed: 00:00:00.00
+
+Statistics
+----------------------------------------------------------
+	  0  recursive calls
+	  0  db block gets
+	275  consistent gets
+	  0  physical reads
+	  0  redo size
+	861  bytes sent via SQL*Net to client
+	108  bytes received via SQL*Net from client
+	  2  SQL*Net roundtrips to/from client
+	  1  sorts (memory)
+	  0  sorts (disk)
+	 10  rows processed
+
+
+ID_VEHICULO    CONSUMO
+----------- ----------
+	903	 594.7
+	356	 579.3
+       1321	 572.1
+	417	 565.8
+       1364	 514.9
+	236	 509.5
+       1591	 508.7
+       1004	 505.7
+	171	 492.7
+       1525	   475
+
+PLAN_TABLE_OUTPUT
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SQL_ID	77jjz2v2w2r67, child number 0
+-------------------------------------
+SELECT /*+ GATHER_PLAN_STATISTICS */ x.* FROM ( SELECT cv.id_vehiculo,
+SUM(t.cantidad_total) AS consumo   FROM transaccion t	JOIN
+carga_vehicular cv ON cv.id_transaccion = t.id_transaccion  WHERE
+t.fecha_hora >= TIMESTAMP '2026-12-01 00:00:00'    AND t.fecha_hora <
+TIMESTAMP '2026-12-08 00:00:00'    AND t.estado = 'APROBADA'  GROUP BY
+cv.id_vehiculo	ORDER BY consumo DESC  FETCH FIRST 10 ROWS ONLY ) x
+
+Plan hash value: 757102964
+
+----------------------------------------------------------------------------------------------------------------------------------------------
+| Id  | Operation				  | Name		 | Starts | A-Rows |   A-Time	| Buffers |  OMem |  1Mem | Used-Mem |
+----------------------------------------------------------------------------------------------------------------------------------------------
+|   0 | SELECT STATEMENT			  |			 |	1 |	10 |00:00:00.01 |     275 |	  |	  |	     |
+|   1 |  VIEW					  |			 |	1 |	10 |00:00:00.01 |     275 |	  |	  |	     |
+|*  2 |   COUNT STOPKEY 			  |			 |	1 |	10 |00:00:00.01 |     275 |	  |	  |	     |
+|   3 |    VIEW 				  |			 |	1 |	10 |00:00:00.01 |     275 |	  |	  |	     |
+|*  4 |     SORT ORDER BY STOPKEY		  |			 |	1 |	10 |00:00:00.01 |     275 |  2048 |  2048 | 2048  (0)|
+|   5 |      HASH GROUP BY			  |			 |	1 |   1342 |00:00:00.01 |     275 |  1186K|  1186K| 1498K (0)|
+|*  6 |       HASH JOIN 			  |			 |	1 |   2251 |00:00:00.01 |     275 |  1922K|  1922K| 1581K (0)|
+|   7 |        TABLE ACCESS BY INDEX ROWID BATCHED| TRANSACCION 	 |	1 |   2300 |00:00:00.01 |      72 |	  |	  |	     |
+|*  8 | 	INDEX RANGE SCAN		  | IX_TRANSACCION_FECHA |	1 |   2300 |00:00:00.01 |      18 |	  |	  |	     |
+|   9 |        TABLE ACCESS FULL		  | CARGA_VEHICULAR	 |	1 |  60328 |00:00:00.01 |     203 |	  |	  |	     |
+----------------------------------------------------------------------------------------------------------------------------------------------
+
+Predicate Information (identified by operation id):
+---------------------------------------------------
+
+   2 - filter(ROWNUM<=10)
+   4 - filter(ROWNUM<=10)
+   6 - access("CV"."ID_TRANSACCION"="T"."ID_TRANSACCION")
+   8 - access("T"."FECHA_HORA">=TIMESTAMP' 2026-12-01 00:00:00.000000000' AND "T"."ESTADO"='APROBADA' AND "T"."FECHA_HORA"<TIMESTAMP'
+	      2026-12-08 00:00:00.000000000')
+       filter("T"."ESTADO"='APROBADA')
+
+
+ESTADO_FINAL
+-------------------------------
+ix_transaccion_fecha: VISIBLE
+
+==================== RESUMEN ====================
+Consulta                                                           Tiempo Recursivas      Bloques
+ANTES: funcion PL/SQL por fila (definicion anterior de la vi  00:00:00.96      45481       197636
+DESPUES: subconsulta escalar por (mes, tipo, categoria) - vi  00:00:00.09        555         1728
+SIN el indice ix_transaccion_fecha (invisible para el optimi  00:00:00.01          0          702
+CON el indice ix_transaccion_fecha                            00:00:00.00          0          275
+Filas distintas entre antes y despues: 0 y 0
+ix_transaccion_fecha: VISIBLE
+Errores en la salida: 0
