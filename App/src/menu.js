@@ -49,7 +49,7 @@ const pantallas = [
   },
   {
     id: 'reglas',
-    texto: 'Reglas y precios',
+    texto: 'Reglas',
     ruta: '/reglas',
     descripcion: 'Reglas de detección, cuotas y precios: versiones nuevas desde ahora o una fecha futura, sin cambiar el pasado.',
     roles: ['ADMIN'],

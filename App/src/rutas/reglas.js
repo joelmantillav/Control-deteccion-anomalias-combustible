@@ -16,7 +16,7 @@ const noEncontrada = (res) => res.status(404).render('error', { titulo: 'Regla n
 // ---------- Reglas ----------
 rutas.get('/', async (req, res, next) => {
   try {
-    res.render('reglas/lista', { titulo: 'Reglas y precios', ...(await servicio.listar(req.query)) });
+    res.render('reglas/lista', { titulo: 'Reglas de negocio', ...(await servicio.listar(req.query)) });
   } catch (err) {
     next(err);
   }

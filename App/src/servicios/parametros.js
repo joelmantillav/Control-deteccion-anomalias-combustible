@@ -36,11 +36,34 @@ function ambito(r) {
 }
 const conAmbito = (r) => ({ ...r, ambito: ambito(r) });
 
-const tipoDe = async (codigo) => (await repo.tiposRegla()).find((t) => t.codigo === codigo) || null;
+// Para qué sirve cada tipo de regla, en una frase (la descripción técnica queda en tipo_regla.descripcion).
+const PARA_QUE = {
+  CUOTA_SUBVENCIONADA: 'Cuánto puede cargar un vehículo a precio subvencionado; lo que pase se cobra a precio internacional.',
+  MAX_VEHICULOS_PERSONA: 'Evita que una persona acumule el beneficio de la subvención en muchos vehículos.',
+  MAX_RECIPIENTES_BIDON: 'Limita cuántos recipientes se pueden llenar en una compra en bidón.',
+  CONSUMO_ESPERADO: 'Consumo diario normal de un vehículo; es la referencia para detectar consumos excesivos.',
+  AUTONOMIA_MINIMA: 'Avisa cuando a una estación le quedan pocos días de combustible.',
+  VARIACION_VENTAS: 'Señala estaciones cuyas ventas suben de forma inusual.',
+  EXCESO_VOLUMEN: 'Detecta vehículos que cargan más combustible del normal.',
+  MULTIPLES_ESTACIONES: 'Detecta vehículos que recorren varias estaciones para juntar combustible.',
+  FRECUENCIA_CARGAS: 'Detecta vehículos que cargan demasiadas veces.',
+  TANQUE_EXCEDIDO: 'Detecta cargas que no caben en el tanque del vehículo.',
+  TANQUE_ACUMULADO: 'Detecta vehículos que llenan varias veces su tanque en poco tiempo.',
+  UBICACION_IMPOSIBLE: 'Detecta un vehículo que carga en lugares distantes sin tiempo para viajar (placa clonada).',
+  CONSUMO_VS_ESPERADO: 'Detecta vehículos que consumen mucho más de lo esperado para su tipo y cilindrada.',
+  CONCENTRACION_PROPIETARIO: 'Detecta personas que cargan con muchos vehículos distintos (posible acopio).',
+  BIDON_SIN_PERMISO: 'Impide comprar en bidón sin permiso de la ANH.',
+  BIDON_EXCEDE_PERMISO: 'Detecta compras en bidón que superan lo autorizado en el permiso.',
+  DESBALANCE_YPFB: 'Detecta estaciones que venden más de lo que reciben de YPFB.',
+};
+const tiposRegla = async () => (await repo.tiposRegla())
+  .map((t) => ({ ...t, descripcion: PARA_QUE[t.codigo] || t.descripcion }));
+
+const tipoDe = async (codigo) => (await tiposRegla()).find((t) => t.codigo === codigo) || null;
 
 // ---------- Lista ----------
 async function listar(query) {
-  const tipos = await repo.tiposRegla();
+  const tipos = await tiposRegla();
   const codigo = tipos.some((t) => t.codigo === query.tipo) ? query.tipo : null;
   const cerradas = query.cerradas === 'S';
   const filas = (await repo.listarReglas({ codigo, cerradas })).map(conAmbito);
@@ -115,7 +138,7 @@ async function cerrar(admin, id, body) {
 
 // ---------- Regla para un ambito nuevo ----------
 async function formularioNueva() {
-  const [tipos, catalogos] = await Promise.all([repo.tiposRegla(), repo.catalogosAmbito()]);
+  const [tipos, catalogos] = await Promise.all([tiposRegla(), repo.catalogosAmbito()]);
   return { tipos, catalogos };
 }
 
