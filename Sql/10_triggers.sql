@@ -425,7 +425,7 @@ SHOW ERRORS
 
 -- E2. Registro de cambios en tablas criticas (valores anterior y nuevo en
 --     JSON, usuario de base de datos, usuario de la aplicacion, equipo, IP
---     y modulo). Complementa a Unified Auditing (19_auditoria.sql).
+--     y modulo). Complementa a Unified Auditing (20_auditoria.sql).
 CREATE OR REPLACE TRIGGER trg_aud_regla
   AFTER INSERT OR UPDATE OR DELETE ON regla
   FOR EACH ROW

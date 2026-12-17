@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# 18_seguridad.sh
+# 19_seguridad.sh
 # Seguridad de la base: perfiles, roles por funcion, cuentas con
 # privilegios minimos, duenio sin inicio de sesion, proteccion de datos
 # sensibles, cifrado de red, tareas programadas, claves iniciales de
@@ -17,7 +17,7 @@
 # El contenedor lo ejecuta con "source", como usuario oracle, la primera
 # vez (volumen vacio). Es re-ejecutable: crea lo que falte, ajusta lo que
 # exista y sincroniza las claves con el .env.
-#   docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/18_seguridad.sh
+#   docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/19_seguridad.sh
 # Re-ejecutarlo despues de crear vistas o paquetes nuevos.
 #
 # Cuentas (una por funcion; ninguna es SYS ni el duenio):
@@ -28,13 +28,13 @@
 #   u_auditor       rol_auditor            personas  lee la auditoria y las bitacoras
 #   u_monitor       rol_monitor            servicio  lee vistas de rendimiento (V$)
 #   u_backup        rol_backup             servicio  exporta con Data Pump
-#   u_app           rol_app                servicio  aplicacion: vistas + 6 paquetes de la app
+#   u_app           rol_app                servicio  aplicacion: vistas + 7 paquetes de la app
 #   combustible     (duenio)               sin inicio de sesion (NO AUTHENTICATION)
 # ============================================================
 
 for v in DBA_PWD APP_DB_PWD ANALISTA_PWD AUDITOR_PWD MONITOR_PWD BACKUP_PWD DEMO_PWD ADMIN_APP_PWD; do
   if [ -z "${!v:-}" ]; then
-    echo "[ERROR] 18_seguridad.sh: falta la variable $v (ver .env.example)"
+    echo "[ERROR] 19_seguridad.sh: falta la variable $v (ver .env.example)"
     return 1 2>/dev/null || exit 1
   fi
 done
@@ -50,9 +50,9 @@ done
 # ------------------------------------------------------------
 SQLNET="$(readlink -f "$ORACLE_HOME/network/admin/sqlnet.ora")"
 if [ -f "$SQLNET" ]; then
-  sed -i '/^SQLNET\.ENCRYPTION_/d; /^SQLNET\.CRYPTO_CHECKSUM_/d; /^# Cifrado de red (18_seguridad.sh)/d' "$SQLNET"
+  sed -i '/^SQLNET\.ENCRYPTION_/d; /^SQLNET\.CRYPTO_CHECKSUM_/d; /^# Cifrado de red (19_seguridad.sh)/d' "$SQLNET"
   cat >> "$SQLNET" <<'NET'
-# Cifrado de red (18_seguridad.sh)
+# Cifrado de red (19_seguridad.sh)
 SQLNET.ENCRYPTION_SERVER = REQUESTED
 SQLNET.ENCRYPTION_TYPES_SERVER = (AES256)
 SQLNET.CRYPTO_CHECKSUM_SERVER = REQUESTED
@@ -60,7 +60,7 @@ SQLNET.CRYPTO_CHECKSUM_TYPES_SERVER = (SHA256)
 NET
   echo "Cifrado de red configurado en $SQLNET"
 else
-  echo "[ERROR] 18_seguridad.sh: no existe $SQLNET"
+  echo "[ERROR] 19_seguridad.sh: no existe $SQLNET"
   return 1 2>/dev/null || exit 1
 fi
 
@@ -87,7 +87,7 @@ if [ -f "$LISTENER" ]; then
   done
   echo "Listener escuchando en 0.0.0.0:1521 ($LISTENER)"
 else
-  echo "[ERROR] 18_seguridad.sh: no existe $LISTENER"
+  echo "[ERROR] 19_seguridad.sh: no existe $LISTENER"
   return 1 2>/dev/null || exit 1
 fi
 
@@ -295,7 +295,7 @@ END;
 
 -- Vistas y paquetes del esquema. Se recorre el catalogo para que un
 -- objeto nuevo quede cubierto al re-ejecutar este script.
---   rol_app:               todas las vistas + los 6 paquetes de la aplicacion
+--   rol_app:               todas las vistas + los 7 paquetes de la aplicacion
 --                          (nunca pkg_usuarios ni pkg_transacciones directo).
 --   rol_fiscalizador:      todas las vistas menos las de administracion
 --                          (v_gestion_*: cuentas, personas, alta de flota).
@@ -340,7 +340,8 @@ BEGIN
   END LOOP;
 
   FOR r IN (SELECT COLUMN_VALUE AS paquete FROM TABLE(sys.odcivarchar2list(
-              'PKG_SESION', 'PKG_ACCESO', 'PKG_GESTION', 'PKG_ABASTECIMIENTO', 'PKG_SEGUIMIENTO', 'PKG_FLOTA'))) LOOP
+              'PKG_SESION', 'PKG_ACCESO', 'PKG_GESTION', 'PKG_ABASTECIMIENTO', 'PKG_SEGUIMIENTO', 'PKG_FLOTA',
+              'PKG_PARAMETROS'))) LOOP
     EXECUTE IMMEDIATE 'GRANT EXECUTE ON combustible.' || r.paquete || ' TO rol_app';
   END LOOP;
   EXECUTE IMMEDIATE 'GRANT EXECUTE ON combustible.pkg_transacciones TO rol_operador_estacion';
@@ -666,11 +667,13 @@ BEGIN
   -- Aplicacion
   SELECT COUNT(*) INTO l_n FROM dba_tab_privs
    WHERE grantee = 'ROL_APP' AND privilege = 'EXECUTE'
-     AND table_name IN ('PKG_SESION', 'PKG_ACCESO', 'PKG_GESTION', 'PKG_ABASTECIMIENTO', 'PKG_SEGUIMIENTO', 'PKG_FLOTA');
-  chequear('rol_app ejecuta los 6 paquetes de la aplicacion', l_n = 6);
+     AND table_name IN ('PKG_SESION', 'PKG_ACCESO', 'PKG_GESTION', 'PKG_ABASTECIMIENTO', 'PKG_SEGUIMIENTO', 'PKG_FLOTA',
+              'PKG_PARAMETROS');
+  chequear('rol_app ejecuta los 7 paquetes de la aplicacion', l_n = 7);
   SELECT COUNT(*) INTO l_n FROM dba_tab_privs
    WHERE grantee = 'ROL_APP' AND privilege = 'EXECUTE'
-     AND table_name NOT IN ('PKG_SESION', 'PKG_ACCESO', 'PKG_GESTION', 'PKG_ABASTECIMIENTO', 'PKG_SEGUIMIENTO', 'PKG_FLOTA');
+     AND table_name NOT IN ('PKG_SESION', 'PKG_ACCESO', 'PKG_GESTION', 'PKG_ABASTECIMIENTO', 'PKG_SEGUIMIENTO', 'PKG_FLOTA',
+              'PKG_PARAMETROS');
   chequear('rol_app no ejecuta otros paquetes (pkg_usuarios, pkg_transacciones...)', l_n = 0);
 
   SELECT COUNT(*) INTO l_n FROM dba_objects o
@@ -742,7 +745,7 @@ BEGIN
   chequear('vistas materializadas validas y al dia (FRESH)', l_n = 0);
 
   IF l_falla IS NOT NULL THEN
-    RAISE_APPLICATION_ERROR(-20999, '18_seguridad: ' || l_falla);
+    RAISE_APPLICATION_ERROR(-20999, '19_seguridad: ' || l_falla);
   END IF;
   DBMS_OUTPUT.PUT_LINE('OK    seguridad configurada');
 END;
@@ -765,6 +768,7 @@ DECLARE
   l_op     NUMBER;
   l_est_op NUMBER;
   l_admin  NUMBER;
+  l_comb   NUMBER;
   l_n      NUMBER;
   l_txt    VARCHAR2(64);
   l_falla  VARCHAR2(2000);
@@ -805,19 +809,33 @@ BEGIN
   chequear('operador01 solo ve las ventas de su estacion', l_n = 1);
   SELECT COUNT(DISTINCT id_estacion) INTO l_n FROM combustible.v_ind_control_volumetrico;
   chequear('operador01: los indicadores tambien se limitan a su estacion', l_n = 1);
+  SELECT id_combustible INTO l_comb FROM combustible.v_catalogo_combustible WHERE nombre = 'Gasolina Especial';
+  BEGIN
+    combustible.pkg_parametros.p_nuevo_precio(l_admin, l_comb, 'INTERNACIONAL', 0, NULL, l_n);
+    chequear('con la sesion de operador01, u_app no cambia precios como admin', FALSE);
+  EXCEPTION WHEN OTHERS THEN
+    chequear('con la sesion de operador01, u_app no cambia precios como admin (-20019)', SQLCODE = -20019);
+  END;
 
   combustible.pkg_sesion.p_iniciar(l_admin);
   SELECT COUNT(DISTINCT id_estacion) INTO l_n FROM combustible.v_historial_carga;
   chequear('admin ve operaciones de todas las estaciones (' || l_n || ')', l_n > 1);
   l_txt := SYS_CONTEXT('USERENV', 'CLIENT_IDENTIFIER');
   chequear('CLIENT_IDENTIFIER = usuario de la aplicacion (admin)', l_txt = 'admin');
+  -- Con la sesion del administrador pasa el control de rol y llega a validar el precio (0 no se acepta)
+  BEGIN
+    combustible.pkg_parametros.p_nuevo_precio(l_admin, l_comb, 'INTERNACIONAL', 0, NULL, l_n);
+    chequear('con la sesion de admin, pkg_parametros valida el precio', FALSE);
+  EXCEPTION WHEN OTHERS THEN
+    chequear('con la sesion de admin, pkg_parametros valida el precio (-20038)', SQLCODE = -20038);
+  END;
 
   combustible.pkg_sesion.p_terminar;
   SELECT COUNT(*) INTO l_n FROM combustible.v_historial_carga;
   chequear('al terminar la sesion vuelve a no ver operaciones', l_n = 0);
 
   IF l_falla IS NOT NULL THEN
-    RAISE_APPLICATION_ERROR(-20999, '18_seguridad (acceso por fila): ' || l_falla);
+    RAISE_APPLICATION_ERROR(-20999, '19_seguridad (acceso por fila): ' || l_falla);
   END IF;
   DBMS_OUTPUT.PUT_LINE('OK    control de acceso por fila verificado como u_app');
 END;

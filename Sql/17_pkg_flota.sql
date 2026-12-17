@@ -27,7 +27,7 @@
 --          chasis, NIT, codigo de surtidor), -20035 titularidad (fecha o cambio
 --          concurrente), -20019 quien llama no es un administrador activo.
 -- Se ejecuta despues de 13_pkg_gestion.sql.
--- Los permisos sobre estos objetos los da 18_seguridad.sh (al final).
+-- Los permisos sobre estos objetos los da 19_seguridad.sh (al final).
 -- Autor: Paul Choconi
 -- Fecha: 2026-12-09
 -- ============================================================

@@ -64,6 +64,7 @@ app.use('/usuarios', requiereRol('ADMIN'), require('./rutas/usuarios'));
 app.use('/propietarios', requiereRol('ADMIN'), require('./rutas/propietarios'));
 app.use('/vehiculos', requiereRol('ADMIN'), require('./rutas/vehiculos'));
 app.use('/estaciones', requiereRol('ADMIN'), require('./rutas/estaciones'));
+app.use('/reglas', requiereRol('ADMIN'), require('./rutas/reglas'));
 
 app.use((req, res) => {
   res.status(404).render('error', { titulo: 'Página no encontrada', detalle: 'La dirección no existe.' });

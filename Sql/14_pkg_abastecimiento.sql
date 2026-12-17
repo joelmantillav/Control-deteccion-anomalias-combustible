@@ -29,7 +29,7 @@
 --          -20025 la estacion no maneja ese combustible.
 --          (mas los -20001 a -20007 de pkg_transacciones)
 -- Se ejecuta despues de 07_pkg_transacciones.sql y 13_pkg_gestion.sql.
--- Los permisos sobre estos objetos los da 18_seguridad.sh (al final).
+-- Los permisos sobre estos objetos los da 19_seguridad.sh (al final).
 -- Autor: Paul Choconi
 -- Fecha: 2026-12-09
 -- ============================================================

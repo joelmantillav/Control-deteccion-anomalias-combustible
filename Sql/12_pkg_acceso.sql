@@ -16,7 +16,7 @@
 -- Re-ejecutable (CREATE OR REPLACE). No hace COMMIT ni ROLLBACK
 -- (f_autenticar es autonoma y confirma su propio registro).
 -- Se ejecuta despues de 09_pkg_usuarios.sql.
--- Los permisos sobre estos objetos los da 18_seguridad.sh (al final).
+-- Los permisos sobre estos objetos los da 19_seguridad.sh (al final).
 -- Autor: Paul Choconi
 -- Fecha: 2026-12-08
 -- ============================================================

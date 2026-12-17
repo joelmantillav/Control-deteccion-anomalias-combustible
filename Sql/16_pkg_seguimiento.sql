@@ -19,7 +19,7 @@
 --          -20032 quien llama no es un fiscalizador activo,
 --          -20008 (de pkg_deteccion) alerta inexistente o ya revisada.
 -- Se ejecuta despues de 06_pkg_deteccion.sql.
--- Los permisos sobre estos objetos los da 18_seguridad.sh (al final).
+-- Los permisos sobre estos objetos los da 19_seguridad.sh (al final).
 -- Autor: Paul Choconi
 -- Fecha: 2026-12-09
 -- ============================================================

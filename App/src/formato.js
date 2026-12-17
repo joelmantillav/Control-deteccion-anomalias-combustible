@@ -29,6 +29,7 @@ const mes = new Intl.DateTimeFormat('es-BO', { month: 'long', year: 'numeric', t
 const cantidad = new Intl.NumberFormat('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
 const bs = new Intl.NumberFormat('es-BO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const UNIDADES = { L: 'L', m3: 'm³' };
+const valor = new Intl.NumberFormat('es-BO', { maximumFractionDigits: 4 });
 const titulo = (t) => (t || '').toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 
 module.exports = {
@@ -43,6 +44,8 @@ module.exports = {
   cant: (v, u) => `${cantidad.format(v ?? 0)} ${UNIDADES[u] || u || ''}`.trim(),
   bs: (v) => `Bs ${bs.format(v ?? 0)}`,
   n: (v) => numero.format(v ?? 0),
+  // Valor con sus decimales (reglas y precios); vacio = —
+  dec: (v) => (v === null || v === undefined || v === '' ? '—' : valor.format(v)),
   pct: (v) => `${decimal.format(v ?? 0)} %`,
   fecha: (v) => (v ? fecha.format(v) : '—'),
   fechaHora: (v) => (v ? fechaHora.format(v) : '—'),

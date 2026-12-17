@@ -2,7 +2,7 @@
 -- test_01_integridad.sql
 -- Pruebas de integridad referencial, insercion y actualizacion,
 -- restricciones y reglas de integridad de los triggers (plan: T20 a T27
--- y T36 a T38).
+-- y T36 a T38) y cambio de reglas y precios desde la aplicacion (T41).
 -- Cada comprobacion imprime "Txx OK" o "Txx FALLO -> motivo" y la prueba
 -- sigue con las demas. Todo se deshace al final (ROLLBACK): no deja datos.
 -- Uso: Scripts/pruebas/ejecutar_pruebas.sh
@@ -37,6 +37,13 @@ DECLARE
   l_r      regla%ROWTYPE;
   l_nueva  NUMBER;
   l_codigo tipo_regla.codigo%TYPE;
+  l_admin  NUMBER;
+  l_fisc   NUMBER;
+  l_base   NUMBER;
+  l_valor  NUMBER;
+  l_grav   regla.gravedad%TYPE;
+  l_alert  NUMBER;
+  l_precio NUMBER;
 
   PROCEDURE ok(p_id IN VARCHAR2, p_txt IN VARCHAR2) IS
   BEGIN
@@ -261,6 +268,55 @@ BEGIN
     chequear('T38', 'las operaciones anteriores siguen apuntando a la version original (' || l_n || ')', l_id = l_n);
   EXCEPTION
     WHEN OTHERS THEN fallo('T38', 'crear una version nueva de una regla usada', SQLERRM);
+  END;
+
+  -- T41 Reglas y precios desde la aplicacion (pkg_parametros, solo ADMIN) ----
+  BEGIN
+    pkg_usuarios.p_crear_usuario('tst_t41admin', 'Prueba_2026x', 'ADMIN', p_id_usuario => l_admin);
+    pkg_usuarios.p_crear_usuario('tst_t41fisc', 'Prueba_2026x', 'FISCALIZADOR', p_id_usuario => l_fisc);
+    SELECT id_regla, valor, gravedad, nro_alertas INTO l_base, l_valor, l_grav, l_alert FROM (
+      SELECT id_regla, valor, gravedad, nro_alertas FROM v_gestion_reglas
+       WHERE codigo_regla = 'EXCESO_VOLUMEN' AND estado = 'VIGENTE' AND fecha_fin IS NULL
+       ORDER BY nro_alertas DESC, id_regla)
+     WHERE ROWNUM = 1;
+
+    BEGIN
+      pkg_parametros.p_nueva_version_regla(l_fisc, l_base, l_valor + 5, NULL, l_grav, TRUNC(SYSDATE) + 2, l_nueva);
+      fallo('T41', 'un fiscalizador cambia una regla', 'se acepto (se esperaba -20019)');
+    EXCEPTION WHEN OTHERS THEN
+      chequear('T41', 'un fiscalizador no puede cambiar reglas (-20019)', SQLCODE = -20019);
+    END;
+    BEGIN
+      pkg_parametros.p_nueva_version_regla(l_admin, l_base, l_valor + 5, NULL, l_grav, TRUNC(SYSDATE) - 1, l_nueva);
+      fallo('T41', 'una version hacia atras', 'se acepto (se esperaba -20036)');
+    EXCEPTION WHEN OTHERS THEN
+      chequear('T41', 'una regla no se cambia hacia atras (-20036)', SQLCODE = -20036);
+    END;
+
+    pkg_parametros.p_nueva_version_regla(l_admin, l_base, l_valor + 5, NULL, l_grav, TRUNC(SYSDATE) + 2, l_nueva);
+    SELECT r.* INTO l_r FROM regla r WHERE r.id_regla = l_base;
+    chequear('T41', 'el administrador programa una version nueva y rige desde su fecha',
+             pkg_reglas.f_id_regla_vigente('EXCESO_VOLUMEN', TRUNC(SYSDATE) + 3, l_r.id_tipo_vehiculo,
+               l_r.id_combustible, l_r.id_tipo_periodo, l_r.solo_fronteriza, l_r.id_categoria_cilindrada,
+               l_r.id_departamento) = l_nueva);
+    SELECT COUNT(*) INTO l_n FROM regla WHERE id_regla = l_base AND valor = l_valor AND fecha_fin = TRUNC(SYSDATE) + 2;
+    SELECT COUNT(*) INTO l_id FROM alerta WHERE id_regla = l_base;
+    chequear('T41', 'la version anterior conserva su valor y sus alertas (' || l_alert || ')', l_n = 1 AND l_id = l_alert);
+
+    SELECT MIN(id_regla) INTO l_id FROM v_gestion_reglas WHERE codigo_regla = 'CUOTA_SUBVENCIONADA' AND estado = 'VIGENTE';
+    rechaza('T41', 'dar de baja una cuota (solo se cambia con una version nueva)',
+            'BEGIN pkg_parametros.p_cerrar_regla(' || l_admin || ', ' || l_id || ', NULL); END;', -20039);
+
+    SELECT id_combustible INTO l_id FROM combustible WHERE nombre = 'Diesel Oil';
+    pkg_parametros.p_nuevo_precio(l_admin, l_id, 'INTERNACIONAL', 8.75, TRUNC(SYSDATE) + 2, l_precio);
+    chequear('T41', 'un precio nuevo programado rige desde su fecha y no antes',
+             pkg_reglas.f_id_precio_vigente(l_id, 'INTERNACIONAL', TRUNC(SYSDATE) + 3) = l_precio
+             AND pkg_reglas.f_id_precio_vigente(l_id, 'INTERNACIONAL', SYSTIMESTAMP) <> l_precio);
+    SELECT COUNT(*) INTO l_n FROM bitacora_operacion
+     WHERE usuario_app = 'tst_t41admin' AND tabla IN ('REGLA', 'PRECIO_COMBUSTIBLE');
+    chequear('T41', 'la bitacora registra al administrador en cada cambio (' || l_n || ')', l_n = 4);
+  EXCEPTION
+    WHEN OTHERS THEN fallo('T41', 'cambiar reglas y precios desde la aplicacion', SQLERRM);
   END;
 
   ROLLBACK;

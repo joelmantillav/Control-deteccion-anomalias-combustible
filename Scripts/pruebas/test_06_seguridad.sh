@@ -113,6 +113,12 @@ r=$(como u_analista "$ANALISTA_PWD" <<<"SELECT COUNT(*) FROM combustible.v_histo
 chequear S05 "u_analista no lee vistas con datos personales (historial)" "$(primer "$r")" '^ORA-(00942|01031)$'
 r=$(como u_app "$APP_DB_PWD" <<<"EXEC combustible.pkg_usuarios.p_desbloquear(1)")
 chequear S05 "u_app no ejecuta pkg_usuarios (gestiona cuentas solo por pkg_gestion)" "$(primer "$r")" '^(PLS-00201|ORA-06550)$'
+r=$(como u_app "$APP_DB_PWD" <<<"EXEC combustible.pkg_reglas.p_crear_version_regla('EXCESO_VOLUMEN', NULL, NULL, NULL, NULL, NULL, NULL, 1, NULL, 'BAJA', SYSDATE + 1)")
+chequear S05 "u_app no ejecuta pkg_reglas (cambia reglas solo por pkg_parametros)" "$(primer "$r")" '^(PLS-00201|ORA-06550)$'
+r=$(como u_app "$APP_DB_PWD" <<<"SELECT 'ADMIN=' || MIN(id_usuario) FROM combustible.v_gestion_usuarios WHERE rol = 'ADMIN' AND estado = 'ACTIVO';")
+admin=$(grep -oE 'ADMIN=[0-9]+' <<<"$r" | cut -d= -f2)
+r=$(como u_app "$APP_DB_PWD" <<<"EXEC combustible.pkg_parametros.p_cerrar_regla(${admin:-0}, 1, NULL)")
+chequear S05 "u_app sin la sesion del administrador no cambia reglas en su nombre" "$(primer "$r")" '^ORA-20019$'
 r=$(como u_fiscalizador "$DEMO_PWD" <<<"SELECT COUNT(*) FROM combustible.v_gestion_usuarios;")
 chequear S05 "u_fiscalizador no lee las vistas de administracion" "$(primer "$r")" '^ORA-(00942|01031)$'
 r=$(como u_auditor "$AUDITOR_PWD" <<<"SELECT COUNT(*) FROM unified_audit_trail WHERE ROWNUM <= 5;")

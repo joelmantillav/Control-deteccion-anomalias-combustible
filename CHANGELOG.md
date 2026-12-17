@@ -10,23 +10,32 @@ Corregido, Eliminado), con el número de la PR y el autor.
 ## [Sin publicar]
 
 ### Agregado
-- `Sql/18_seguridad.sh`: seguridad completa. Perfiles `prof_personas` (5 intentos, vence a 90 días, verificación STIG) y
+- `Sql/18_pkg_parametros.sql` y pantalla **Reglas y precios** (`/reglas`, solo ADMIN): el administrador cambia una regla creando
+  una versión nueva (desde ahora o una fecha futura; la anterior se cierra y conserva sus alertas), crea una regla para un ámbito
+  nuevo (p. ej. un umbral por departamento), da de baja reglas de detección y registra precios nuevos. Nada rige hacia atrás y
+  ninguna versión se modifica. `pkg_parametros` vuelve a exigir en la base un administrador activo que sea el usuario de la sesión
+  de la aplicación, y cada cambio queda en la bitácora y en la auditoría unificada. Pruebas T41 y S05 (Joel).
+
+- `Sql/19_seguridad.sh`: seguridad completa. Perfiles `prof_personas` (5 intentos, vence a 90 días, verificación STIG) y
   `prof_servicio`; 8 roles por función con su cuenta (`u_dba`, `u_estacion`, `u_fiscalizador`, `u_analista`, `u_auditor`,
   `u_monitor`, `u_backup`, `u_app`) y sin escritura directa sobre tablas; el analista solo lee vistas sin datos personales; dueño
   `combustible` sin inicio de sesión; documento enmascarado con Data Redaction para fiscalizador y analista; cifrado de red
   AES256/SHA256; tareas programadas (refresco nocturno de vistas materializadas y conciliación semanal); claves de las cuentas
   demo de la aplicación desde el `.env` (Joel).
-- `Sql/18_seguridad.sh`: control de acceso por fila (VPD) con `DBMS_RLS` y el contexto `ctx_combustible`, que solo escribe el nuevo
+- `Sql/19_seguridad.sh`: control de acceso por fila (VPD) con `DBMS_RLS` y el contexto `ctx_combustible`, que solo escribe el nuevo
   `pkg_sesion`: un operador de estación ve únicamente las operaciones, alertas, tanques, recepciones, reclamos y ventas de su
   estación; sin usuario fijado `u_app` no ve filas. La aplicación debe llamar `pkg_sesion.p_iniciar` y `p_terminar` en cada
   pedido; la verificación lo prueba conectada como `u_app` (Joel).
 - `App/src/db.js`: cada consulta fija en Oracle el usuario del pedido (`pkg_sesion`) para el acceso por fila y la auditoría (Joel).
+- `App/`: dashboard con filtro por placa y por rango de fechas: sin placa, ranking de los 10 vehículos con más volumen en
+  el periodo (veces el tanque, carga máxima, estaciones, bloqueos y alertas); con placa, ficha del vehículo, totales y sus
+  operaciones con las reglas que incumplió. Los indicadores 7, 8 y 9 ahora responden al filtro de departamento y estación (Joel).
 - `App/`: dashboard con los 9 indicadores del enunciado (3 por integrante) sobre las vistas `v_ind_*`: filtros por mes,
   departamento, estación, combustible, tipo de vehículo y categoría; comparación con el mes anterior, tendencia, rankings, mapa
   de calor día-hora, panel de situaciones críticas y la decisión que habilita cada indicador. Se conserva el resumen general (Joel).
 - `docker-compose.yml`: la aplicación corre en su propio contenedor junto a la base (`http://localhost:3000`, solo local); los
   scripts de operación la levantan, detienen, esperan y muestran su estado. El compose de producción solo agrega Caddy (Joel).
-- `Sql/19_auditoria.sql`: auditoría unificada con sesiones, inicios fallidos, cuentas y privilegios, recomendaciones CIS, DML sobre
+- `Sql/20_auditoria.sql`: auditoría unificada con sesiones, inicios fallidos, cuentas y privilegios, recomendaciones CIS, DML sobre
   22 tablas críticas, lectura de datos sensibles fuera de la aplicación y toda la actividad de SYS, SYSTEM y `u_dba`; solo SYS la
   administra y la verificación comprueba de punta a punta quién, cuándo, qué objeto y qué operación (Joel).
 - `Sql/05_vistas.sql`: sección G con una vista por cada uno de los 9 indicadores del dashboard (`v_ind_*`) más
@@ -50,8 +59,10 @@ Corregido, Eliminado), con el número de la PR y el autor.
   https://144-33-20-80.sslip.io, 180 comprobaciones en OK en la VM y respaldos programados con `cron` (Joel).
 
 ### Cambiado
+- `Sql/`: la seguridad y la auditoría pasan a `19_seguridad.sh` y `20_auditoria.sql` para que `18_pkg_parametros.sql` se cree
+  antes de dar los permisos (Joel).
 - `Sql/`: los scripts de la aplicación pasan de 13-18 a 12-17 y la seguridad de 12 a 18, al final, porque concentra **todos** los
-  `GRANT` del proyecto (12 a 17 ya no otorgan permisos). Re-ejecutar `18_seguridad.sh` después de crear vistas o paquetes (Joel).
+  `GRANT` del proyecto (12 a 17 ya no otorgan permisos). Re-ejecutar `19_seguridad.sh` después de crear vistas o paquetes (Joel).
 - `Sql/02_tablas.sql`: la tabla `solicitud_operacion` (antes en el script de abastecimiento) pasa a la estructura: 32 tablas y 42
   índices (Joel).
 - Encabezados de los scripts con autor y fecha; `02_tablas.sql` con `SET DEFINE OFF` (Joel).
@@ -66,16 +77,16 @@ Corregido, Eliminado), con el número de la PR y el autor.
 ### Corregido
 - `Sql/05_vistas.sql`: la verificación contaba todas las vistas del esquema y fallaba al re-ejecutarlo sobre una base con los
   scripts 12 a 17 (Joel).
-- Las vistas materializadas quedaban `NEEDS_COMPILE` y algunos paquetes inválidos al terminar la creación: `18_seguridad.sh`
+- Las vistas materializadas quedaban `NEEDS_COMPILE` y algunos paquetes inválidos al terminar la creación: `19_seguridad.sh`
   recompila el esquema, refresca las vistas materializadas y verifica que no quede nada inválido (Joel).
 - `App/src/servidor.js`: la app ignoraba `docker stop` mientras esperaba a Oracle (sin manejador de la señal siendo el proceso 1) y
   Docker la mataba a los 5 minutos; ahora se cierra al instante (Joel).
 - `App/src/db.js`: al crear la base desde cero la app quedaba escuchando sin haberse conectado (el pool se crea sin probar la
   conexión) y la primera petición fallaba; ahora prueba una conexión real y reintenta hasta que exista `u_app` (Joel).
-- `Sql/18_seguridad.sh`: al recrear el contenedor (`docker compose down` y `up`, nueva imagen o nueva VM) el listener quedaba
+- `Sql/19_seguridad.sh`: al recrear el contenedor (`docker compose down` y `up`, nueva imagen o nueva VM) el listener quedaba
   con el nombre del contenedor anterior y nadie podía conectarse por la red, ni la aplicación; ahora escucha en
   `0.0.0.0` dentro del contenedor (fuera sigue publicado solo en `127.0.0.1`) y el compose fija el nombre del equipo (Joel).
-- `Sql/18_seguridad.sh`: con el acceso por fila el respaldo lógico terminaba con `ORA-39181` (datos posiblemente
+- `Sql/19_seguridad.sh`: con el acceso por fila el respaldo lógico terminaba con `ORA-39181` (datos posiblemente
   parciales); `rol_backup` queda como única cuenta exenta de esas políticas (Joel).
 - `App/src/db.js`: tras reiniciar Oracle (por ejemplo en un respaldo físico) la primera petición podía fallar con
   `ORA-01109`; la app vuelve a pedir la conexión una vez (Joel).
@@ -114,11 +125,11 @@ Corregido, Eliminado), con el número de la PR y el autor.
   del servidor con expiración, protección CSRF, cierre de sesión por `POST`, dashboard protegido en `/`, página
   `/inicio` y menú según el rol (`ADMIN`, `OPERADOR`, `FISCALIZADOR`, `ANALISTA`). Nueva variable `SESSION_SECRET` (Paul).
 - `Sql/12_pkg_acceso.sql`: paquete `pkg_acceso` (inicio de sesión y perfil sobre `pkg_usuarios.f_autenticar`). `rol_app`
-  ejecuta solo este paquete, sin acceso a `pkg_usuarios` ni a las tablas de credenciales; `18_seguridad.sh` lo verifica (Paul).
+  ejecuta solo este paquete, sin acceso a `pkg_usuarios` ni a las tablas de credenciales; `19_seguridad.sh` lo verifica (Paul).
 - `App/`: dashboard básico de solo lectura (Node.js 22 + Express + EJS + Chart.js) con 5 indicadores,
   operaciones por mes, alertas por regla, estaciones con más bloqueos, vehículos con más alertas y últimas
   alertas pendientes; contenedor sin root y healthcheck `/salud` (Paul).
-- `Sql/18_seguridad.sh`: rol `rol_app` y cuenta `u_app` que solo leen las vistas del esquema, con su
+- `Sql/19_seguridad.sh`: rol `rol_app` y cuenta `u_app` que solo leen las vistas del esquema, con su
   verificación (Paul).
 - `Despliegue/`: `docker-compose.prod.yml` (app y Caddy) y `Caddyfile` con HTTPS automático por el 443;
   `Scripts/desplegar.sh` y variable `DOMINIO` en `.env.example` (Paul).

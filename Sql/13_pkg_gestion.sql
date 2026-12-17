@@ -24,7 +24,7 @@
 --          -20019 quien llama no es un administrador activo.
 --          (mas los -20013, -20014 y -20015 de pkg_usuarios)
 -- Se ejecuta despues de 12_pkg_acceso.sql.
--- Los permisos sobre estos objetos los da 18_seguridad.sh (al final).
+-- Los permisos sobre estos objetos los da 19_seguridad.sh (al final).
 -- Autor: Paul Choconi
 -- Fecha: 2026-12-09
 -- ============================================================

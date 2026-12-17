@@ -1,5 +1,5 @@
 -- ============================================================
--- 19_auditoria.sql
+-- 20_auditoria.sql
 -- Auditoria unificada (Unified Auditing) del proyecto: quien, cuando,
 -- desde donde, sobre que objeto y que operacion.
 -- Autor: Joel Mantilla
@@ -20,14 +20,14 @@
 -- Proteccion: el registro vive en el esquema AUDSYS (solo lectura, no se
 -- puede modificar con DML). Solo AUDIT_ADMIN (SYS) cambia politicas o
 -- purga; rol_auditor lee con AUDIT_VIEWER. Ninguna cuenta operativa tiene
--- AUDIT_ADMIN ni privilegios ANY (lo verifica 18_seguridad.sh y este script).
+-- AUDIT_ADMIN ni privilegios ANY (lo verifica 19_seguridad.sh y este script).
 --
 -- La aplicacion fija CLIENT_IDENTIFIER (usuario de la app) con
 -- pkg_usuarios.p_fijar_contexto: queda en UNIFIED_AUDIT_TRAIL.CLIENT_IDENTIFIER
 -- y en bitacora_operacion.usuario_app.
 --
 -- Re-ejecutable: desactiva y vuelve a crear las politicas propias.
--- Se ejecuta despues de 18_seguridad.sh (las cuentas ya existen).
+-- Se ejecuta despues de 19_seguridad.sh (las cuentas ya existen).
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 SET DEFINE OFF
@@ -209,7 +209,7 @@ BEGIN
   chequear('un UPDATE revertido queda en la auditoria con quien, cuando, objeto y CLIENT_IDENTIFIER', l_n >= 1);
 
   IF l_falla IS NOT NULL THEN
-    RAISE_APPLICATION_ERROR(-20999, '19_auditoria: ' || l_falla);
+    RAISE_APPLICATION_ERROR(-20999, '20_auditoria: ' || l_falla);
   END IF;
   DBMS_OUTPUT.PUT_LINE('OK    auditoria configurada');
 END;

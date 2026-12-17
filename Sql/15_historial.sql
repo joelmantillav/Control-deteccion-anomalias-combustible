@@ -12,7 +12,7 @@
 -- para OPERADOR (solo su estacion), ADMIN y FISCALIZADOR; esa separacion
 -- la aplica la aplicacion en cada consulta y en cada ruta.
 -- Re-ejecutable (CREATE OR REPLACE). Se ejecuta despues de 14_pkg_abastecimiento.sql.
--- Los permisos sobre estos objetos los da 18_seguridad.sh (al final).
+-- Los permisos sobre estos objetos los da 19_seguridad.sh (al final).
 -- Autor: Paul Choconi
 -- Fecha: 2026-12-09
 -- ============================================================

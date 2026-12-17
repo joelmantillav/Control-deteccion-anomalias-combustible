@@ -845,7 +845,7 @@ BEGIN
     END LOOP;
   END LOOP;
 
-  -- Usuarios de la aplicacion (clave aleatoria; 18_seguridad.sh fija las claves demo)
+  -- Usuarios de la aplicacion (clave aleatoria; 19_seguridad.sh fija las claves demo)
   pkg_usuarios.p_crear_usuario('admin', 'Tmp' || DBMS_RANDOM.STRING('x', 16) || '7z', 'ADMIN', p_id_usuario => l_dummy);
   FOR u IN 1 .. 6 LOOP
     pkg_usuarios.p_crear_usuario('fiscal' || LPAD(u, 2, '0'), 'Tmp' || DBMS_RANDOM.STRING('x', 16) || '7z',

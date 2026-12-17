@@ -22,8 +22,9 @@ de datos está vacío (primera creación o `Scripts/reconstruir.sh`). Los `.sh` 
 | `15_historial.sql` | Vista `v_resumen_alertas_dia` y verificación de los agregados del historial (sin datos personales) para el rol `ANALISTA` | Sí |
 | `16_pkg_seguimiento.sql` | Paquete `pkg_seguimiento` (revisión de alertas por el fiscalizador) y vistas `v_catalogo_regla_alerta` y `v_resumen_alerta_estado` | Sí |
 | `17_pkg_flota.sql` | Paquete `pkg_flota` (vehículos, titularidad, estaciones y surtidores; solo ADMIN) y 7 vistas de lectura | Sí |
-| `18_seguridad.sh` | **Seguridad**: perfiles, 8 roles y cuentas con privilegios mínimos (todos los `GRANT` del proyecto), dueño sin inicio de sesión, documento enmascarado (Data Redaction), cifrado de red, tareas programadas y claves de las cuentas demo de la aplicación. Al final recompila el esquema y refresca las vistas materializadas | Sí |
-| `19_auditoria.sql` | **Auditoría unificada**: sesiones, inicios fallidos, cuentas y privilegios, recomendaciones CIS, DML sobre tablas críticas, lectura de datos sensibles y actividad administrativa | Sí |
+| `18_pkg_parametros.sql` | Paquete `pkg_parametros` (reglas y precios desde la aplicación; solo ADMIN): versión nueva desde ahora o una fecha futura, regla para un ámbito nuevo, baja de reglas de detección y precio nuevo; nunca modifica una versión ni cambia el pasado. 6 vistas de lectura | Sí |
+| `19_seguridad.sh` | **Seguridad**: perfiles, 8 roles y cuentas con privilegios mínimos (todos los `GRANT` del proyecto), dueño sin inicio de sesión, documento enmascarado (Data Redaction), cifrado de red, tareas programadas y claves de las cuentas demo de la aplicación. Al final recompila el esquema y refresca las vistas materializadas | Sí |
+| `20_auditoria.sql` | **Auditoría unificada**: sesiones, inicios fallidos, cuentas y privilegios, recomendaciones CIS, DML sobre tablas críticas, lectura de datos sensibles y actividad administrativa | Sí |
 
 Cada script termina con una verificación que falla con `-20999` si algo no cuadra, y los paquetes incluyen pruebas
 que se deshacen al terminar.
@@ -32,23 +33,23 @@ Re-ejecutar un script re-ejecutable sobre la base ya creada:
 
 ```bash
 echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/06_pkg_deteccion.sql
-docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/18_seguridad.sh
+docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/19_seguridad.sh
 ```
 
-**Permisos.** Solo `18_seguridad.sh` hace `GRANT`, y va al final para cubrir todos los objetos. `CREATE OR REPLACE`
+**Permisos.** Solo `19_seguridad.sh` hace `GRANT`, y va al final para cubrir todos los objetos. `CREATE OR REPLACE`
 conserva los permisos, así que re-ejecutar un script de paquetes o vistas no los pierde; pero si se crea una vista o un
-paquete **nuevo**, hay que volver a ejecutar `18_seguridad.sh` para que los roles lo reciban.
+paquete **nuevo**, hay que volver a ejecutar `19_seguridad.sh` para que los roles lo reciban.
 
 Aplicar los paquetes de la aplicación (12 a 17) sobre una base que ya existe, sin perder el volumen:
 
 ```bash
-for f in 12_pkg_acceso 13_pkg_gestion 14_pkg_abastecimiento 15_historial 16_pkg_seguimiento 17_pkg_flota; do
+for f in 12_pkg_acceso 13_pkg_gestion 14_pkg_abastecimiento 15_historial 16_pkg_seguimiento 17_pkg_flota 18_pkg_parametros; do
   echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/$f.sql
 done
-docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/18_seguridad.sh
+docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/19_seguridad.sh
 ```
 
-La verificación de `13_pkg_gestion.sql`, `14_pkg_abastecimiento.sql`, `16_pkg_seguimiento.sql` y `17_pkg_flota.sql` crea
+La verificación de `13_pkg_gestion.sql`, `14_pkg_abastecimiento.sql`, `16_pkg_seguimiento.sql`, `17_pkg_flota.sql` y `18_pkg_parametros.sql` crea
 datos de prueba dentro de un `SAVEPOINT` y los deshace: no deja datos.
 
 ## Qué usa la aplicación
@@ -66,7 +67,7 @@ y ejecuta solo estos paquetes:
 | Historial | — | `v_historial_carga`; agregados para ANALISTA: `v_resumen_operaciones_dia`, `v_resumen_reglas_dia`, `v_resumen_alertas_dia` |
 | Alertas (FISCALIZADOR revisa) | `pkg_seguimiento` | `v_alerta_detalle`, `v_alertas_pendientes`, `v_resumen_alerta_estado` |
 
-**Acceso por fila (VPD).** `18_seguridad.sh` aplica políticas `DBMS_RLS` a `transaccion`, `alerta`, `recepcion_combustible`,
+**Acceso por fila (VPD).** `19_seguridad.sh` aplica políticas `DBMS_RLS` a `transaccion`, `alerta`, `recepcion_combustible`,
 `tanque_estacion`, `reclamo_calidad` y las dos vistas materializadas. Para `u_app` el filtro depende del usuario de la aplicación
 fijado en el contexto `ctx_combustible`: un `OPERADOR` solo ve las filas de **su estación** (también en historial, alertas e
 indicadores, porque las vistas leen esas tablas); los demás roles ven todo; **sin usuario fijado no ve ninguna fila**. Por eso

@@ -2,8 +2,8 @@
 
 Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerencial (punto 3.8).
 
-> **Estado:** completa. Acceso con sesión y menú por rol; gestión de usuarios, propietarios, vehículos, estaciones y
-> surtidores (`ADMIN`); registro de abastecimientos con ficha de ticket (`OPERADOR`); historial con el alcance de cada rol;
+> **Estado:** completa. Acceso con sesión y menú por rol; gestión de usuarios, propietarios, vehículos, estaciones,
+> surtidores, reglas y precios (`ADMIN`); registro de abastecimientos con ficha de ticket (`OPERADOR`); historial con el alcance de cada rol;
 > seguimiento y revisión de alertas (`FISCALIZADOR`), y el dashboard con los 9 indicadores del equipo. La interfaz es para
 > escritorio.
 
@@ -16,6 +16,7 @@ Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerenci
 | Dashboard | `src/rutas/dashboard.js` | `GET /` (solo `ADMIN`, `FISCALIZADOR` y `ANALISTA`) |
 | Usuarios | `src/rutas/usuarios.js`, `src/servicios/usuarios.js`, `src/repositorio/usuarios.js` | Listado, alta, edición, estados y contraseña (solo `ADMIN`) |
 | Abastecimientos | `src/rutas/operaciones.js`, `src/servicios/operaciones.js`, `src/repositorio/operaciones.js` | Formulario (solo `OPERADOR`) y ficha de ticket (`ADMIN`, `FISCALIZADOR` y `OPERADOR`) |
+| Reglas y precios | `src/rutas/reglas.js`, `src/servicios/parametros.js`, `src/repositorio/parametros.js`, `public/js/reglas.js` | Versiones nuevas de reglas, reglas para un ámbito nuevo, bajas y precios, siempre desde ahora o una fecha futura (solo `ADMIN`; la base lo vuelve a comprobar en `pkg_parametros`) |
 | Vehículos y estaciones | `src/rutas/vehiculos.js`, `src/rutas/estaciones.js`, `src/servicios/vehiculos.js`, `src/servicios/estaciones.js`, `src/repositorio/flota.js` | Altas, ediciones, titularidad, estaciones y surtidores (solo `ADMIN`) |
 | Alertas | `src/rutas/alertas.js`, `src/servicios/alertas.js`, `src/repositorio/alertas.js` | Bandeja, detalle y revisión de alertas (`FISCALIZADOR` revisa, `ADMIN` consulta, `ANALISTA` ve cifras) |
 | Historial | `src/rutas/historial.js`, `src/servicios/historial.js`, `src/repositorio/historial.js` | Historial individual (`OPERADOR`, `ADMIN`, `FISCALIZADOR`) y resúmenes (`ANALISTA`) |
@@ -25,7 +26,7 @@ Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerenci
 | Autenticación | `src/servicios/acceso.js`, `src/repositorio/acceso.js` | Llama a `combustible.pkg_acceso` (que usa `pkg_usuarios.f_autenticar`) |
 | Dashboard (servicio) | `src/servicios/dashboard.js` | Valida los filtros, arma los 9 indicadores y la comparación con el mes anterior, y reutiliza el resultado 60 s (`CACHE_SEGUNDOS`) |
 | Dashboard (repositorio) | `src/repositorio/dashboard.js` | Consultas **solo a vistas**: las `v_ind_*` de cada indicador, `v_situaciones_criticas` y, para el resumen general, `v_rendimiento_estacion`, `v_resumen_anomalias`, `v_ranking_vehiculos_alertas`, `v_alertas_pendientes` y `mv_ventas_estacion_dia` |
-| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/`, `views/abastecimientos/`, `views/operaciones/`, `views/historial/`, `views/alertas/`, `views/vehiculos/`, `views/estaciones/` | Una carpeta por módulo; `parciales/` tiene la cabecera, el pie, la paginación y la comparación de periodos del dashboard |
+| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/`, `views/abastecimientos/`, `views/operaciones/`, `views/historial/`, `views/alertas/`, `views/vehiculos/`, `views/estaciones/`, `views/reglas/` | Una carpeta por módulo; `parciales/` tiene la cabecera, el pie, la paginación y la comparación de periodos del dashboard |
 | Salud | `GET /salud` | Responde `ok` si la base contesta; sin sesión, lo usa el healthcheck del contenedor |
 
 Bootstrap y Chart.js se sirven desde `node_modules` (sin CDN) y las páginas no tienen scripts ni estilos en línea,
@@ -62,7 +63,7 @@ para cumplir la política de seguridad de contenido.
 
 | Rol | Entra a | Pantalla inicial |
 |---|---|---|
-| `ADMIN` | `/inicio`, el dashboard `/`, `/historial`, `/alertas` (consulta), `/usuarios`, `/propietarios`, `/vehiculos` y `/estaciones` | `/` |
+| `ADMIN` | `/inicio`, el dashboard `/`, `/historial`, `/alertas` (consulta), `/usuarios`, `/propietarios`, `/vehiculos`, `/estaciones` y `/reglas` (reglas y precios) | `/` |
 | `FISCALIZADOR` | `/inicio`, el dashboard `/`, `/historial` y `/alertas` (revisa) | `/` |
 | `ANALISTA` | `/inicio`, el dashboard `/`, `/historial` y `/alertas` (solo cifras agregadas) | `/` |
 | `OPERADOR` | `/inicio`, `/abastecimientos/nuevo` y `/historial` de su estación (el dashboard muestra todas las estaciones, por eso `/` le da 403) | `/inicio` |
@@ -111,7 +112,7 @@ operador solo ve su estación aunque una consulta olvide filtrar, y la auditorí
 
 ## Probar el acceso en local
 
-**1. Cuenta de prueba.** `Sql/18_seguridad.sh` fija la clave de `admin` (`ADMIN_APP_PWD` del `.env`) y la de una cuenta
+**1. Cuenta de prueba.** `Sql/19_seguridad.sh` fija la clave de `admin` (`ADMIN_APP_PWD` del `.env`) y la de una cuenta
 por rol: `fiscal01`, `analista01` y `operador01` (`DEMO_PWD`). Los demás usuarios sintéticos (`fiscal02`, `operador02`...)
 quedan con claves aleatorias que nadie conoce. Para entrar con uno de ellos hay que fijar una clave (mínimo 10 caracteres,
 con letra y número). Se pasa por una variable de entorno de la terminal, **nunca en un archivo del repositorio ni escrita
@@ -345,7 +346,7 @@ vez, gana la primera revisión confirmada y la segunda ve el aviso «ya fue aten
 ```bash
 echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/12_pkg_acceso.sql
 echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/16_pkg_seguimiento.sql
-docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/18_seguridad.sh
+docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/19_seguridad.sh
 ```
 
 `16_pkg_seguimiento.sql` crea el paquete y las vistas `v_catalogo_regla_alerta` y `v_resumen_alerta_estado` y se autoverifica dentro de un `SAVEPOINT`. Es re-ejecutable.
@@ -384,7 +385,7 @@ los registros nuevos: el formulario del operador no lo ofrece y, si alguien lo e
 ```bash
 echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/12_pkg_acceso.sql
 echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/17_pkg_flota.sql
-docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/18_seguridad.sh
+docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/19_seguridad.sh
 ```
 
 `17_pkg_flota.sql` crea las vistas `v_catalogo_tipo_vehiculo`, `v_catalogo_combustible`, `v_catalogo_municipio`, `v_gestion_vehiculos`,

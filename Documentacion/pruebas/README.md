@@ -35,7 +35,7 @@ alertas, auditoría, acceso y privilegios, recuperación de información, consul
 
 | Tipo de prueba | Archivo | Códigos |
 |---|---|---|
-| Integridad referencial, inserción y actualización, restricciones | `test_01_integridad.sql` | T20–T27, T36–T38 |
+| Integridad referencial, inserción y actualización, restricciones | `test_01_integridad.sql` | T20–T27, T36–T38, T41 |
 | Reglas de negocio (precios, cuotas, bidón, tickets) y rendimiento del registro | `test_02_operaciones.sql` | T01–T11, T18, T31, T34, T35, P01 |
 | Generación de alertas y bloqueos | `test_03_alertas.sql` | T12–T17, T19, T28–T30, T32, T33, T40 |
 | Consultas analíticas e invariantes del modelo | `test_04_consultas.sql` | C01–C09, I1–I9 |
