@@ -14,6 +14,10 @@
   };
   const conFiltroVehiculo = fl.tipo || fl.categoria;
   const conFiltroEstacion = fl.depto || fl.idEstacion || fl.combustible;
+  const ubicacionTxt = fl.idEstacion
+    ? (opciones.estaciones.find((e) => e.id === fl.idEstacion) || {}).nombre
+    : fl.depto;
+  const det = locals.detalle;
 %>
 <main class="container-xl py-4">
 
@@ -30,6 +34,7 @@
       <a href="#consumo">Consumo</a> ·
       <a href="#estaciones">Estaciones</a> ·
       <a href="#alertas">Alertas</a> ·
+      <% if (individual) { %><a href="#vehiculos">Vehículos</a> ·<% } %>
       <a href="#resumen">Resumen general</a>
     </nav>
   </div>
@@ -94,7 +99,27 @@
           <% }) %>
         </select>
       </div>
-      <div class="col-6 col-md-4 col-lg-12 d-flex gap-2 justify-content-lg-end">
+    </div>
+    <div class="row g-2 align-items-end mt-1">
+      <% if (individual) { %>
+      <div class="col-12 col-md-4 col-lg-2">
+        <label class="form-label small mb-1" for="f-placa">Placa</label>
+        <input class="form-control form-control-sm<%= fl.placaInvalida ? ' is-invalid' : '' %>" id="f-placa" name="placa"
+               value="<%= fl.placa || '' %>" maxlength="15" placeholder="Todas" autocomplete="off" spellcheck="false">
+        <% if (fl.placaInvalida) { %><div class="invalid-feedback">Solo letras, números y guion (3 a 15).</div><% } %>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <label class="form-label small mb-1" for="f-desde">Desde</label>
+        <input class="form-control form-control-sm" type="date" id="f-desde" name="desde" value="<%= fl.desde %>"
+               min="<%= periodo.desde %>" max="<%= periodo.hasta %>">
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <label class="form-label small mb-1" for="f-hasta">Hasta</label>
+        <input class="form-control form-control-sm" type="date" id="f-hasta" name="hasta" value="<%= fl.hasta %>"
+               min="<%= periodo.desde %>" max="<%= periodo.hasta %>">
+      </div>
+      <% } %>
+      <div class="col d-flex gap-2 justify-content-end">
         <button class="btn btn-sm btn-petroleo" type="submit">Aplicar</button>
         <a class="btn btn-sm btn-outline-secondary" href="/">Limpiar</a>
       </div>
@@ -102,7 +127,10 @@
     <p class="text-secondary small mt-2 mb-0">
       Indicadores de <strong><%= mesTxt %></strong><%= periodo.parcial ? ' (mes en curso, incompleto)' : '' %>
       comparados con <%= periodo.anterior ? f.mesClave(periodo.anterior).toLowerCase() : 'el mes anterior (no hay datos)' %>.
-      Vehículo y categoría filtran los indicadores 1 y 2; departamento, estación y combustible filtran 4, 5, 6 y las situaciones críticas.
+      Vehículo y categoría filtran los indicadores 1 y 2; departamento y estación filtran 4 a 9 y las situaciones críticas;
+      combustible filtra 4, 5 y 6.
+      <% if (individual) { %>Placa y fechas (del <%= f.fecha(new Date(fl.desde + 'T12:00:00')) %> al <%= f.fecha(new Date(fl.hasta + 'T12:00:00')) %>)
+      se aplican al <a href="#vehiculos">detalle por vehículo</a>.<% } %>
     </p>
   </form>
 
@@ -373,7 +401,7 @@
   <section id="alertas" class="mb-4" aria-labelledby="t-alertas">
     <div class="grupo-indicadores">
       <h2 class="h5 mb-0" id="t-alertas">Alertas, bloqueos y control</h2>
-      <span class="text-secondary small">Indicadores 7 a 9 · Paul Choconi · todas las estaciones</span>
+      <span class="text-secondary small">Indicadores 7 a 9 · Paul Choconi · <%= porUbicacion ? ubicacionTxt : 'todas las estaciones' %></span>
     </div>
 
     <!-- 7 -->
@@ -480,6 +508,99 @@
       <p class="decision">Para decidir en qué días y horas reforzar los controles y la presencia de fiscalizadores en las estaciones.</p>
     </article>
   </section>
+
+  <!-- ===================== Detalle por vehiculo (placa y rango de fechas) ===================== -->
+  <% if (individual && det) { %>
+  <section id="vehiculos" class="mb-4" aria-labelledby="t-vehiculos">
+    <div class="grupo-indicadores">
+      <h2 class="h5 mb-0" id="t-vehiculos">Detalle por vehículo</h2>
+      <span class="text-secondary small">
+        Del <%= f.fecha(new Date(fl.desde + 'T12:00:00')) %> al <%= f.fecha(new Date(fl.hasta + 'T12:00:00')) %><%= fl.rangoPorDefecto ? ' (últimos ' + 30 + ' días con datos)' : '' %>
+      </span>
+    </div>
+
+    <% if (det.ranking) { %>
+    <article class="panel mb-3" aria-labelledby="t-ranking-vehiculos">
+      <h3 class="h6" id="t-ranking-vehiculos">Vehículos con mayor volumen cargado en el periodo</h3>
+      <p class="text-secondary small mb-2">
+        Volumen de las cargas aprobadas<%= conFiltroEstacion || conFiltroVehiculo ? ', con los filtros de ubicación, combustible, tipo y categoría elegidos' : '' %>.
+        Escriba una placa en los filtros para ver sus operaciones.
+      </p>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>#</th><th>Placa</th><th>Tipo</th><th>Categoría</th><th class="text-end">Tanque</th><th class="text-end">Cargas</th>
+            <th class="text-end">Bloqueadas</th><th class="text-end">Volumen</th><th class="text-end">Veces el tanque</th>
+            <th class="text-end">Carga máx.</th><th class="text-end">Estaciones</th><th class="text-end">Alertas</th></tr></thead>
+          <tbody>
+            <% det.ranking.forEach((r) => { const veces = r.CAPACIDAD_TANQUE ? r.VOLUMEN / r.CAPACIDAD_TANQUE : null; %>
+            <tr>
+              <td><%= r.PUESTO %></td>
+              <td><a href="?<%= new URLSearchParams({ placa: r.PLACA, desde: fl.desde, hasta: fl.hasta }).toString() %>#vehiculos"><%= r.PLACA %></a></td>
+              <td><%= f.tipoVehiculo(r.TIPO_VEHICULO) %></td><td><%= f.categoria(r.CATEGORIA_CILINDRADA || 'SIN_FICHA') %></td>
+              <td class="text-end"><%= r.CAPACIDAD_TANQUE ? f.cant(r.CAPACIDAD_TANQUE, r.UNIDAD) : '—' %></td>
+              <td class="text-end"><%= f.n(r.CARGAS) %></td>
+              <td class="text-end <%= r.BLOQUEADAS > 0 ? 'variacion-mala' : '' %>"><%= f.n(r.BLOQUEADAS) %></td>
+              <td class="text-end fw-semibold"><%= f.cant(r.VOLUMEN, r.UNIDAD) %></td>
+              <td class="text-end"><%= veces === null ? '—' : f.d1(veces) %></td>
+              <td class="text-end"><%= f.cant(r.CARGA_MAXIMA, r.UNIDAD) %></td>
+              <td class="text-end"><%= f.n(r.ESTACIONES) %></td>
+              <td class="text-end <%= r.ALERTAS > 0 ? 'variacion-mala' : '' %>"><%= f.n(r.ALERTAS) %></td>
+            </tr>
+            <% }) %>
+            <% if (!det.ranking.length) { %><tr><td colspan="12" class="text-secondary small">Sin cargas en este periodo para los filtros elegidos.</td></tr><% } %>
+          </tbody>
+        </table>
+      </div>
+    </article>
+    <% } else if (det.noEncontrado) { %>
+    <div class="panel mb-3"><p class="mb-0">No hay ningún vehículo con la placa <strong><%= fl.placa %></strong>.
+      <a href="?<%= new URLSearchParams({ desde: fl.desde, hasta: fl.hasta }).toString() %>#vehiculos">Ver el ranking</a>.</p></div>
+    <% } else { const v = det.ficha, r = det.resumen; %>
+    <article class="panel mb-3" aria-labelledby="t-ficha-vehiculo">
+      <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+        <h3 class="h6 mb-1" id="t-ficha-vehiculo">Vehículo <%= v.PLACA %> <span class="text-secondary fw-normal">(<%= v.PAIS_PLACA %>)</span></h3>
+        <a class="small" href="?<%= new URLSearchParams({ desde: fl.desde, hasta: fl.hasta }).toString() %>#vehiculos">Volver al ranking</a>
+      </div>
+      <p class="small text-secondary mb-3">
+        <%= f.tipoVehiculo(v.TIPO_VEHICULO) %><%= v.MARCA ? ' · ' + v.MARCA + ' ' + v.MODELO + (v.ANIO_FABRICACION ? ' ' + v.ANIO_FABRICACION : '') : '' %>
+        · <%= v.CILINDRADA ? f.n(v.CILINDRADA) + ' cc (' + f.categoria(v.CATEGORIA_CILINDRADA) + ')' : 'sin ficha de Aduana' %>
+        · tanque <%= v.CAPACIDAD_TANQUE ? f.n(v.CAPACIDAD_TANQUE) : '—' %><%= v.COMBUSTIBLE_FICHA ? ' · ' + v.COMBUSTIBLE_FICHA : '' %>
+        · <%= v.CON_BENEFICIO === 'S' ? 'con beneficio' : 'sin beneficio' %> · propietario: <%= v.PROPIETARIO || '—' %>
+        <% if (det.otros) { %><br>Hay <%= det.otros %> vehículo(s) más con esta placa en otro país.<% } %>
+      </p>
+      <div class="row g-3 mb-3 text-center">
+        <div class="col-6 col-md-2"><div class="valor-indicador"><%= f.n(r.CARGAS) %></div><div class="small text-secondary">operaciones</div></div>
+        <div class="col-6 col-md-2"><div class="valor-indicador <%= r.BLOQUEADAS > 0 ? 'variacion-mala' : '' %>"><%= f.n(r.BLOQUEADAS) %></div><div class="small text-secondary">bloqueadas</div></div>
+        <div class="col-6 col-md-2"><div class="valor-indicador"><%= f.cant(r.VOLUMEN, r.UNIDAD) %></div><div class="small text-secondary">volumen aprobado</div></div>
+        <div class="col-6 col-md-2"><div class="valor-indicador"><%= v.CAPACIDAD_TANQUE && r.VOLUMEN ? f.d1(r.VOLUMEN / v.CAPACIDAD_TANQUE) : '—' %></div><div class="small text-secondary">veces el tanque</div></div>
+        <div class="col-6 col-md-2"><div class="valor-indicador"><%= f.n(r.ESTACIONES) %></div><div class="small text-secondary">estaciones</div></div>
+        <div class="col-6 col-md-2"><div class="valor-indicador <%= r.ALERTAS > 0 ? 'variacion-mala' : '' %>"><%= f.n(r.ALERTAS) %></div><div class="small text-secondary">alertas</div></div>
+      </div>
+      <div class="table-responsive tabla-limitada">
+        <table class="table table-sm align-middle mb-0">
+          <caption class="small">Operaciones del periodo, la más reciente primero<%= det.operaciones.length === 100 ? ' (se muestran las últimas 100)' : '' %></caption>
+          <thead><tr><th>Fecha y hora</th><th>Ticket</th><th>Estación</th><th>Combustible</th><th class="text-end">Cantidad</th><th>Estado</th><th>Alertas</th></tr></thead>
+          <tbody>
+            <% det.operaciones.forEach((o) => { %>
+            <tr>
+              <td class="text-nowrap"><%= o.FECHA_HORA %></td>
+              <td><a href="/operaciones/<%= o.NRO_TICKET %>"><%= f.ticket(o.NRO_TICKET) %></a></td>
+              <td><%= o.ESTACION %> <span class="text-secondary small">(<%= o.DEPARTAMENTO %>)</span></td>
+              <td><%= o.COMBUSTIBLE %></td>
+              <td class="text-end"><%= f.cant(o.CANTIDAD_TOTAL, o.UNIDAD) %></td>
+              <td><span class="badge <%= o.ESTADO === 'BLOQUEADA' ? 'text-bg-danger' : 'text-bg-light' %>"><%= f.titulo(o.ESTADO) %></span></td>
+              <td class="small"><%= o.ALERTAS.length ? o.ALERTAS.map(f.regla).join(', ') : '—' %></td>
+            </tr>
+            <% }) %>
+            <% if (!det.operaciones.length) { %><tr><td colspan="7" class="text-secondary small">Sin operaciones en este periodo.</td></tr><% } %>
+          </tbody>
+        </table>
+      </div>
+    </article>
+    <% } %>
+    <p class="decision">Para decidir a qué vehículos investigar o fiscalizar: los que cargan muchas veces su tanque, en varias estaciones o con cargas bloqueadas en el periodo.</p>
+  </section>
+  <% } %>
 
   <!-- ===================== Resumen general (todo el periodo) ===================== -->
   <section id="resumen" aria-labelledby="t-resumen">

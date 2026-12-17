@@ -24,6 +24,12 @@ function condiciones(f, columnas) {
 }
 
 const POR_ESTACION = { depto: 'departamento', idEstacion: 'id_estacion', combustible: 'combustible' };
+// Alertas y operaciones (v_alerta_detalle, v_historial_carga): las alertas no tienen combustible
+const POR_UBICACION = { depto: 'departamento', idEstacion: 'id_estacion' };
+
+// Rango de fechas ('YYYY-MM-DD', ambos incluidos) sobre una columna de fecha y hora
+const EN_RANGO = (columna) =>
+  `${columna} >= TO_DATE(:desde, 'YYYY-MM-DD') AND ${columna} < TO_DATE(:hasta, 'YYYY-MM-DD') + 1`;
 
 // ---------- Opciones de los filtros (tipo y categoria salen de las filas de consumo) ----------
 async function opciones() {
@@ -290,7 +296,230 @@ function franjasDelMes(f) {
      WHERE mes = ${MES}`, { mes: f.mes });
 }
 
+// ---------- 7, 8 y 9 filtrados por departamento o estacion ----------
+// Las vistas v_ind_anomalias_regla, v_ind_gestion_alertas y v_ind_comportamiento_temporal agregan
+// todas las estaciones. Con un filtro de ubicacion se hace el mismo calculo sobre las vistas de
+// detalle (v_alerta_detalle, v_historial_carga) restringidas a esa ubicacion; sin filtro, ambas
+// formas dan el mismo resultado (comprobado contra las vistas v_ind_*).
+const MES_DETECCION = "TRUNC(CAST(fecha_deteccion AS DATE), 'MM')";
+
+function serieAnomaliasFiltrada(f) {
+  const c = condiciones(f, POR_UBICACION);
+  return consultar(`
+    SELECT TO_CHAR(${MES_DETECCION}, 'YYYY-MM')                              AS mes,
+           COUNT(*)                                                        AS total,
+           SUM(CASE WHEN estado_transaccion = 'BLOQUEADA' THEN 1 ELSE 0 END) AS bloqueadas
+      FROM combustible.v_alerta_detalle
+     WHERE 1 = 1${c.sql}
+     GROUP BY ${MES_DETECCION} ORDER BY 1`, c.binds);
+}
+
+function reglasDelMesFiltrada(f) {
+  const c = condiciones(f, POR_UBICACION);
+  return consultar(`
+    SELECT codigo_regla, bloqueante, total, en_cargas_bloqueadas, porcentaje_bloqueo,
+           participacion_porcentaje, variacion_porcentaje, puesto
+      FROM (SELECT mes, codigo_regla, bloqueante, total, en_cargas_bloqueadas,
+                   ROUND(en_cargas_bloqueadas / total * 100, 2)                   AS porcentaje_bloqueo,
+                   ROUND(RATIO_TO_REPORT(total) OVER (PARTITION BY mes) * 100, 2) AS participacion_porcentaje,
+                   ROUND((total / NULLIF(LAG(total) OVER (PARTITION BY codigo_regla ORDER BY mes), 0) - 1) * 100, 2)
+                                                                                  AS variacion_porcentaje,
+                   RANK() OVER (PARTITION BY mes ORDER BY total DESC)             AS puesto
+              FROM (SELECT ${MES_DETECCION} AS mes, codigo_regla, MAX(bloqueante) AS bloqueante,
+                           COUNT(*) AS total,
+                           SUM(CASE WHEN estado_transaccion = 'BLOQUEADA' THEN 1 ELSE 0 END) AS en_cargas_bloqueadas
+                      FROM combustible.v_alerta_detalle
+                     WHERE 1 = 1${c.sql}
+                     GROUP BY ${MES_DETECCION}, codigo_regla))
+     WHERE mes = ${MES}
+     ORDER BY puesto, codigo_regla`, { mes: f.mes, ...c.binds });
+}
+
+function serieGestionFiltrada(f) {
+  const c = condiciones(f, POR_UBICACION);
+  return consultar(`
+    SELECT TO_CHAR(${MES_DETECCION}, 'YYYY-MM')                                  AS mes,
+           COUNT(*)                                                            AS total,
+           SUM(CASE WHEN estado_gestion <> 'PENDIENTE' THEN 1 ELSE 0 END)      AS revisadas,
+           SUM(CASE WHEN estado_gestion = 'DESCARTADA' THEN 1 ELSE 0 END)      AS descartadas,
+           SUM(CASE WHEN estado_gestion = 'PENDIENTE' THEN 1 ELSE 0 END)       AS pendientes,
+           SUM(CASE WHEN estado_gestion = 'PENDIENTE'
+                     AND fecha_deteccion < SYSTIMESTAMP - INTERVAL '7' DAY THEN 1 ELSE 0 END) AS pendientes_7
+      FROM combustible.v_alerta_detalle
+     WHERE 1 = 1${c.sql}
+     GROUP BY ${MES_DETECCION} ORDER BY 1`, c.binds);
+}
+
+function gestionDelMesFiltrada(f) {
+  const c = condiciones(f, POR_UBICACION);
+  return consultar(`
+    SELECT gravedad, total, pendientes, atendidas, descartadas, porcentaje_revisadas,
+           porcentaje_falsos_positivos, horas_promedio_revision, pendientes_mas_7_dias,
+           porcentaje_revisadas_mes_anterior
+      FROM (SELECT mes, gravedad, total, pendientes, atendidas, descartadas,
+                   ROUND((atendidas + descartadas) / total * 100, 2)                AS porcentaje_revisadas,
+                   ROUND(descartadas / NULLIF(atendidas + descartadas, 0) * 100, 2) AS porcentaje_falsos_positivos,
+                   horas_promedio_revision, pendientes_mas_7_dias,
+                   LAG(ROUND((atendidas + descartadas) / total * 100, 2))
+                     OVER (PARTITION BY gravedad ORDER BY mes)                      AS porcentaje_revisadas_mes_anterior
+              FROM (SELECT ${MES_DETECCION} AS mes, gravedad, COUNT(*) AS total,
+                           SUM(CASE WHEN estado_gestion = 'PENDIENTE'  THEN 1 ELSE 0 END) AS pendientes,
+                           SUM(CASE WHEN estado_gestion = 'ATENDIDA'   THEN 1 ELSE 0 END) AS atendidas,
+                           SUM(CASE WHEN estado_gestion = 'DESCARTADA' THEN 1 ELSE 0 END) AS descartadas,
+                           ROUND(AVG((CAST(fecha_revision AS DATE) - CAST(fecha_deteccion AS DATE)) * 24), 1)
+                                                                                          AS horas_promedio_revision,
+                           SUM(CASE WHEN estado_gestion = 'PENDIENTE'
+                                     AND fecha_deteccion < SYSTIMESTAMP - INTERVAL '7' DAY THEN 1 ELSE 0 END)
+                                                                                          AS pendientes_mas_7_dias
+                      FROM combustible.v_alerta_detalle
+                     WHERE 1 = 1${c.sql}
+                     GROUP BY ${MES_DETECCION}, gravedad))
+     WHERE mes = ${MES}
+     ORDER BY CASE gravedad WHEN 'ALTA' THEN 1 WHEN 'MEDIA' THEN 2 ELSE 3 END`, { mes: f.mes, ...c.binds });
+}
+
+// Operaciones por mes, dia de la semana y hora, y cuantas tuvieron al menos una alerta
+const FRANJAS_FILTRADAS = (where) => `
+  SELECT TRUNC(CAST(h.fecha_hora AS DATE), 'MM')                                          AS mes,
+         TRUNC(CAST(h.fecha_hora AS DATE)) - TRUNC(CAST(h.fecha_hora AS DATE), 'IW') + 1 AS dia_semana,
+         EXTRACT(HOUR FROM h.fecha_hora)                                                  AS hora,
+         COUNT(*)                                                                         AS operaciones,
+         COUNT(a.id_transaccion)                                                          AS operaciones_con_alerta,
+         SUM(CASE WHEN a.id_transaccion IS NOT NULL AND h.estado = 'BLOQUEADA' THEN 1 ELSE 0 END) AS bloqueadas
+    FROM combustible.v_historial_carga h
+    LEFT JOIN (SELECT DISTINCT id_transaccion FROM combustible.v_alerta_detalle
+                WHERE id_transaccion IS NOT NULL) a ON a.id_transaccion = h.id_transaccion
+   WHERE 1 = 1${where}
+   GROUP BY TRUNC(CAST(h.fecha_hora AS DATE), 'MM'),
+            TRUNC(CAST(h.fecha_hora AS DATE)) - TRUNC(CAST(h.fecha_hora AS DATE), 'IW') + 1,
+            EXTRACT(HOUR FROM h.fecha_hora)`;
+
+function serieTemporalFiltrada(f) {
+  const c = condiciones(f, { depto: 'h.departamento', idEstacion: 'h.id_estacion' });
+  return consultar(`
+    SELECT TO_CHAR(mes, 'YYYY-MM') AS mes, SUM(operaciones) AS operaciones, SUM(operaciones_con_alerta) AS con_alerta
+      FROM (${FRANJAS_FILTRADAS(c.sql)})
+     GROUP BY mes ORDER BY mes`, c.binds);
+}
+
+function franjasDelMesFiltrada(f) {
+  const c = condiciones(f, { depto: 'h.departamento', idEstacion: 'h.id_estacion' });
+  return consultar(`
+    SELECT dia_semana, hora, operaciones, operaciones_con_alerta, bloqueadas,
+           ROUND(operaciones_con_alerta / operaciones * 100, 2)  AS tasa_alerta_porcentaje,
+           RANK() OVER (ORDER BY operaciones_con_alerta DESC)    AS puesto
+      FROM (${FRANJAS_FILTRADAS(`${c.sql} AND h.fecha_hora >= ${MES} AND h.fecha_hora < ADD_MONTHS(${MES}, 1)`)})`,
+  { mes: f.mes, ...c.binds });
+}
+
+// ---------- Detalle por vehiculo en un rango de fechas (datos individuales: no para el ANALISTA) ----------
+// Filtros de las operaciones: ubicacion, combustible, tipo y categoria. Los vehiculos extranjeros
+// sin ficha no tienen categoria: la opcion SIN_FICHA los busca por categoria vacia.
+function condicionesVehiculo(f) {
+  const { categoria, ...resto } = f;
+  const c = condiciones(resto, {
+    depto: 'departamento', idEstacion: 'id_estacion', combustible: 'combustible', tipo: 'tipo_vehiculo',
+  });
+  if (categoria === 'SIN_FICHA') c.sql += ' AND categoria_cilindrada IS NULL';
+  else if (categoria) { c.sql += ' AND categoria_cilindrada = :categoria'; c.binds.categoria = categoria; }
+  return c;
+}
+
+// Ranking de vehiculos por volumen aprobado en el rango (desafio del examen: "top 10 en 30 dias")
+function rankingVehiculosRango(f, limite = 10) {
+  const c = condicionesVehiculo(f);
+  return consultar(`
+    SELECT r.puesto, r.placa, vd.tipo_vehiculo, vd.categoria_cilindrada, vd.capacidad_tanque, r.unidad,
+           r.cargas, r.bloqueadas, r.volumen, r.carga_maxima, r.estaciones,
+           (SELECT COUNT(*) FROM combustible.v_alerta_detalle a
+             WHERE a.id_vehiculo = r.id_vehiculo AND ${EN_RANGO('a.fecha_hora_transaccion')}) AS alertas
+      FROM (SELECT id_vehiculo, placa, MAX(unidad) AS unidad, COUNT(*) AS cargas,
+                   SUM(CASE WHEN estado = 'BLOQUEADA' THEN 1 ELSE 0 END)              AS bloqueadas,
+                   SUM(CASE WHEN estado = 'APROBADA' THEN cantidad_total ELSE 0 END)  AS volumen,
+                   MAX(cantidad_total)                                                AS carga_maxima,
+                   COUNT(DISTINCT id_estacion)                                        AS estaciones,
+                   RANK() OVER (ORDER BY SUM(CASE WHEN estado = 'APROBADA' THEN cantidad_total ELSE 0 END) DESC)
+                                                                                      AS puesto
+              FROM combustible.v_historial_carga
+             WHERE tipo_transaccion = 'VEHICULAR' AND ${EN_RANGO('fecha_hora')}${c.sql}
+             GROUP BY id_vehiculo, placa) r
+      JOIN combustible.v_vehiculo_detalle vd ON vd.id_vehiculo = r.id_vehiculo
+     WHERE r.puesto <= :limite
+     ORDER BY r.puesto, r.placa`, { desde: f.desde, hasta: f.hasta, limite, ...c.binds });
+}
+
+// La placa es unica por pais: puede haber mas de un vehiculo con la misma placa
+function fichasVehiculo(placa) {
+  return consultar(`
+    SELECT id_vehiculo, placa, pais_placa, es_extranjero, tipo_vehiculo, marca, modelo, anio_fabricacion,
+           cilindrada, categoria_cilindrada, capacidad_tanque, combustible_ficha, propietario, con_beneficio
+      FROM combustible.v_vehiculo_detalle
+     WHERE placa = :placa
+     ORDER BY pais_placa`, { placa });
+}
+
+// Las operaciones del vehiculo se buscan por placa y pais (columnas de la vista) y no por
+// id_vehiculo: con el acceso por fila activo, el filtro por id_vehiculo de v_historial_carga
+// tarda unos 450 ms y el de placa y pais unos 50 ms (mismo resultado: la placa es unica por pais).
+const DEL_VEHICULO = 'placa = :placa AND pais_placa = :pais';
+const bindsVehiculo = (v, f) => ({ placa: v.PLACA, pais: v.PAIS_PLACA, desde: f.desde, hasta: f.hasta });
+
+// Totales del vehiculo en el rango (todas sus operaciones, sin otros filtros)
+async function resumenVehiculoRango(v, f) {
+  const [[r], [a]] = await Promise.all([
+    consultar(`
+      SELECT COUNT(*)                                                                  AS cargas,
+             NVL(SUM(CASE WHEN estado = 'BLOQUEADA' THEN 1 ELSE 0 END), 0)             AS bloqueadas,
+             NVL(SUM(CASE WHEN estado = 'APROBADA' THEN cantidad_total ELSE 0 END), 0) AS volumen,
+             MAX(cantidad_total)                                                       AS carga_maxima,
+             COUNT(DISTINCT id_estacion)                                               AS estaciones,
+             MAX(unidad)                                                               AS unidad
+        FROM combustible.v_historial_carga
+       WHERE ${DEL_VEHICULO} AND ${EN_RANGO('fecha_hora')}`, bindsVehiculo(v, f)),
+    consultar(`
+      SELECT COUNT(*) AS alertas
+        FROM combustible.v_alerta_detalle
+       WHERE id_vehiculo = :idVehiculo AND ${EN_RANGO('fecha_hora_transaccion')}`,
+    { idVehiculo: v.ID_VEHICULO, desde: f.desde, hasta: f.hasta }),
+  ]);
+  return { ...r, ALERTAS: a.ALERTAS };
+}
+
+// Operaciones del vehiculo con las reglas que incumplio cada una. Se leen por separado y se unen
+// aqui: unidas en una sola consulta, el optimizador elige un plan mucho peor con el acceso por fila.
+async function operacionesVehiculoRango(v, f, limite = 100) {
+  const [operaciones, alertas] = await Promise.all([
+    consultar(`
+      SELECT id_transaccion, nro_ticket, TO_CHAR(fecha_hora, 'YYYY-MM-DD HH24:MI') AS fecha_hora, estacion,
+             departamento, combustible, unidad, cantidad_total, estado
+        FROM combustible.v_historial_carga
+       WHERE ${DEL_VEHICULO} AND ${EN_RANGO('fecha_hora')}
+       ORDER BY fecha_hora DESC
+       FETCH FIRST :limite ROWS ONLY`, { ...bindsVehiculo(v, f), limite }),
+    consultar(`
+      SELECT id_transaccion, codigo_regla
+        FROM combustible.v_alerta_detalle
+       WHERE id_vehiculo = :idVehiculo AND ${EN_RANGO('fecha_hora_transaccion')}
+       ORDER BY codigo_regla`, { idVehiculo: v.ID_VEHICULO, desde: f.desde, hasta: f.hasta }),
+  ]);
+  const porOperacion = new Map();
+  for (const al of alertas) {
+    porOperacion.set(al.ID_TRANSACCION, [...(porOperacion.get(al.ID_TRANSACCION) || []), al.CODIGO_REGLA]);
+  }
+  return operaciones.map((o) => ({ ...o, ALERTAS: porOperacion.get(o.ID_TRANSACCION) || [] }));
+}
+
 module.exports = {
+  serieAnomaliasFiltrada,
+  reglasDelMesFiltrada,
+  serieGestionFiltrada,
+  gestionDelMesFiltrada,
+  serieTemporalFiltrada,
+  franjasDelMesFiltrada,
+  rankingVehiculosRango,
+  fichasVehiculo,
+  resumenVehiculoRango,
+  operacionesVehiculoRango,
   opciones,
   indicadores,
   operacionesPorMes,

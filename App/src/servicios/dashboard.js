@@ -4,6 +4,10 @@
 // y cada combinacion de filtros tiene su propia copia en memoria.
 const repo = require('../repositorio/dashboard');
 const config = require('../config');
+const { texto, fechaValida } = require('../validacion');
+
+const DIAS_RANGO = 30; // rango por defecto del detalle de vehiculos: los ultimos 30 dias con datos
+const PLACA = /^[A-Z0-9-]{3,15}$/;
 
 const MAX_COPIAS = 50;
 const copias = new Map(); // clave -> { hasta, datos }
@@ -37,6 +41,7 @@ function leerFiltros(q, op) {
     mesPorDefecto = op.meses[op.meses.length - 2]; // ultimo mes completo: compara meses enteros
   }
   const idEstacion = Number(q.estacion);
+  const placa = texto(q.placa, 15).toUpperCase();
   return {
     mes: elegido(q.mes, op.meses) || mesPorDefecto,
     depto: elegido(q.depto, op.departamentos),
@@ -44,7 +49,37 @@ function leerFiltros(q, op) {
     combustible: elegido(q.combustible, op.combustibles),
     tipo: elegido(q.tipo, op.tipos),
     categoria: elegido(q.categoria, op.categorias),
+    placa: PLACA.test(placa) ? placa : null,
+    placaInvalida: Boolean(placa) && !PLACA.test(placa),
+    ...leerRango(q, op.hasta),
   };
+}
+
+// Rango de fechas del detalle de vehiculos. Por defecto, los ultimos 30 dias con datos; si llega
+// al reves se invierte.
+const sumarDias = (dia, n) => new Date(Date.parse(`${dia}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+
+function leerRango(q, ultimoDia) {
+  const hoy = new Date().toISOString().slice(0, 10);
+  const fin = ultimoDia || hoy;
+  let hasta = fechaValida(q.hasta) || fin;
+  let desde = fechaValida(q.desde) || sumarDias(hasta, 1 - DIAS_RANGO);
+  if (desde > hasta) [desde, hasta] = [hasta, desde];
+  return { desde, hasta, rangoPorDefecto: !fechaValida(q.desde) && !fechaValida(q.hasta) };
+}
+
+// Detalle por vehiculo: sin placa, ranking de los vehiculos con mas volumen en el rango; con placa,
+// su ficha, sus totales y sus operaciones (con las alertas de cada una)
+async function detalleVehiculos(f) {
+  if (!f.placa) return { ranking: await repo.rankingVehiculosRango(f) };
+  const fichas = await repo.fichasVehiculo(f.placa);
+  if (!fichas.length) return { noEncontrado: true };
+  const v = fichas[0];
+  const [resumen, operaciones] = await Promise.all([
+    repo.resumenVehiculoRango(v, f),
+    repo.operacionesVehiculoRango(v, f),
+  ]);
+  return { ficha: v, otros: fichas.length - 1, resumen, operaciones };
 }
 
 // ---------- Ayudas para comparar periodos ----------
@@ -91,10 +126,12 @@ function mapaDeCalor(franjas) {
 async function armar(rol, f, op, consumo) {
   const individual = rol !== 'ANALISTA';
   const anterior = op.meses[op.meses.indexOf(f.mes) - 1] || null;
+  // 7, 8 y 9: con departamento o estacion se calculan sobre el detalle de esa ubicacion
+  const porUbicacion = f.depto !== null || f.idEstacion !== null;
 
   const [
     resumen, porMes, estaciones, vehiculos, pendientes, criticas,
-    s3, p3, s4, r4, n5, r5, s6, r6, s7, d7, s8, d8, s9, d9,
+    s3, p3, s4, r4, n5, r5, s6, r6, s7, d7, s8, d8, s9, d9, detalle,
   ] = await Promise.all([
     repo.indicadores(),
     repo.operacionesPorMes(),
@@ -106,9 +143,13 @@ async function armar(rol, f, op, consumo) {
     repo.serieVolumetrico(f), repo.rankingVolumetrico(f),
     repo.nivelesAutonomia(f), repo.rankingAutonomia(f),
     repo.serieVentas(f), repo.rankingVentas(f),
-    repo.serieAnomalias(), repo.reglasDelMes(f),
-    repo.serieGestion(), repo.gestionDelMes(f),
-    repo.serieTemporal(), repo.franjasDelMes(f),
+    porUbicacion ? repo.serieAnomaliasFiltrada(f) : repo.serieAnomalias(),
+    porUbicacion ? repo.reglasDelMesFiltrada(f) : repo.reglasDelMes(f),
+    porUbicacion ? repo.serieGestionFiltrada(f) : repo.serieGestion(),
+    porUbicacion ? repo.gestionDelMesFiltrada(f) : repo.gestionDelMes(f),
+    porUbicacion ? repo.serieTemporalFiltrada(f) : repo.serieTemporal(),
+    porUbicacion ? repo.franjasDelMesFiltrada(f) : repo.franjasDelMes(f),
+    individual ? detalleVehiculos(f) : null,
   ]);
 
   // 1 y 2: filtro por tipo y categoria y agrupacion por mes sobre las filas ya leidas
@@ -143,6 +184,8 @@ async function armar(rol, f, op, consumo) {
     vehiculos,
     pendientes,
     criticas,
+    porUbicacion,
+    detalle,
     ind: {
       sobreEsperado: { ...comparar(s1, f.mes, anterior, (s) => div(s.SOBRE_50, s.VEHICULOS)), filas: r1,
         vehiculos: fila(s1, f.mes)?.VEHICULOS ?? 0, sobre50: fila(s1, f.mes)?.SOBRE_50 ?? 0 },
