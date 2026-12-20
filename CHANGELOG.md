@@ -9,7 +9,9 @@ Corregido, Eliminado), con el número de la PR y el autor.
 
 ## [Sin publicar]
 
-Candidata a v0.6.0. Este hito integra la aplicación web por roles, el dashboard con filtros,
+## [0.6.0] - 2026-12-20
+
+Este hito integra la aplicación web por roles, el dashboard con filtros,
 la administración de reglas y precios y el despliegue en OCI. Las evidencias incluyen
 199 comprobaciones aprobadas en la ejecución local del 17 de diciembre.
 
@@ -218,6 +220,7 @@ Base de datos en Docker completa hasta el punto 3.4 del enunciado, y estructura 
 - `docker-compose.yml` y primeros scripts SQL del modelo (Jared).
 - Investigación comparativa del problema (LG4) y primer modelo E-R (LG5) (Joel, 2026-10-15).
 
-[Sin publicar]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/compare/v0.4.1...working
+[Sin publicar]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/compare/v0.6.0...working
+[0.6.0]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v0.6.0
 [0.4.1]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v0.4.1
 [0.4.0]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v0.4.0

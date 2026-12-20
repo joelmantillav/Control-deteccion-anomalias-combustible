@@ -30,7 +30,7 @@ sección 5 del enunciado; el entregable 18 es este repositorio.
 | 3.6 Seguridad | [Sql/19_seguridad.sh](Sql/19_seguridad.sh) · [Documentacion/seguridad/](Documentacion/seguridad/) | 12 | Base lista; falta la matriz |
 | 3.7 Interfaz gráfica | [App/](App/) | 10 | App lista; faltan capturas |
 | 3.8 Dashboard | [App/](App/) (9 indicadores: vistas `v_ind_*` de [Sql/05_vistas.sql](Sql/05_vistas.sql)) | 11 | Dashboard listo; falta la justificación |
-| 3.9 SQL y PL/SQL | [Sql/04](Sql/04_pkg_reglas.sql) a [Sql/17](Sql/17_pkg_flota.sql): 10 paquetes, 52 vistas (una por indicador del dashboard), 2 vistas materializadas, 29 triggers | 7 | Base lista; falta el informe |
+| 3.9 SQL y PL/SQL | [Sql/04](Sql/04_pkg_reglas.sql) a [Sql/18](Sql/18_pkg_parametros.sql): 11 paquetes (más `pkg_sesion` en [Sql/19](Sql/19_seguridad.sh)), 58 vistas (una por indicador del dashboard), 2 vistas materializadas, 29 triggers | 7 | Base lista; falta el informe |
 | 3.10 Auditoría | [Sql/20_auditoria.sql](Sql/20_auditoria.sql) · [Documentacion/seguridad/](Documentacion/seguridad/) | 13 | Base lista; falta la evidencia |
 | 3.11 Monitoreo y optimización | [Documentacion/pruebas/](Documentacion/pruebas/) | 14 | [Resultados de monitoreo y optimización](Documentacion/pruebas/resultados/) disponibles, con mediciones locales y en OCI |
 | 4 Repositorio y trabajo colaborativo | Este repositorio · [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [pull requests](https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/pulls?q=is%3Apr) | 18 | En curso |
