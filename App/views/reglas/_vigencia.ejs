@@ -1,0 +1,18 @@
+<%# Vigencia de un cambio: desde ahora o desde una fecha futura (nunca hacia atras).
+    Parametros: id (prefijo de los ids), campo (nombre del campo de fecha), v (valores), errores, que (texto) %>
+<% const fechaCampo = v[campo] || ''; const conFecha = v.vigencia === 'fecha'; %>
+<fieldset class="mb-0" data-vigencia>
+  <legend class="form-label fw-semibold fs-6 mb-1"><%= que %></legend>
+  <div class="form-check form-check-inline">
+    <input class="form-check-input" type="radio" name="vigencia" id="<%= id %>-ahora" value="ahora"<%= conFecha ? '' : ' checked' %>>
+    <label class="form-check-label" for="<%= id %>-ahora">Desde ahora</label>
+  </div>
+  <div class="form-check form-check-inline">
+    <input class="form-check-input" type="radio" name="vigencia" id="<%= id %>-fecha" value="fecha"<%= conFecha ? ' checked' : '' %>>
+    <label class="form-check-label" for="<%= id %>-fecha">Desde el día</label>
+  </div>
+  <input type="date" class="form-control d-inline-block w-auto<%= errores[campo] ? ' is-invalid' : '' %>" name="<%= campo %>"
+         id="<%= id %>-dia" value="<%= fechaCampo %>" aria-label="Fecha desde la que rige"<%= conFecha ? '' : ' disabled' %> data-vigencia-fecha>
+  <% if (errores[campo]) { %><div class="invalid-feedback d-block"><%= errores[campo] %></div><% } %>
+  <div class="form-text">No se puede elegir una fecha pasada: lo ya registrado se sigue juzgando con lo que regía en su momento.</div>
+</fieldset>

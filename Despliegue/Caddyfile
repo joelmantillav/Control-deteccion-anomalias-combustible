@@ -1,0 +1,16 @@
+# Proxy inverso con HTTPS automatico (Let's Encrypt).
+# Solo se publica el 443: Caddy obtiene el certificado con el desafio TLS-ALPN.
+{
+	auto_https disable_redirects
+}
+
+{$DOMINIO} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy app:3000
+}

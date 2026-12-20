@@ -1,0 +1,56 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+      <div>
+        <h1 class="h3 mb-1">Detalle del propietario</h1>
+        <a href="/propietarios">← Volver a propietarios</a>
+      </div>
+      <a class="btn btn-petroleo" href="/propietarios/<%= persona.idPersona %>/editar">Editar propietario</a>
+    </div>
+
+    <section class="panel mb-3" aria-labelledby="t-datos">
+      <h2 class="h5 mb-3" id="t-datos">Datos personales</h2>
+      <dl class="row mb-0 ficha">
+        <dt class="col-sm-3">Tipo de documento</dt><dd class="col-sm-9"><%= persona.tipoDocumento === 'CI' ? 'CI' : 'Pasaporte' %></dd>
+        <dt class="col-sm-3">Número de documento</dt><dd class="col-sm-9"><%= persona.nroDocumento %></dd>
+        <dt class="col-sm-3">Complemento</dt><dd class="col-sm-9"><%= persona.complemento || '—' %></dd>
+        <dt class="col-sm-3">Nombres</dt><dd class="col-sm-9"><%= persona.nombres %></dd>
+        <dt class="col-sm-3">Apellido paterno</dt><dd class="col-sm-9"><%= persona.apellidoPaterno || '—' %></dd>
+        <dt class="col-sm-3">Apellido materno</dt><dd class="col-sm-9"><%= persona.apellidoMaterno || '—' %></dd>
+        <dt class="col-sm-3">Nacionalidad</dt><dd class="col-sm-9"><%= f.titulo(persona.nacionalidad) %></dd>
+        <dt class="col-sm-3">Registrado</dt><dd class="col-sm-9"><%= f.fecha(persona.fechaRegistro) %></dd>
+      </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="t-vehiculos">
+      <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-1">
+        <h2 class="h5 mb-0" id="t-vehiculos">Vehículos vinculados</h2>
+        <span class="text-secondary small"><%= vigentes %> con titularidad vigente · <%= vehiculos.length - vigentes %> en el historial</span>
+      </div>
+      <p class="text-secondary small">
+        Historial de titularidad. Las transferencias y los cambios de titular se hacen desde la ficha del
+        vehículo, en el módulo de vehículos.
+      </p>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 tabla-gestion">
+          <thead><tr><th>Placa</th><th>Clase</th><th>Servicio</th><th>Desde</th><th>Hasta</th><th>Estado</th></tr></thead>
+          <tbody>
+            <% if (vehiculos.length === 0) { %>
+              <tr><td colspan="6" class="text-center text-secondary py-4">Esta persona aún no tiene vehículos vinculados.</td></tr>
+            <% } %>
+            <% vehiculos.forEach((v) => { %>
+              <tr>
+                <td class="fw-semibold"><a class="enlace-fila" href="/vehiculos/<%= v.idVehiculo %>"><%= v.placa %></a></td>
+                <td><%= f.clase(v.clase) %></td>
+                <td><%= f.servicio(v.servicio) %></td>
+                <td><%= f.fecha(v.fechaAlta) %></td>
+                <td><%= f.fecha(v.fechaBaja) %></td>
+                <td><span class="estado <%= v.estado === 'VIGENTE' ? 'estado-activo' : 'estado-inactivo' %>"><%= v.estado === 'VIGENTE' ? 'Vigente' : 'Histórico' %></span></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+<%- include('../parciales/pie') %>

@@ -1,0 +1,36 @@
+# Produccion en la nube: agrega el proxy HTTPS (Caddy) a Oracle y la aplicacion.
+# Se usa junto con el docker-compose.yml de la raiz (las rutas son relativas a la raiz):
+#   docker compose -f docker-compose.yml -f Despliegue/docker-compose.prod.yml up -d --build
+# o con Scripts/desplegar.sh
+services:
+  # La app ya esta en el docker-compose.yml de la raiz (puerto solo en 127.0.0.1).
+  # En la nube va detras de Caddy: la cookie de sesion sale Secure y se lee la IP real.
+  app:
+    environment:
+      TRUST_PROXY: "1"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy-combustible
+    restart: unless-stopped
+    environment:
+      # Nombre con el que se publica el sitio. Sin dominio propio sirve
+      # <ip-con-guiones>.sslip.io, que apunta a la IP publica de la VM.
+      DOMINIO: ${DOMINIO:?Falta DOMINIO en el .env, por ejemplo 144-33-20-80.sslip.io}
+    ports:
+      # Unico puerto publicado a Internet. El certificado se obtiene por el 443 (TLS-ALPN)
+      - "443:443"
+    volumes:
+      - ./Despliegue/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - app
+    networks:
+      - red-combustible
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  caddy-data:
+  caddy-config:

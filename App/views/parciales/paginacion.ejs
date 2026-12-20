@@ -1,0 +1,30 @@
+<%# Parametros: paginacion, enlaces %>
+<% const desde = paginacion.total === 0 ? 0 : paginacion.desde + 1; const hasta = Math.min(paginacion.desde + paginacion.tam, paginacion.total); %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+  <p class="text-secondary small mb-0" aria-live="polite">
+    <%= paginacion.total === 0 ? 'Sin resultados' : `Mostrando ${desde}–${hasta} de ${f.n(paginacion.total)}` %>
+  </p>
+  <% if (paginacion.paginas > 1) { %>
+    <nav aria-label="Paginación">
+      <ul class="pagination pagination-sm mb-0">
+        <li class="page-item<%= enlaces.anterior ? '' : ' disabled' %>">
+          <% if (enlaces.anterior) { %><a class="page-link" href="<%= enlaces.anterior %>">Anterior</a>
+          <% } else { %><span class="page-link">Anterior</span><% } %>
+        </li>
+        <% enlaces.numeros.forEach((n) => { %>
+          <% if (!n.url) { %>
+            <li class="page-item disabled"><span class="page-link"><%= n.texto %></span></li>
+          <% } else { %>
+            <li class="page-item<%= n.activa ? ' active' : '' %>">
+              <a class="page-link" href="<%= n.url %>"<%- n.activa ? ' aria-current="page"' : '' %>><%= n.texto %></a>
+            </li>
+          <% } %>
+        <% }) %>
+        <li class="page-item<%= enlaces.siguiente ? '' : ' disabled' %>">
+          <% if (enlaces.siguiente) { %><a class="page-link" href="<%= enlaces.siguiente %>">Siguiente</a>
+          <% } else { %><span class="page-link">Siguiente</span><% } %>
+        </li>
+      </ul>
+    </nav>
+  <% } %>
+</div>

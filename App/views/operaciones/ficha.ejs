@@ -1,0 +1,77 @@
+<%# Ficha reutilizable de una operacion. Parametros: operacion, nueva %>
+<%- include('../parciales/cabecera', { titulo }) %>
+  <% const o = operacion; const bloqueada = o.estado === 'BLOQUEADA'; const bidon = o.tipoTransaccion === 'BIDON'; %>
+  <main class="container-xl py-4">
+    <div class="ficha-operacion">
+      <% if (nueva) { %>
+        <h1 class="h2 text-center mb-4"><%= bloqueada ? 'Operación bloqueada' : 'Operación aprobada' %></h1>
+      <% } else { %>
+        <h1 class="h3 mb-3">Ficha de la operación</h1>
+      <% } %>
+
+      <section class="panel" aria-label="Ticket <%= f.ticket(o.nroTicket) %>">
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+          <h2 class="h3 mb-0 ticket">Ticket <%= f.ticket(o.nroTicket) %></h2>
+          <span class="badge estado-<%= bloqueada ? 'bloqueado' : 'activo' %> fs-6" data-estado><%= bloqueada ? 'Bloqueada' : 'Aprobada' %></span>
+        </div>
+
+        <% if (bloqueada) { %>
+          <div class="aviso-bloqueo rounded p-3 mb-3" role="alert">
+            <p class="mb-1 fw-semibold">El intento quedó registrado. No autorice el despacho.</p>
+            <p class="mb-1 small text-secondary">Motivo del bloqueo</p>
+            <% if (o.motivosBloqueo.length) { %>
+              <ul class="mb-0">
+                <% o.motivosBloqueo.forEach((m) => { %><li data-motivo><strong><%= f.regla(m.codigoRegla) %></strong>: <%= m.texto %></li><% }) %>
+              </ul>
+            <% } else { %><p class="mb-0">Sin detalle registrado.</p><% } %>
+          </div>
+        <% } else { %>
+          <div class="aviso-aprobada rounded p-3 mb-3">
+            <p class="mb-1 small text-secondary">Importe a cobrar</p>
+            <p class="importe mb-0" data-importe><%= f.bs(o.montoBs) %></p>
+            <% if (o.cantidadSubvencionada > 0) { %>
+              <p class="small text-secondary mb-0 mt-1">
+                <%= f.cant(o.cantidadSubvencionada, o.unidad) %> a precio subvencionado ·
+                <%= f.cant(o.cantidadInternacional, o.unidad) %> a precio internacional
+              </p>
+            <% } %>
+          </div>
+        <% } %>
+
+        <dl class="ficha row mb-0">
+          <dt class="col-sm-4">Fecha y hora</dt><dd class="col-sm-8"><%= f.fechaHora(o.fechaHora) %></dd>
+          <dt class="col-sm-4">Estación</dt><dd class="col-sm-8"><%= o.estacion %></dd>
+          <dt class="col-sm-4">Surtidor</dt><dd class="col-sm-8"><%= o.surtidor %></dd>
+          <dt class="col-sm-4">Modalidad</dt><dd class="col-sm-8"><%= bidon ? 'Compra en bidón' : 'Carga vehicular' %></dd>
+          <% if (!bidon) { %>
+            <dt class="col-sm-4">Placa</dt><dd class="col-sm-8"><%= o.placa || '—' %></dd>
+          <% } else { %>
+            <dt class="col-sm-4">Recipientes</dt><dd class="col-sm-8"><%= o.nroRecipientes %></dd>
+            <dt class="col-sm-4">Motivo declarado</dt><dd class="col-sm-8"><%= o.motivoDeclarado || '—' %></dd>
+          <% } %>
+          <dt class="col-sm-4">Persona</dt><dd class="col-sm-8"><%= o.persona || 'Sin identificar' %></dd>
+          <dt class="col-sm-4">Combustible</dt><dd class="col-sm-8"><%= o.combustible %></dd>
+          <dt class="col-sm-4"><%= bloqueada ? 'Cantidad solicitada' : 'Cantidad despachada' %></dt>
+          <dd class="col-sm-8" data-cantidad><%= f.cant(o.cantidadTotal, o.unidad) %></dd>
+          <dt class="col-sm-4">Verificación (simulada)</dt>
+          <dd class="col-sm-8">Huella <%= o.huellaVerificada === 'S' ? 'verificada' : 'no verificada' %><% if (!bidon) { %> · RFID <%= o.rfidLeido === 'S' ? 'leído' : 'no leído' %><% } %></dd>
+        </dl>
+
+        <% if (o.otrasAlertas.length) { %>
+          <h3 class="h6 text-uppercase text-secondary mt-4">Alertas registradas</h3>
+          <ul class="list-unstyled mb-0">
+            <% o.otrasAlertas.forEach((a) => { %>
+              <li class="mb-1"><span class="gravedad gravedad-<%= a.gravedad.toLowerCase() %>"><%= f.titulo(a.gravedad) %></span>
+                <strong><%= f.regla(a.codigoRegla) %></strong>: <%= a.texto %></li>
+            <% }) %>
+          </ul>
+        <% } %>
+      </section>
+
+      <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+        <% if (usuario.rol === 'OPERADOR') { %><a class="btn btn-petroleo" href="/abastecimientos/nuevo">Nuevo abastecimiento</a><% } %>
+        <a class="btn btn-outline-secondary" href="/historial">Ver historial</a>
+      </div>
+    </div>
+  </main>
+<%- include('../parciales/pie') %>

@@ -1,0 +1,89 @@
+<%- include('../parciales/cabecera', { titulo, scripts: ['/static/js/usuarios.js', '/static/js/persona-buscador.js'] }) %>
+  <main class="container-xl py-4">
+    <div class="contenedor-form">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <h1 class="h3 mb-0"><%= usuarioObjetivo.username %></h1>
+        <span class="estado estado-<%= usuarioObjetivo.estado.toLowerCase() %>"><%= f.estado(usuarioObjetivo.estado) %></span>
+        <% if (esYo) { %><span class="text-secondary small">(su cuenta)</span><% } %>
+      </div>
+      <a class="d-inline-block mb-3" href="/usuarios">← Volver a usuarios</a>
+
+      <section class="panel mb-3" aria-labelledby="t-cuenta">
+        <h2 class="h6 text-uppercase text-secondary mb-3" id="t-cuenta">Cuenta</h2>
+        <dl class="row mb-0 ficha">
+          <dt class="col-sm-4">Creada</dt><dd class="col-sm-8"><%= f.fechaHora(usuarioObjetivo.fechaCreacion) %></dd>
+          <dt class="col-sm-4">Último acceso</dt><dd class="col-sm-8"><%= f.fechaHora(usuarioObjetivo.ultimoAcceso) %></dd>
+          <dt class="col-sm-4">Intentos fallidos</dt><dd class="col-sm-8"><%= usuarioObjetivo.intentosFallidos %></dd>
+        </dl>
+      </section>
+
+      <% if (error) { %><div class="alert alert-danger" role="alert"><%= error %></div><% } %>
+      <form method="post" action="/usuarios/<%= usuarioObjetivo.idUsuario %>" class="panel mb-3" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrf() %>">
+        <h2 class="h6 text-uppercase text-secondary mb-3">Rol, estación y persona</h2>
+        <div class="row g-3">
+          <%- include('_campos', { valores, errores, estaciones }) %>
+        </div>
+        <hr>
+        <div class="d-flex justify-content-end">
+          <button type="submit" class="btn btn-petroleo">Guardar cambios</button>
+        </div>
+      </form>
+
+      <section class="panel mb-3" aria-labelledby="t-estado">
+        <h2 class="h6 text-uppercase text-secondary mb-2" id="t-estado">Estado de la cuenta</h2>
+        <p class="text-secondary small">
+          Las cuentas no se eliminan: al desactivarlas se conservan sus datos y su historial.
+          Una cuenta se bloquea sola con 5 contraseñas incorrectas seguidas.
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <% if (usuarioObjetivo.estado === 'BLOQUEADO') { %>
+            <form method="post" action="/usuarios/<%= usuarioObjetivo.idUsuario %>/estado" data-confirm="¿Desbloquear la cuenta «<%= usuarioObjetivo.username %>»?">
+              <input type="hidden" name="_csrf" value="<%= csrf() %>"><input type="hidden" name="accion" value="DESBLOQUEAR">
+              <button type="submit" class="btn btn-petroleo">Desbloquear</button>
+            </form>
+          <% } %>
+          <% if (usuarioObjetivo.estado === 'INACTIVO') { %>
+            <form method="post" action="/usuarios/<%= usuarioObjetivo.idUsuario %>/estado" data-confirm="¿Activar la cuenta «<%= usuarioObjetivo.username %>»?">
+              <input type="hidden" name="_csrf" value="<%= csrf() %>"><input type="hidden" name="accion" value="ACTIVAR">
+              <button type="submit" class="btn btn-petroleo">Activar</button>
+            </form>
+          <% } else { %>
+            <form method="post" action="/usuarios/<%= usuarioObjetivo.idUsuario %>/estado" data-confirm="¿Desactivar la cuenta «<%= usuarioObjetivo.username %>»? No podrá ingresar hasta que se active de nuevo.">
+              <input type="hidden" name="_csrf" value="<%= csrf() %>"><input type="hidden" name="accion" value="DESACTIVAR">
+              <button type="submit" class="btn btn-outline-danger">Desactivar</button>
+            </form>
+          <% } %>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="t-clave">
+        <h2 class="h6 text-uppercase text-secondary mb-3" id="t-clave">Restablecer contraseña</h2>
+        <% if (errorClave) { %><div class="alert alert-danger" role="alert"><%= errorClave %></div><% } %>
+        <form method="post" action="/usuarios/<%= usuarioObjetivo.idUsuario %>/clave" novalidate
+              data-confirm="¿Restablecer la contraseña de «<%= usuarioObjetivo.username %>»?">
+          <input type="hidden" name="_csrf" value="<%= csrf() %>">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="clave" class="form-label fw-semibold">Contraseña nueva</label>
+              <input type="password" class="form-control<%= erroresClave.clave ? ' is-invalid' : '' %>" id="clave" name="clave"
+                     maxlength="64" required autocomplete="new-password">
+              <% if (erroresClave.clave) { %><div class="invalid-feedback"><%= erroresClave.clave %></div>
+              <% } else { %><div class="form-text">De 10 a 64 caracteres, con letras y números, sin espacios.</div><% } %>
+            </div>
+            <div class="col-md-6">
+              <label for="confirmacion" class="form-label fw-semibold">Confirmar contraseña</label>
+              <input type="password" class="form-control<%= erroresClave.confirmacion ? ' is-invalid' : '' %>" id="confirmacion" name="confirmacion"
+                     maxlength="64" required autocomplete="new-password">
+              <% if (erroresClave.confirmacion) { %><div class="invalid-feedback"><%= erroresClave.confirmacion %></div><% } %>
+            </div>
+          </div>
+          <hr>
+          <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-outline-secondary">Restablecer contraseña</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+<%- include('../parciales/pie') %>

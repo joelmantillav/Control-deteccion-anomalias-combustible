@@ -1,0 +1,111 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <%
+    const ESTADO = { VIGENTE: 'text-bg-success', PROGRAMADA: 'text-bg-info', CERRADA: 'text-bg-secondary' };
+    const anomalia = tipo.familia === 'ANOMALIA';
+    const errVersion = locals.formulario === 'baja' ? {} : errores;
+    const errBaja = locals.formulario === 'baja' ? errores : {};
+    const vb = locals.valoresBaja || { vigencia: 'ahora' };
+    const campo = (n) => (errVersion[n] ? ' is-invalid' : '');
+  %>
+  <main class="container-xl py-4">
+    <h1 class="h3 mb-1"><%= tipo.nombre %> <span class="text-secondary fw-normal fs-5"><%= tipo.codigo %></span></h1>
+    <a class="d-inline-block mb-3" href="/reglas?tipo=<%= tipo.codigo %>">← Volver a las reglas</a>
+    <% if (error) { %><div class="alert alert-danger" role="alert"><%= error %></div><% } %>
+
+    <section class="panel mb-3" aria-labelledby="t-ambito">
+      <h2 class="h6" id="t-ambito">Ámbito: <%= regla.ambito %><%= regla.periodo ? ' · periodo ' + regla.periodo.toLowerCase() : '' %></h2>
+      <p class="small text-secondary mb-2"><%= tipo.descripcion %></p>
+      <p class="mb-0">
+        Versión <strong>#<%= regla.idRegla %></strong> <span class="badge <%= ESTADO[regla.estado] %>"><%= f.titulo(regla.estado) %></span>:
+        valor <strong><%= f.dec(regla.valor) %></strong><%= tipo.usaSecundario === 'S' ? ', secundario ' + f.dec(regla.valorSecundario) : '' %><% if (anomalia) { %>,
+        gravedad <span class="gravedad gravedad-<%= (regla.gravedad || '').toLowerCase() %>"><%= regla.gravedad %></span><% if (regla.bloqueante === 'S') { %> <span class="badge text-bg-danger">bloquea la operación</span><% } %><% } %>
+        · desde <%= regla.fechaInicio %><%= regla.fechaFin ? ' hasta ' + regla.fechaFin : '' %>
+        <% if (anomalia) { %>· <%= f.n(regla.nroAlertas) %> alertas generadas<% } %>
+      </p>
+      <% if (ultima.idRegla !== regla.idRegla) { %>
+      <p class="small mt-2 mb-0">Es una versión anterior. La más reciente de este ámbito es la <a href="/reglas/<%= ultima.idRegla %>">#<%= ultima.idRegla %></a> (<%= f.titulo(ultima.estado).toLowerCase() %>).</p>
+      <% } %>
+    </section>
+
+    <div class="row g-3 mb-3">
+      <div class="<%= puedeCerrar ? 'col-lg-7' : 'col-12' %>">
+        <form method="post" action="/reglas/<%= ultima.idRegla %>/version" class="panel h-100" novalidate
+              data-confirm="Se creará una versión nueva de la regla. La versión actual no se modifica: deja de regir en la fecha elegida. ¿Continuar?">
+          <input type="hidden" name="_csrf" value="<%= csrf() %>">
+          <h2 class="h6">Cambiar la regla (versión nueva)</h2>
+          <p class="small text-secondary">Conserva el ámbito y parte de la versión más reciente (#<%= ultima.idRegla %>). Debe cambiar al menos un valor.</p>
+          <% if (Object.keys(errVersion).length) { %><div class="alert alert-warning py-2" role="alert">Revise los campos marcados.</div><% } %>
+          <div class="row g-3">
+            <div class="col-sm-4">
+              <label for="valor" class="form-label fw-semibold">Valor <span class="text-danger" aria-hidden="true">*</span></label>
+              <input type="text" inputmode="decimal" class="form-control<%= campo('valor') %>" id="valor" name="valor" value="<%= valores.valor %>" maxlength="14" required autocomplete="off">
+              <% if (errVersion.valor) { %><div class="invalid-feedback"><%= errVersion.valor %></div><% } %>
+            </div>
+            <% if (tipo.usaSecundario === 'S') { %>
+            <div class="col-sm-4">
+              <label for="valor_secundario" class="form-label fw-semibold">Valor secundario <span class="text-danger" aria-hidden="true">*</span></label>
+              <input type="text" inputmode="decimal" class="form-control<%= campo('valor_secundario') %>" id="valor_secundario" name="valor_secundario" value="<%= valores.valor_secundario %>" maxlength="14" required autocomplete="off">
+              <% if (errVersion.valor_secundario) { %><div class="invalid-feedback"><%= errVersion.valor_secundario %></div><% } %>
+            </div>
+            <% } %>
+            <% if (anomalia) { %>
+            <div class="col-sm-4">
+              <label for="gravedad" class="form-label fw-semibold">Gravedad <span class="text-danger" aria-hidden="true">*</span></label>
+              <select class="form-select<%= campo('gravedad') %>" id="gravedad" name="gravedad" required>
+                <% ['BAJA', 'MEDIA', 'ALTA'].forEach((g) => { %><option value="<%= g %>"<%= valores.gravedad === g ? ' selected' : '' %>><%= f.titulo(g) %></option><% }) %>
+              </select>
+              <% if (errVersion.gravedad) { %><div class="invalid-feedback"><%= errVersion.gravedad %></div><% } %>
+              <% if (tipo.evaluacion === 'TRANSACCION') { %><div class="form-text">Con gravedad alta la operación que incumple se bloquea.</div><% } %>
+            </div>
+            <% } %>
+            <div class="col-12">
+              <%- include('_vigencia', { id: 'v', campo: 'fecha', v: valores, errores: errVersion, que: 'Rige' }) %>
+            </div>
+          </div>
+          <div class="d-flex justify-content-end mt-3">
+            <button type="submit" class="btn btn-petroleo">Crear versión nueva</button>
+          </div>
+        </form>
+      </div>
+
+      <% if (puedeCerrar) { %>
+      <div class="col-lg-5">
+        <form method="post" action="/reglas/<%= regla.idRegla %>/baja" class="panel h-100" novalidate
+              data-confirm="La regla dejará de detectar este comportamiento en su ámbito. ¿Darla de baja?">
+          <input type="hidden" name="_csrf" value="<%= csrf() %>">
+          <h2 class="h6">Dar de baja esta regla</h2>
+          <p class="small text-secondary">Deja de aplicarse en su ámbito (si hay una regla más general, pasa a regir esa). Las alertas que generó se conservan.</p>
+          <%- include('_vigencia', { id: 'b', campo: 'fecha_baja', v: vb, errores: errBaja, que: 'Deja de regir' }) %>
+          <div class="d-flex justify-content-end mt-3">
+            <button type="submit" class="btn btn-outline-danger">Dar de baja</button>
+          </div>
+        </form>
+      </div>
+      <% } %>
+    </div>
+
+    <section class="panel p-0 overflow-hidden" aria-labelledby="t-versiones">
+      <h2 class="h6 px-3 pt-3" id="t-versiones">Versiones de este ámbito</h2>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 tabla-gestion">
+          <thead><tr><th>#</th><th class="text-end">Valor</th><% if (tipo.usaSecundario === 'S') { %><th class="text-end">Secundario</th><% } %>
+            <% if (anomalia) { %><th>Gravedad</th><% } %><th>Desde</th><th>Hasta</th><th>Estado</th><% if (anomalia) { %><th class="text-end">Alertas</th><% } %></tr></thead>
+          <tbody>
+            <% historial.forEach((h) => { %>
+            <tr<%- h.idRegla === regla.idRegla ? ' class="table-active"' : '' %>>
+              <td><a class="enlace-fila" href="/reglas/<%= h.idRegla %>"><%= h.idRegla %></a></td>
+              <td class="text-end fw-semibold"><%= f.dec(h.valor) %></td>
+              <% if (tipo.usaSecundario === 'S') { %><td class="text-end"><%= f.dec(h.valorSecundario) %></td><% } %>
+              <% if (anomalia) { %><td><span class="gravedad gravedad-<%= (h.gravedad || '').toLowerCase() %>"><%= h.gravedad %></span></td><% } %>
+              <td class="text-nowrap small"><%= h.fechaInicio %></td>
+              <td class="text-nowrap small"><%= h.fechaFin || '—' %></td>
+              <td><span class="badge <%= ESTADO[h.estado] %>"><%= f.titulo(h.estado) %></span></td>
+              <% if (anomalia) { %><td class="text-end"><%= f.n(h.nroAlertas) %></td><% } %>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+<%- include('../parciales/pie') %>

@@ -1,0 +1,98 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <main class="container-xl py-4">
+    <h1 class="h3 mb-1">Historial de consumo</h1>
+    <p class="mb-3 text-secondary">Resúmenes por periodo, estación, combustible y regla de detección. No incluyen nombres, documentos, placas ni tickets individuales.</p>
+
+    <section class="panel mb-3" aria-label="Filtros">
+      <form method="get" action="/historial" class="row g-3 align-items-end">
+        <input type="hidden" name="f" value="1">
+        <div class="col-6 col-lg-2">
+          <label for="desde" class="form-label fw-semibold">Desde</label>
+          <input type="date" class="form-control" id="desde" name="desde" value="<%= filtro.desde || '' %>">
+        </div>
+        <div class="col-6 col-lg-2">
+          <label for="hasta" class="form-label fw-semibold">Hasta</label>
+          <input type="date" class="form-control" id="hasta" name="hasta" value="<%= filtro.hasta || '' %>">
+        </div>
+        <div class="col-lg-3">
+          <label for="estacion" class="form-label fw-semibold">Estación</label>
+          <select class="form-select" id="estacion" name="estacion">
+            <option value="">Todas</option>
+            <% estaciones.forEach((e) => { %><option value="<%= e.idEstacion %>"<%= filtro.idEstacion === e.idEstacion ? ' selected' : '' %>><%= e.nombre %></option><% }) %>
+          </select>
+        </div>
+        <div class="col-6 col-lg-2">
+          <label for="combustible" class="form-label fw-semibold">Combustible</label>
+          <select class="form-select" id="combustible" name="combustible">
+            <option value="">Todos</option>
+            <% combustibles.forEach((c) => { %><option value="<%= c.idCombustible %>"<%= filtro.idCombustible === c.idCombustible ? ' selected' : '' %>><%= c.combustible %></option><% }) %>
+          </select>
+        </div>
+        <div class="col-6 col-lg-1">
+          <label for="agrupar" class="form-label fw-semibold">Periodo</label>
+          <select class="form-select" id="agrupar" name="agrupar">
+            <option value="mes"<%= filtro.agrupar === 'mes' ? ' selected' : '' %>>Mes</option>
+            <option value="dia"<%= filtro.agrupar === 'dia' ? ' selected' : '' %>>Día</option>
+          </select>
+        </div>
+        <div class="col-lg-2 d-flex gap-2 justify-content-lg-end">
+          <a class="btn btn-outline-secondary" href="<%= enlaces.limpiar %>">Limpiar</a>
+          <button type="submit" class="btn btn-petroleo">Filtrar</button>
+        </div>
+      </form>
+    </section>
+
+    <% if (error) { %><div class="alert alert-warning" role="alert"><%= error %></div><% } %>
+
+    <%- include('_resumen_totales', { totales }) %>
+    <p class="text-secondary small mb-3" data-con-alerta>
+      Operaciones que activaron al menos una regla: <strong><%= f.n(alertas.total) %></strong> (<%= f.n(alertas.bloqueadas) %> bloqueadas).
+      Cada operación se cuenta una sola vez aunque haya activado varias reglas.
+    </p>
+
+    <section class="panel p-0 overflow-hidden mb-4">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 tabla-gestion" data-tabla-periodos>
+          <thead>
+            <tr><th><%= filtro.agrupar === 'dia' ? 'Día' : 'Mes' %></th><th>Estación</th><th>Combustible</th>
+              <th class="text-end">Aprobadas</th><th class="text-end">Bloqueadas</th><th class="text-end">Volumen despachado</th></tr>
+          </thead>
+          <tbody>
+            <% if (filas.length === 0) { %>
+              <tr><td colspan="6" class="text-center text-secondary py-4">No hay operaciones con esos filtros.</td></tr>
+            <% } %>
+            <% filas.forEach((r) => { %>
+              <tr>
+                <td><%= filtro.agrupar === 'dia' ? f.fecha(r.periodo) : f.mes(r.periodo) %></td>
+                <td><%= r.estacion %></td><td><%= r.combustible %></td>
+                <td class="text-end"><%= f.n(r.aprobadas) %></td><td class="text-end"><%= f.n(r.bloqueadas) %></td>
+                <td class="text-end"><%= f.cant(r.despachado, r.unidad) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <%- include('../parciales/paginacion', { paginacion, enlaces }) %>
+
+    <h2 class="h5 mt-4 mb-1">Por regla de detección</h2>
+    <p class="text-secondary small mb-2">Una operación puede activar varias reglas y aparece en cada una: no sume estas filas entre sí.</p>
+    <section class="panel p-0 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 tabla-gestion" data-tabla-reglas>
+          <thead><tr><th>Regla</th><th>Bloquea</th><th class="text-end">Operaciones</th><th class="text-end">Aprobadas</th><th class="text-end">Bloqueadas</th></tr></thead>
+          <tbody>
+            <% if (reglas.length === 0) { %>
+              <tr><td colspan="5" class="text-center text-secondary py-4">Ninguna regla se activó con esos filtros.</td></tr>
+            <% } %>
+            <% reglas.forEach((r) => { %>
+              <tr><td><%= f.regla(r.codigoRegla) %></td><td><%= r.bloqueante === 'S' ? 'Sí' : 'No' %></td>
+                <td class="text-end fw-semibold"><%= f.n(r.operaciones) %></td>
+                <td class="text-end"><%= f.n(r.aprobadas) %></td><td class="text-end"><%= f.n(r.bloqueadas) %></td></tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+<%- include('../parciales/pie') %>

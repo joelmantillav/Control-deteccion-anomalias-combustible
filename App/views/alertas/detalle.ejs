@@ -1,0 +1,62 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <% const a = alerta; const estado = a.estadoGestion; %>
+  <main class="container-xl py-4">
+    <a class="btn btn-sm btn-outline-secondary mb-3" href="/alertas">← Volver a la bandeja</a>
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+      <h1 class="h3 mb-0"><%= f.regla(a.codigoRegla) %></h1>
+      <span class="badge gravedad-<%= a.gravedad.toLowerCase() %> fs-6"><%= f.titulo(a.gravedad) %></span>
+      <span class="badge estado-<%= estado === 'PENDIENTE' ? 'pendiente' : estado === 'ATENDIDA' ? 'activo' : 'inactivo' %> fs-6" data-estado-alerta><%= estado === 'PENDIENTE' ? 'Pendiente' : estado === 'ATENDIDA' ? 'Confirmada' : 'Descartada' %></span>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <section class="panel h-100">
+          <h2 class="h6 text-uppercase text-secondary">Datos de la alerta</h2>
+          <dl class="row mb-0 ficha-datos">
+            <dt class="col-sm-4">Detectada</dt><dd class="col-sm-8"><%= f.fechaHora(a.fechaDeteccion) %></dd>
+            <dt class="col-sm-4">Estación</dt><dd class="col-sm-8"><%= a.estacion || '—' %><% if (a.departamento) { %> <span class="text-secondary">· <%= a.departamento %></span><% } %></dd>
+            <% if (a.placa) { %><dt class="col-sm-4">Placa</dt><dd class="col-sm-8 font-monospace"><%= a.placa %></dd><% } %>
+            <dt class="col-sm-4">Observado</dt><dd class="col-sm-8"><%= a.valorObservado == null ? '—' : f.cant(a.valorObservado, '') %></dd>
+            <dt class="col-sm-4">Umbral de la regla</dt><dd class="col-sm-8"><%= a.valorUmbral == null ? '—' : f.cant(a.valorUmbral, '') %></dd>
+            <dt class="col-sm-4">Bloquea la operación</dt><dd class="col-sm-8"><%= a.bloqueante === 'S' ? 'Sí' : 'No' %></dd>
+            <dt class="col-sm-4">Descripción</dt><dd class="col-sm-8"><%= (a.descripcion || '').replace(/^[A-Z_]+:\s*/, '') %></dd>
+            <% if (a.idTransaccion) { %>
+              <dt class="col-sm-4">Operación</dt>
+              <dd class="col-sm-8"><a class="btn btn-sm btn-outline-primary" data-ver-operacion href="/operaciones/<%= a.nroTicket %>">Ver ficha del ticket <%= f.ticket(a.nroTicket) %></a>
+                <span class="small text-secondary ms-2"><%= a.estadoTransaccion === 'BLOQUEADA' ? 'Bloqueada' : 'Aprobada' %> · <%= f.fechaHora(a.fechaHoraTransaccion) %></span></dd>
+            <% } else if (a.periodoInicio) { %>
+              <dt class="col-sm-4">Periodo afectado</dt>
+              <dd class="col-sm-8" data-periodo>Semana del <%= f.fecha(a.periodoInicio) %> (alerta de estación, sin ticket)</dd>
+            <% } %>
+          </dl>
+        </section>
+      </div>
+      <div class="col-lg-5">
+        <section class="panel h-100">
+          <h2 class="h6 text-uppercase text-secondary">Revisión</h2>
+          <% if (a.revisada) { %>
+            <dl class="row mb-0 ficha-datos" data-revision>
+              <dt class="col-sm-4">Resultado</dt><dd class="col-sm-8"><%= estado === 'ATENDIDA' ? 'Confirmada' : 'Descartada (falso positivo)' %></dd>
+              <dt class="col-sm-4">Revisor</dt><dd class="col-sm-8"><%= a.revisadoPor %></dd>
+              <dt class="col-sm-4">Fecha</dt><dd class="col-sm-8"><%= f.fechaHora(a.fechaRevision) %></dd>
+              <dt class="col-sm-4">Observación</dt><dd class="col-sm-8"><%= a.observacionRevision || 'Sin observación' %></dd>
+            </dl>
+          <% } else if (puedeRevisar) { %>
+            <% if (error) { %><div class="alert alert-danger" role="alert"><%= error %></div><% } %>
+            <form method="post" action="/alertas/<%= a.idAlerta %>/revisar" data-form-revision>
+              <input type="hidden" name="_csrf" value="<%= csrf() %>">
+              <label for="observacion" class="form-label fw-semibold">Observación <span class="text-secondary fw-normal">(obligatoria para descartar)</span></label>
+              <textarea class="form-control mb-3" id="observacion" name="observacion" rows="4" maxlength="<%= maxObs %>"><%= observacion %></textarea>
+              <div class="d-flex gap-2">
+                <button class="btn btn-petroleo" type="submit" name="resultado" value="CONFIRMAR">Confirmar alerta</button>
+                <button class="btn btn-outline-danger" type="submit" name="resultado" value="DESCARTAR">Descartar (falso positivo)</button>
+              </div>
+            </form>
+          <% } else { %>
+            <p class="text-secondary mb-0">Pendiente de revisión. Solo el fiscalizador puede confirmarla o descartarla.</p>
+          <% } %>
+        </section>
+      </div>
+    </div>
+  </main>
+<%- include('../parciales/pie') %>

@@ -1,0 +1,219 @@
+Pruebas del sistema de control de abastecimiento de combustible
+Fecha:        2026-12-09 17:01:30 -04
+Version:      v0.5.0-5-g3d5ec53
+Base:         23.26.2.0.0
+Operaciones:  61901
+Pruebas:      test_01_integridad.sql test_02_operaciones.sql test_03_alertas.sql test_04_consultas.sql test_05_acceso_app.sql test_06_seguridad.sh test_07_auditoria.sh test_08_recuperacion.sh (sin test_08_recuperacion)
+
+==================== test_01_integridad.sql ====================
+T20  OK     insercion de estacion, surtidor y persona con datos validos
+T20  OK     actualizacion de una estacion se guarda
+T20  OK     actualizacion de una persona se guarda
+T21  OK     surtidor de una estacion inexistente (-2291)
+T21  OK     operacion con un surtidor inexistente (-2291)
+T21  OK     borrar una estacion que tiene surtidores (-2292)
+T21  OK     borrar una persona que tiene operaciones (-2292)
+T22  OK     estacion con un NIT ya registrado (-1)
+T22  OK     persona con un documento ya registrado (-1)
+T22  OK     vehiculo con una placa ya registrada (-1)
+T23  OK     estacion con latitud fuera de rango (-2290)
+T23  OK     operacion con cantidad cero (-2290)
+T23  OK     operacion con un estado que no existe (-2290)
+T23  OK     usuario OPERADOR sin estacion asignada (-2290)
+T23  OK     persona sin nombres (NOT NULL) (-1400)
+T24  OK     modificar una operacion registrada (-20106)
+T24  OK     borrar una operacion registrada (-20106)
+T24  OK     modificar el detalle de precios de una operacion (-20106)
+T25  OK     beneficio para 2 vehiculos de la misma persona
+T25  OK     beneficio para un tercer vehiculo (maximo 2) (-20104)
+T25  OK     beneficio para un vehiculo del que no es propietario (-20105)
+T26  OK     regla de anomalia sin gravedad (-20101)
+T26  OK     nueva version de regla que se solapa con la vigente (-20102)
+T26  OK     precio que se solapa con el vigente del mismo combustible (-20113)
+T27  OK     agregar detalle de precios a una operacion BLOQUEADA (-20110)
+T27  OK     modificar la bitacora de operaciones (-20112)
+T27  OK     borrar la bitacora de accesos de la aplicacion (-20112)
+T36  OK     reclamo que cita un lote recibido por otra estacion (-20111)
+T37  OK     categoria de cilindrada que se solapa con otra (-20109)
+T38  OK     modificar el valor de una regla ya usada por operaciones (-20108)
+T38  OK     la version anterior se cierra el dia que empieza la nueva
+T38  OK     la nueva version queda registrada con el nuevo valor
+T38  OK     las operaciones anteriores siguen apuntando a la version original (14418)
+T20  OK     no quedaron datos de prueba
+RESUMEN test_01_integridad: 34 OK, 0 FALLO
+
+==================== test_02_operaciones.sql ====================
+T01  OK     carga dentro de la cuota: APROBADA y precio de CUOTA
+T01  OK     se aplica la cuota vigente de AUTO (40 L/dia)
+T02  OK     lo que excede la cuota del dia se cobra aparte
+T03  OK     vehiculo extranjero paga precio internacional
+T04  OK     vehiculo sin beneficio paga sin subvencion
+T05  OK     carga una persona que no es la titular
+T06  OK     huella no verificada: precio por falla de identificacion
+T07  OK     combustible sin precio subvencionado (Premium)
+T08  OK     cantidad cero (-20001)
+T08  OK     surtidor inactivo (-20002)
+T08  OK     vehiculo inexistente (-20003)
+T08  OK     combustible distinto al de la ficha (-20004)
+T08  OK     persona inexistente (-20006)
+T08  OK     combustible sin precio internacional (-20005)
+T09  OK     bidon dentro del permiso de la ANH
+T10  OK     bidon sin permiso: BLOQUEADA y sin detalle
+T10  OK     bidon sin permiso: alerta BIDON_SIN_PERMISO
+T11  OK     bidon que excede el permiso diario (100 L)
+T11  OK     exceso de permiso genera alerta BIDON_EXCEDE_PERMISO
+T11  OK     mas recipientes que el maximo (3) (-20007)
+T34  OK     carga mayor al tanque queda BLOQUEADA
+T34  OK     la carga siguiente tiene la cuota completa (el bloqueo no sumo)
+T35  OK     el ticket es mayor al de la operacion anterior
+T35  OK     no hay tickets repetidos en toda la base
+T31  OK     Pando: cuota de 30 L y el resto excede
+T31  OK     se aplica la regla del departamento (30)
+T18  OK     carga de junio usa la cuota de junio (50)
+T18  OK     carga de noviembre usa la cuota vigente (40)
+T18  OK     cuota disponible del dia ya consumido = 0
+T18  OK     cuota disponible de un dia sin cargas = 40
+P01  OK     registrar una carga tarda como maximo 2 ms (limite 2000 ms)
+T01  OK     no quedaron datos de prueba
+RESUMEN test_02_operaciones: 32 OK, 0 FALLO
+
+==================== test_03_alertas.sql ====================
+T12  OK     primera carga de 45 L sin alertas
+T12  OK     45 + 45 L en el dia (umbral 80): APROBADA con alerta EXCESO_VOLUMEN
+T12  OK     la tercera carga vuelve a generar EXCESO_VOLUMEN (una sola alerta por regla)
+T13  OK     tercera estacion distinta en el dia (umbral 2): alerta MULTIPLES_ESTACIONES
+T14  OK     tercera carga del dia sin alerta de frecuencia
+T14  OK     cuarta carga del dia (umbral 3): alerta FRECUENCIA_CARGAS
+T15  OK     60 L en tanque de 50: BLOQUEADA con alerta TANQUE_EXCEDIDO
+T15  OK     la operacion bloqueada no tiene detalle de precios
+T16  OK     A 08:00 y Desaguadero 08:30 (7 h de viaje): BLOQUEADA por UBICACION_IMPOSIBLE
+T17  OK     A 08:00 y B 12:00 (30 min de viaje): APROBADA sin UBICACION_IMPOSIBLE
+T28  OK     120 L en 24 h con tanque de 50 (umbral 100): BLOQUEADA por TANQUE_ACUMULADO
+T29  OK     50 L en frontera (umbral 60): APROBADA sin exceso
+T29  OK     65 L en frontera: BLOQUEADA por EXCESO_VOLUMEN (gravedad ALTA)
+T30  OK     auto de 1.000 cc con 60 L en el dia (umbral de su categoria 50): EXCESO_VOLUMEN
+T32  OK     90 L en la semana (esperado 8 L/dia x 7 x 1,5 = 84): CONSUMO_VS_ESPERADO
+T32  OK     sin exceso diario (45 L por dia)
+T33  OK     cuarto vehiculo distinto en la semana (umbral 3): CONCENTRACION_PROPIETARIO
+T19  OK     la conciliacion semanal genera 1 alerta DESBALANCE_YPFB
+T19  OK     la alerta es de la estacion y de la semana, sin operacion asociada
+T19  OK     repetir la conciliacion no duplica la alerta
+T40  OK     el fiscalizador revisa una alerta: queda REVISADA con quien y cuando
+T40  OK     volver a revisar una alerta ya revisada (-20008)
+T40  OK     cambiar directamente el resultado de una alerta revisada (-20107)
+T12  OK     no quedaron datos de prueba
+RESUMEN test_03_alertas: 24 OK, 0 FALLO
+
+==================== test_04_consultas.sql ====================
+C01  OK     v_ind_consumo_sobre_esperado devuelve filas (63)
+C01  OK     v_ind_consumo_cilindrada devuelve filas (63)
+C01  OK     v_ind_concentracion_propietario devuelve filas (27)
+C01  OK     v_ind_control_volumetrico devuelve filas (1715)
+C01  OK     v_ind_autonomia devuelve filas (64)
+C01  OK     v_ind_incremento_ventas devuelve filas (1715)
+C01  OK     v_ind_anomalias_regla devuelve filas (71)
+C01  OK     v_ind_gestion_alertas devuelve filas (20)
+C01  OK     v_ind_comportamiento_temporal devuelve filas (1102)
+C01  OK     v_situaciones_criticas devuelve filas (36)
+C02  OK     v_rendimiento_estacion suma todas las operaciones (61901)
+C02  OK     v_resumen_anomalias suma todas las alertas (10270)
+C03  OK     participacion de las reglas suma 100 % en cada mes
+C03  OK     participacion de las categorias suma 100 % por mes y tipo
+C04  OK     el puesto 1 de cada mes tiene el mayor numero de alertas
+C05  OK     total_mes_anterior coincide con el mes anterior de cada regla
+C06  OK     v_concentracion_persona_semana solo trae personas sobre el umbral
+C06  OK     mismo numero de casos que el calculo directo con HAVING (238)
+C07  OK     las 2 vistas materializadas estan al dia (FRESH)
+C07  OK     mv_ventas_estacion_dia suma lo vendido en operaciones aprobadas
+C08  OK     f_consumo_acumulado de un vehiculo en septiembre = suma directa (494.9)
+C08  OK     f_diferencia_consumo = consumo real - consumo esperado
+C08  OK     f_clasificar_alerta: falso positivo -> DESCARTADA; el resto -> CRITICA, ALTA, MEDIA o BAJA
+C09  OK     variacion_puntos = porcentaje del mes - porcentaje del mes anterior
+I1   OK     operaciones APROBADA cuyo total no suma su detalle = 0
+I2   OK     operaciones BLOQUEADA con detalle de precios = 0
+I3   OK     operaciones cuya especializacion no coincide con su tipo = 0
+I4   OK     alertas de reglas que no son de anomalia = 0
+I5   OK     versiones de una misma regla con vigencias solapadas = 0
+I6   OK     reglas de anomalia sin gravedad = 0
+I7   OK     operaciones BLOQUEADA sin una alerta que bloquee = 0
+I8   OK     operaciones APROBADA con una alerta que debio bloquear = 0
+I9   OK     operaciones APROBADA sin detalle de precios = 0
+RESUMEN test_04_consultas: 33 OK, 0 FALLO
+
+==================== test_05_acceso_app.sql ====================
+T39  OK     clave corta rechazada por la politica
+T39  OK     clave sin numeros rechazada
+T39  OK     clave de 10+ caracteres con letras y numeros aceptada
+T39  OK     crear un usuario con una clave debil (-20014)
+T39  OK     ninguno de los 5 intentos con clave incorrecta inicia sesion
+T39  OK     tras 5 intentos fallidos la cuenta queda BLOQUEADA
+T39  OK     los 5 intentos quedan en la bitacora de accesos
+T39  OK     el ultimo intento queda como CLAVE_INCORRECTA_CUENTA_BLOQUEADA
+T39  OK     una cuenta bloqueada no puede iniciar sesion (-20013)
+T39  OK     el administrador desbloquea la cuenta (ACTIVO, 0 intentos)
+RESUMEN test_05_acceso_app: 10 OK, 0 FALLO
+
+==================== test_06_seguridad.sh ====================
+S01  OK     las 8 cuentas del proyecto existen y estan abiertas
+S01  OK     la cuenta duenia del esquema no tiene autenticacion (NONE)
+S01  OK     la cuenta duenia no puede iniciar sesion ni con su clave original (ORA-01017)
+S02  OK     u_app no tiene privilegios directos (todo le llega por rol_app)
+S02  OK     rol_app no tiene ningun permiso sobre tablas (solo vistas y paquetes)
+S02  OK     u_app no puede leer una tabla directamente
+S02  OK     u_app no puede insertar directamente en una tabla
+S02  OK     u_app si lee las vistas
+S03  OK     prof_personas: 5 intentos, vence a los 90 dias, verificacion STIG
+S03  OK     personas con prof_personas y servicios con prof_servicio
+S03  OK     una clave debil se rechaza al crear una cuenta
+S04  OK     u_dba administra cuentas (crea y borra un usuario)
+S04  OK     u_dba no lee los datos de las operaciones
+S04  OK     u_app no puede crear usuarios
+S04  OK     u_analista no puede modificar cuentas
+S05  OK     u_analista lee las vistas agregadas de los indicadores
+S05  OK     u_analista no lee vistas con datos personales (historial)
+S05  OK     u_app no ejecuta pkg_usuarios (gestiona cuentas solo por pkg_gestion)
+S05  OK     u_fiscalizador no lee las vistas de administracion
+S05  OK     u_auditor lee la auditoria
+S06  OK     u_app sin usuario de la aplicacion no ve operaciones
+S06  OK     con un OPERADOR solo ve su estacion
+S06  OK     con el ADMIN ve todas las estaciones
+S07  OK     el fiscalizador ve el documento enmascarado (Data Redaction)
+S07  OK     la vista guarda el documento completo (solo se enmascara al mostrarlo)
+S07  OK     u_app no lee los hash de las claves
+S07  OK     nadie fuera del duenio lee las huellas digitales
+S08  OK     Oracle (1521) publicado solo en 127.0.0.1
+S08  OK     la aplicacion (3000) publicada solo en 127.0.0.1
+S08  OK     una sesion por la red viaja cifrada (AES256) y con integridad (SHA256)
+RESUMEN test_06_seguridad: 30 OK, 0 FALLO
+
+==================== test_07_auditoria.sh ====================
+A01  OK     u_app revisa una alerta como fiscal01 (y la prueba la deshace)
+A01  OK     la auditoria dice quien (U_APP + usuario fiscal01), que operacion, sobre que objeto y cuando
+A01  OK     el cambio se deshizo pero su registro de auditoria se conserva
+A02  OK     la bitacora guarda tabla, operacion, usuario de base, usuario de la aplicacion y valores antes/despues
+A03  OK     el inicio de sesion fallido de u_analista queda auditado (ORA-01017)
+A03  OK     el inicio de sesion correcto tambien queda auditado
+A04  OK     u_app no puede borrar la auditoria
+A04  OK     u_analista no puede borrar la tabla interna de auditoria
+A04  OK     u_auditor lee la auditoria pero no puede borrarla
+A04  OK     u_auditor no puede desactivar una politica de auditoria
+A04  OK     u_auditor no puede purgar la auditoria
+A04  OK     u_auditor no puede borrar la bitacora de operaciones
+A04  OK     ni siquiera SYS puede borrar la bitacora de operaciones (trigger, -20112)
+A05  OK     la lectura de una vista con datos personales por u_fiscalizador queda auditada
+A06  OK     u_dba crea y borra una cuenta: ambas acciones quedan auditadas
+A06  OK     las 7 politicas de auditoria estan activas
+A06  OK     la base usa auditoria unificada pura
+RESUMEN test_07_auditoria: 17 OK, 0 FALLO
+
+==================== RESUMEN ====================
+test_01_integridad.sql         34 OK    0 FALLO     1 s
+test_02_operaciones.sql        32 OK    0 FALLO     0 s
+test_03_alertas.sql            24 OK    0 FALLO     0 s
+test_04_consultas.sql          33 OK    0 FALLO     3 s
+test_05_acceso_app.sql         10 OK    0 FALLO     0 s
+test_06_seguridad.sh           30 OK    0 FALLO    13 s
+test_07_auditoria.sh           17 OK    0 FALLO     5 s
+test_08_recuperacion.sh      omitida (--rapido)
+-------------------------------------------------
+TOTAL                         180 OK    0 FALLO    22 s

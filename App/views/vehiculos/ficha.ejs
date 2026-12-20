@@ -1,0 +1,66 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <% const v = vehiculo; const nacional = v.nacional === 'S'; const vigente = titulares.find((t) => t.estado === 'VIGENTE'); %>
+  <main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+      <div>
+        <h1 class="h3 mb-1">Detalle del vehículo</h1>
+        <a href="/vehiculos">← Volver a vehículos</a>
+      </div>
+      <div class="d-flex gap-2">
+        <a class="btn btn-petroleo" href="/vehiculos/<%= v.idVehiculo %>/titular" data-cambiar-titular>Cambiar titular</a>
+        <a class="btn btn-outline-secondary" href="/vehiculos/<%= v.idVehiculo %>/editar">Editar vehículo</a>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-5">
+        <section class="panel h-100" aria-labelledby="t-datos">
+          <h2 class="h5 mb-3" id="t-datos">Datos del vehículo</h2>
+          <dl class="row mb-0 ficha">
+            <dt class="col-sm-5">Placa</dt><dd class="col-sm-7 font-monospace fw-semibold"><%= v.placa %></dd>
+            <dt class="col-sm-5">País de la placa</dt><dd class="col-sm-7"><%= v.paisPlaca %></dd>
+            <dt class="col-sm-5">Tipo</dt><dd class="col-sm-7"><%= f.titulo(v.tipoVehiculo) %></dd>
+            <dt class="col-sm-5">Origen</dt><dd class="col-sm-7"><%= nacional ? 'Nacional (ficha de Aduana)' : 'Extranjero (sin ficha ni RFID)' %></dd>
+            <% if (nacional) { %>
+              <dt class="col-sm-5">Código RFID</dt><dd class="col-sm-7 font-monospace"><%= v.codigoRfid || '—' %></dd>
+              <dt class="col-sm-5">Marca y modelo</dt><dd class="col-sm-7"><%= v.marca %> <%= v.modelo %></dd>
+              <dt class="col-sm-5">Año</dt><dd class="col-sm-7"><%= v.anioFabricacion %></dd>
+              <dt class="col-sm-5">Cilindrada</dt><dd class="col-sm-7"><%= f.n(v.cilindrada) %> cc</dd>
+              <dt class="col-sm-5">Combustible</dt><dd class="col-sm-7"><%= v.combustible %></dd>
+              <dt class="col-sm-5">Capacidad de tanque</dt><dd class="col-sm-7"><%= f.cant(v.capacidadTanque, 'L') %></dd>
+              <dt class="col-sm-5">N.º de chasis</dt><dd class="col-sm-7 font-monospace"><%= v.nroChasis %></dd>
+              <dt class="col-sm-5">N.º de DUI</dt><dd class="col-sm-7"><%= v.nroDui || '—' %></dd>
+              <dt class="col-sm-5">País de procedencia</dt><dd class="col-sm-7"><%= v.paisProcedencia || '—' %></dd>
+              <dt class="col-sm-5">Nacionalización</dt><dd class="col-sm-7"><%= f.fecha(v.fechaNacionalizacion) %></dd>
+            <% } %>
+            <dt class="col-sm-5">Registrado</dt><dd class="col-sm-7"><%= f.fecha(v.fechaRegistro) %></dd>
+          </dl>
+        </section>
+      </div>
+      <div class="col-lg-7">
+        <section class="panel h-100" aria-labelledby="t-titulares">
+          <h2 class="h5 mb-1" id="t-titulares">Historial de titularidad</h2>
+          <p class="text-secondary small">El titular vigente es el único sin fecha de fin. Cada cambio cierra el anterior y abre el nuevo en la misma fecha.</p>
+          <div class="table-responsive">
+            <table class="table align-middle mb-0 tabla-gestion" data-tabla-titulares>
+              <thead><tr><th>Titular</th><th>Clase</th><th>Servicio</th><th>Desde</th><th>Hasta</th><th>Estado</th></tr></thead>
+              <tbody>
+                <% if (titulares.length === 0) { %><tr><td colspan="6" class="text-center text-secondary py-4">Este vehículo no tiene titular registrado.</td></tr><% } %>
+                <% titulares.forEach((t) => { %>
+                  <tr>
+                    <td><a class="enlace-fila fw-semibold" href="/propietarios/<%= t.idPersona %>"><%= t.persona %></a><div class="small text-secondary"><%= t.documento %></div></td>
+                    <td><%= f.clase(t.clase) %></td>
+                    <td><%= f.servicio(t.servicio) %></td>
+                    <td><%= f.fecha(t.fechaAlta) %></td>
+                    <td><%= f.fecha(t.fechaBaja) %></td>
+                    <td><span class="estado <%= t.estado === 'VIGENTE' ? 'estado-activo' : 'estado-inactivo' %>"><%= t.estado === 'VIGENTE' ? 'Vigente' : 'Histórico' %></span></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+<%- include('../parciales/pie') %>

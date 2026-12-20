@@ -10,9 +10,13 @@
 --   * S/N para indicadores; estados con CHECK
 --   * los datos derivables (categoria de cilindrada, bloqueo, saldo)
 --     NO se guardan: se calculan (3FN)
+-- Autor: Gerson Viraca (descripciones de columnas: Joel Mantilla)
+-- Fecha: 2026-11-04
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;
+SET DEFINE OFF
+SET SERVEROUTPUT ON
 
 -- ------------------------------------------------------------
 -- 1. UBICACION Y ESTACIONES
@@ -506,6 +510,24 @@ CREATE TABLE detalle_transaccion (
     'EXTRANJERO','FALLA_IDENTIFICACION','SIN_PERMISO','EXCEDE_PERMISO'))
 );
 
+-- Solicitudes de registro enviadas desde la aplicacion: una fila por
+-- formulario (token unico). Hace idempotente el registro: si la misma
+-- solicitud llega dos veces (doble clic, reintento) se devuelve el ticket
+-- ya creado sin duplicar la operacion. id_transaccion queda NULL mientras
+-- la operacion se registra (misma transaccion de base de datos).
+CREATE TABLE solicitud_operacion (
+  token           VARCHAR2(32) NOT NULL,
+  id_usuario      NUMBER(6) NOT NULL,
+  id_transaccion  NUMBER(12),
+  fecha_hora      TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL,
+  CONSTRAINT pk_solicitud_operacion PRIMARY KEY (token),
+  CONSTRAINT fk_solicitud_usuario FOREIGN KEY (id_usuario)
+    REFERENCES usuario_app (id_usuario),
+  CONSTRAINT fk_solicitud_transaccion FOREIGN KEY (id_transaccion)
+    REFERENCES transaccion (id_transaccion),
+  CONSTRAINT ck_solicitud_token CHECK (REGEXP_LIKE(token, '^[0-9a-f]{32}$'))
+);
+
 -- ------------------------------------------------------------
 -- 8. ALERTAS Y CALIDAD
 -- ------------------------------------------------------------
@@ -661,6 +683,8 @@ CREATE INDEX ix_alerta_usuario         ON alerta (id_usuario_revision);
 CREATE INDEX ix_reclamo_estacion       ON reclamo_calidad (id_estacion, fecha_hora);
 CREATE INDEX ix_reclamo_recepcion      ON reclamo_calidad (id_recepcion);
 CREATE INDEX ix_reclamo_persona        ON reclamo_calidad (id_persona);
+CREATE INDEX ix_solicitud_usuario      ON solicitud_operacion (id_usuario);
+CREATE INDEX ix_solicitud_transaccion  ON solicitud_operacion (id_transaccion);
 -- Deteccion y analisis
 CREATE INDEX ix_recepcion_estacion     ON recepcion_combustible (id_estacion, id_combustible, fecha_hora);
 CREATE INDEX ix_precio_vigencia        ON precio_combustible (id_combustible, tipo_precio, fecha_inicio);
@@ -717,6 +741,7 @@ COMMENT ON COLUMN transaccion.estado   IS 'APROBADA = despachada; BLOQUEADA = re
 COMMENT ON TABLE carga_vehicular       IS 'Datos de la transaccion cuando es una carga a un vehiculo.';
 COMMENT ON TABLE compra_bidon          IS 'Datos de la transaccion cuando es una compra en bidones.';
 COMMENT ON TABLE detalle_transaccion   IS 'Lineas de precio aplicadas (subvencionado/internacional) y su motivo.';
+COMMENT ON TABLE solicitud_operacion   IS 'Solicitudes de registro de la aplicacion (token unico): evitan operaciones duplicadas.';
 COMMENT ON TABLE alerta                IS 'Incumplimientos de reglas de anomalia y su revision.';
 COMMENT ON COLUMN alerta.valor_observado IS 'Valor medido que incumplio la regla (litros, cargas, minutos, etc.).';
 COMMENT ON COLUMN alerta.valor_umbral  IS 'Umbral de la regla al momento de la deteccion.';
@@ -906,6 +931,11 @@ COMMENT ON COLUMN detalle_transaccion.nro_linea IS 'Numero de linea dentro de la
 COMMENT ON COLUMN detalle_transaccion.id_precio IS 'Precio vigente aplicado a la linea.';
 COMMENT ON COLUMN detalle_transaccion.cantidad IS 'Cantidad cobrada con ese precio.';
 COMMENT ON COLUMN detalle_transaccion.motivo_precio IS 'Motivo del precio (CUOTA, EXCEDE_CUOTA, EXTRANJERO, ...).';
+-- solicitud_operacion
+COMMENT ON COLUMN solicitud_operacion.token IS 'Token unico del formulario (32 caracteres hexadecimales) generado por la aplicacion.';
+COMMENT ON COLUMN solicitud_operacion.id_usuario IS 'Operador que envio la solicitud.';
+COMMENT ON COLUMN solicitud_operacion.id_transaccion IS 'Operacion registrada por la solicitud; nulo mientras se registra.';
+COMMENT ON COLUMN solicitud_operacion.fecha_hora IS 'Fecha y hora en que se recibio la solicitud.';
 -- alerta
 COMMENT ON COLUMN alerta.id_alerta IS 'Identificador unico (clave sustituta).';
 COMMENT ON COLUMN alerta.id_regla IS 'Referencia a regla.';
@@ -960,15 +990,15 @@ DECLARE
   l_n      NUMBER;
 BEGIN
   SELECT COUNT(*) INTO l_n FROM all_tables WHERE owner = l_schema;
-  DBMS_OUTPUT.PUT_LINE('Tablas creadas: ' || l_n || ' (esperado 31)');
-  IF l_n <> 31 THEN
-    RAISE_APPLICATION_ERROR(-20999, '02_tablas: se esperaban 31 tablas y hay ' || l_n);
+  DBMS_OUTPUT.PUT_LINE('Tablas creadas: ' || l_n || ' (esperado 32)');
+  IF l_n <> 32 THEN
+    RAISE_APPLICATION_ERROR(-20999, '02_tablas: se esperaban 32 tablas y hay ' || l_n);
   END IF;
   SELECT COUNT(*) INTO l_n FROM all_indexes
    WHERE owner = l_schema AND (index_name LIKE 'IX\_%' ESCAPE '\' OR index_name LIKE 'UX\_%' ESCAPE '\');
-  DBMS_OUTPUT.PUT_LINE('Indices ix_/ux_ creados: ' || l_n || ' (esperado 40)');
-  IF l_n <> 40 THEN
-    RAISE_APPLICATION_ERROR(-20999, '02_tablas: se esperaban 40 indices ix_/ux_ y hay ' || l_n);
+  DBMS_OUTPUT.PUT_LINE('Indices ix_/ux_ creados: ' || l_n || ' (esperado 42)');
+  IF l_n <> 42 THEN
+    RAISE_APPLICATION_ERROR(-20999, '02_tablas: se esperaban 42 indices ix_/ux_ y hay ' || l_n);
   END IF;
   SELECT COUNT(*) INTO l_n FROM all_tab_comments
    WHERE owner = l_schema AND table_type = 'TABLE' AND comments IS NULL;

@@ -26,15 +26,15 @@ sección 5 del enunciado; el entregable 18 es este repositorio.
 | 3.2 Diseño y modelado | [Informe](Informes/Informe_proyecto.pdf), sección 2 · [Diagramas/](Diagramas/) (E-R, lógico, físico) · diccionario en la sección 2.10 y en la base (`COMMENT ON`) | 2, 3, 4 | ✅ |
 | 3.3 Docker + Oracle | [Informe](Informes/Informe_proyecto.pdf), sección 3 · [docker-compose.yml](docker-compose.yml) · [.env.example](.env.example) · [Instalación](#instalación) · [Operación](#operación) · [respaldo y recuperación](Scripts/README.md) · [arquitectura física](Diagramas/3_12_arquitectura_fisica.png) y [lógica](Diagramas/3_12_arquitectura_logica.png) | 8 | ✅ |
 | 3.4 Datos sintéticos | [Informe](Informes/Informe_proyecto.pdf), sección 4 · [Sql/02_tablas.sql](Sql/02_tablas.sql) (estructura) · [Sql/11_datos_simulados.sql](Sql/11_datos_simulados.sql) (población) · [Sql/README.md](Sql/README.md) | 5, 6 | ✅ |
-| 3.5 Cloud | [Despliegue/](Despliegue/) | 9 | Pendiente |
-| 3.6 Seguridad | [Sql/12_seguridad.sh](Sql/12_seguridad.sh) · [Documentacion/seguridad/](Documentacion/seguridad/) | 12 | En curso |
-| 3.7 Interfaz gráfica | [App/](App/) | 10 | Pendiente |
-| 3.8 Dashboard | [App/](App/) | 11 | Pendiente |
-| 3.9 SQL y PL/SQL | [Sql/04](Sql/04_pkg_reglas.sql) a [Sql/10](Sql/10_triggers.sql): 5 paquetes, 22 vistas, 2 vistas materializadas, 29 triggers | 7 | En curso |
-| 3.10 Auditoría | [Documentacion/seguridad/](Documentacion/seguridad/) | 13 | Pendiente |
-| 3.11 Monitoreo y optimización | [Documentacion/pruebas/](Documentacion/pruebas/) | 14 | Pendiente |
+| 3.5 Cloud | [Despliegue/](Despliegue/) · [Scripts/desplegar.sh](Scripts/desplegar.sh) · https://144-33-20-80.sslip.io | 9 | Desplegado en OCI; falta la evidencia de costos |
+| 3.6 Seguridad | [Sql/19_seguridad.sh](Sql/19_seguridad.sh) · [Documentacion/seguridad/](Documentacion/seguridad/) | 12 | Base lista; falta la matriz |
+| 3.7 Interfaz gráfica | [App/](App/) | 10 | App lista; faltan capturas |
+| 3.8 Dashboard | [App/](App/) (9 indicadores: vistas `v_ind_*` de [Sql/05_vistas.sql](Sql/05_vistas.sql)) | 11 | Dashboard listo; falta la justificación |
+| 3.9 SQL y PL/SQL | [Sql/04](Sql/04_pkg_reglas.sql) a [Sql/18](Sql/18_pkg_parametros.sql): 11 paquetes (más `pkg_sesion` en [Sql/19](Sql/19_seguridad.sh)), 58 vistas (una por indicador del dashboard), 2 vistas materializadas, 29 triggers | 7 | Base lista; falta el informe |
+| 3.10 Auditoría | [Sql/20_auditoria.sql](Sql/20_auditoria.sql) · [Documentacion/seguridad/](Documentacion/seguridad/) | 13 | Base lista; falta la evidencia |
+| 3.11 Monitoreo y optimización | [Documentacion/pruebas/](Documentacion/pruebas/) | 14 | [Resultados de monitoreo y optimización](Documentacion/pruebas/resultados/) disponibles, con mediciones locales y en OCI |
 | 4 Repositorio y trabajo colaborativo | Este repositorio · [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [pull requests](https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/pulls?q=is%3Apr) | 18 | En curso |
-| 6 Pruebas | [Documentacion/pruebas/](Documentacion/pruebas/) | 15 | Pendiente |
+| 6 Pruebas | [Documentacion/pruebas/](Documentacion/pruebas/) | 15 | [Ejecución del 17 de diciembre](Documentacion/pruebas/resultados/pruebas_2026-12-17_1458.txt): 199 comprobaciones aprobadas, 0 fallos |
 | Manuales | [Documentacion/manuales/](Documentacion/manuales/) | 16, 17 | Pendiente |
 
 ## Estructura del repositorio
@@ -143,27 +143,31 @@ Editar `.env` y cambiar **todas** las claves. Cada una debe tener al menos 12 ca
 minúsculas, números y un símbolo, y no usar comillas, espacios ni `$`. El archivo `.env` está en `.gitignore` y
 nunca se sube.
 
-### 3. Crear y levantar la base
+### 3. Crear y levantar la base y la aplicación
 
 ```bash
 Scripts/iniciar.sh
 ```
 
 La primera vez Oracle crea la base y ejecuta en orden los scripts de `Sql/`: usuario, tablas, datos base,
-paquetes, vistas, triggers, unas 62.000 operaciones simuladas y la seguridad del respaldo. Tarda unos 10 minutos
-y el script muestra cada paso. Al terminar presenta el estado de la solución.
+paquetes, vistas, triggers, unas 62.000 operaciones simuladas, la seguridad y la auditoría. Tarda unos 10 minutos
+y el script muestra cada paso. También construye la imagen de la aplicación (`App/`) y la levanta en su propio
+contenedor, que espera a que la base esté creada. Al terminar presenta el estado de la solución.
+
+La aplicación queda en **http://localhost:3000** (solo desde la propia máquina). Cuentas de prueba: `admin`
+(clave `ADMIN_APP_PWD` del `.env`) y `operador01`, `fiscal01`, `analista01` (clave `DEMO_PWD`).
 
 Equivale a `docker compose up -d` seguido de `docker logs -f oracle-combustible` hasta que aparezca
-`DATABASE IS READY TO USE!`.
+`DATABASE IS READY TO USE!`. Después de cambiar el código de la aplicación: `docker compose up -d --build app`.
 
 ### 4. Verificar
 
 ```bash
-Scripts/estado.sh       # contenedor, instancia, esquema, cuentas y respaldos
+Scripts/estado.sh       # contenedores, aplicacion, instancia, esquema, cuentas y respaldos
 Scripts/conectar.sh     # SQL*Plus como administrador en FREEPDB1, esquema combustible
 ```
 
-Una instalación correcta muestra 31 tablas, 0 objetos inválidos y unas 62.000 operaciones, y el log de creación
+Una instalación correcta muestra 32 tablas, 0 objetos inválidos y unas 62.000 operaciones, y el log de creación
 no tiene errores:
 
 ```bash
@@ -174,8 +178,8 @@ docker logs oracle-combustible 2>&1 | grep -c -E "ORA-|PLS-|SP2-"     # debe dar
 
 | Tarea | Comando | Datos |
 |---|---|---|
-| Iniciar | `Scripts/iniciar.sh` | Abre los datos guardados en el volumen |
-| Detener | `Scripts/detener.sh` | Cierre ordenado; los datos se conservan |
+| Iniciar | `Scripts/iniciar.sh` | Levanta la base y la aplicación con los datos guardados en el volumen |
+| Detener | `Scripts/detener.sh` | Detiene la aplicación y la base (cierre ordenado); los datos se conservan |
 | Reiniciar | `Scripts/reiniciar.sh` | Se conservan |
 | Ver el estado | `Scripts/estado.sh` | — |
 | Conectarse | `Scripts/conectar.sh [usuario]` | — |

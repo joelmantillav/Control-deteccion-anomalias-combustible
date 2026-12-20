@@ -1,0 +1,99 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <%
+    const campo = (n) => (errores[n] ? ' is-invalid' : '');
+    const v = valores;
+    const esc = (t) => String(t).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    const opciones = (lista, actual, vacio) => `<option value="">${esc(vacio)}</option>` + lista.map((x) =>
+      `<option value="${esc(x.id)}"${String(actual) === String(x.id) ? ' selected' : ''}>${esc(x.nombre)}</option>`).join('');
+    const c = catalogos;
+  %>
+  <main class="container-xl py-4">
+    <div class="contenedor-form-ancho">
+      <h1 class="h3 mb-1">Nueva regla</h1>
+      <a class="d-inline-block mb-2" href="/reglas">← Volver a las reglas</a>
+      <p class="text-secondary">
+        Para un ámbito que hoy no tiene regla de ese tipo, por ejemplo un umbral propio para un departamento o una categoría de
+        cilindrada. Lo que deje en «Todos» no acota la regla. Si el ámbito ya tiene una regla, cámbiela con una versión nueva desde su ficha.
+      </p>
+      <% if (error) { %><div class="alert alert-danger" role="alert"><%= error %></div><% } %>
+      <% if (Object.keys(errores).length) { %><div class="alert alert-warning" role="alert">Revise los campos marcados.</div><% } %>
+      <form method="post" action="/reglas/nueva" class="panel" novalidate data-form-regla>
+        <input type="hidden" name="_csrf" value="<%= csrf() %>">
+        <div class="row g-3">
+          <div class="col-12">
+            <label for="codigo" class="form-label fw-semibold">Tipo de regla <span class="text-danger" aria-hidden="true">*</span></label>
+            <select class="form-select<%= campo('codigo') %>" id="codigo" name="codigo" required>
+              <option value="">Elija…</option>
+              <% tipos.forEach((t) => { %>
+              <option value="<%= t.codigo %>" data-familia="<%= t.familia %>" data-evaluacion="<%= t.evaluacion || '' %>"
+                      data-usa-periodo="<%= t.usaPeriodo %>" data-usa-secundario="<%= t.usaSecundario %>"
+                      data-descripcion="<%= t.descripcion %>"<%= v.codigo === t.codigo ? ' selected' : '' %>><%= t.nombre %> (<%= t.codigo %>)</option>
+              <% }) %>
+            </select>
+            <% if (errores.codigo) { %><div class="invalid-feedback"><%= errores.codigo %></div><% } %>
+            <div class="form-text" data-descripcion-tipo></div>
+          </div>
+
+          <div class="col-12"><h2 class="h6 mb-0">Ámbito</h2></div>
+          <div class="col-md-4">
+            <label for="id_tipo_vehiculo" class="form-label fw-semibold">Tipo de vehículo</label>
+            <select class="form-select" id="id_tipo_vehiculo" name="id_tipo_vehiculo"><%- opciones(c.tiposVehiculo, v.id_tipo_vehiculo, 'Todos') %></select>
+          </div>
+          <div class="col-md-4">
+            <label for="id_combustible" class="form-label fw-semibold">Combustible</label>
+            <select class="form-select" id="id_combustible" name="id_combustible"><%- opciones(c.combustibles, v.id_combustible, 'Todos') %></select>
+          </div>
+          <div class="col-md-4">
+            <label for="id_categoria_cilindrada" class="form-label fw-semibold">Categoría de cilindrada</label>
+            <select class="form-select" id="id_categoria_cilindrada" name="id_categoria_cilindrada"><%- opciones(c.categorias, v.id_categoria_cilindrada, 'Todas') %></select>
+          </div>
+          <div class="col-md-4">
+            <label for="id_departamento" class="form-label fw-semibold">Departamento</label>
+            <select class="form-select" id="id_departamento" name="id_departamento"><%- opciones(c.departamentos, v.id_departamento, 'Todos') %></select>
+          </div>
+          <div class="col-md-4">
+            <label for="solo_fronteriza" class="form-label fw-semibold">Estaciones</label>
+            <select class="form-select" id="solo_fronteriza" name="solo_fronteriza">
+              <option value="">Todas</option>
+              <option value="S"<%= v.solo_fronteriza === 'S' ? ' selected' : '' %>>Solo fronterizas</option>
+              <option value="N"<%= v.solo_fronteriza === 'N' ? ' selected' : '' %>>Solo no fronterizas</option>
+            </select>
+          </div>
+          <div class="col-md-4" data-solo-periodo>
+            <label for="id_tipo_periodo" class="form-label fw-semibold">Periodo</label>
+            <select class="form-select" id="id_tipo_periodo" name="id_tipo_periodo"><%- opciones(c.periodos, v.id_tipo_periodo, 'Día (por defecto)') %></select>
+          </div>
+
+          <div class="col-12"><h2 class="h6 mb-0">Valores</h2></div>
+          <div class="col-md-4">
+            <label for="valor" class="form-label fw-semibold">Valor <span class="text-danger" aria-hidden="true">*</span></label>
+            <input type="text" inputmode="decimal" class="form-control<%= campo('valor') %>" id="valor" name="valor" value="<%= v.valor || '' %>" maxlength="14" required autocomplete="off">
+            <% if (errores.valor) { %><div class="invalid-feedback"><%= errores.valor %></div><% } %>
+          </div>
+          <div class="col-md-4" data-solo-secundario>
+            <label for="valor_secundario" class="form-label fw-semibold">Valor secundario <span class="text-danger" aria-hidden="true">*</span></label>
+            <input type="text" inputmode="decimal" class="form-control<%= campo('valor_secundario') %>" id="valor_secundario" name="valor_secundario" value="<%= v.valor_secundario || '' %>" maxlength="14" autocomplete="off">
+            <% if (errores.valor_secundario) { %><div class="invalid-feedback"><%= errores.valor_secundario %></div><% } %>
+          </div>
+          <div class="col-md-4" data-solo-anomalia>
+            <label for="gravedad" class="form-label fw-semibold">Gravedad <span class="text-danger" aria-hidden="true">*</span></label>
+            <select class="form-select<%= campo('gravedad') %>" id="gravedad" name="gravedad">
+              <option value="">Elija…</option>
+              <% ['BAJA', 'MEDIA', 'ALTA'].forEach((g) => { %><option value="<%= g %>"<%= v.gravedad === g ? ' selected' : '' %>><%= f.titulo(g) %></option><% }) %>
+            </select>
+            <% if (errores.gravedad) { %><div class="invalid-feedback"><%= errores.gravedad %></div><% } %>
+            <div class="form-text" data-aviso-bloqueo hidden>Con gravedad alta la operación que incumple se bloquea.</div>
+          </div>
+          <div class="col-12">
+            <%- include('_vigencia', { id: 'n', campo: 'fecha', v, errores, que: 'Rige' }) %>
+          </div>
+        </div>
+        <hr>
+        <div class="d-flex justify-content-end gap-2">
+          <a class="btn btn-outline-secondary" href="/reglas">Cancelar</a>
+          <button type="submit" class="btn btn-petroleo">Crear regla</button>
+        </div>
+      </form>
+    </div>
+  </main>
+<%- include('../parciales/pie') %>

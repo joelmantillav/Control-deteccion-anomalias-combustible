@@ -1,0 +1,20 @@
+<%# Tarjetas de totales por unidad. Parametros: totales (aprobadas, bloqueadas, despachado, bloqueado?) %>
+<% const aprobadas = totales.reduce((s, t) => s + t.aprobadas, 0); const bloqueadas = totales.reduce((s, t) => s + t.bloqueadas, 0); %>
+<section class="row g-3 mb-3" aria-label="Totales del filtro">
+  <div class="col-6 col-lg-3"><div class="tarjeta"><div class="etiqueta">Aprobadas</div><div class="valor" data-total-aprobadas><%= f.n(aprobadas) %></div></div></div>
+  <div class="col-6 col-lg-3"><div class="tarjeta"><div class="etiqueta">Bloqueadas</div><div class="valor" data-total-bloqueadas><%= f.n(bloqueadas) %></div></div></div>
+  <div class="col-12 col-lg-6">
+    <div class="tarjeta">
+      <div class="etiqueta">Volumen despachado <span class="text-secondary fw-normal">(solo aprobadas)</span></div>
+      <div class="valor" data-total-despachado>
+        <% if (totales.length === 0) { %>0<% } %>
+        <% totales.forEach((t, i) => { %><%= i ? ' · ' : '' %><%= f.cant(t.despachado, t.unidad) %><% }) %>
+      </div>
+      <% if (totales.some((t) => t.bloqueado > 0)) { %>
+        <div class="nota">Solicitado en operaciones bloqueadas, no despachado:
+          <% totales.filter((t) => t.bloqueado > 0).forEach((t, i) => { %><%= i ? ' · ' : '' %><%= f.cant(t.bloqueado, t.unidad) %><% }) %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</section>

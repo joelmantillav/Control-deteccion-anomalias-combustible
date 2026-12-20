@@ -1,0 +1,45 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <h1 class="h3 mb-0">Estaciones</h1>
+      <a class="btn btn-petroleo" href="/estaciones/nueva">+ Nueva estación</a>
+    </div>
+    <section class="panel mb-3" aria-label="Búsqueda">
+      <form method="get" action="/estaciones" class="row g-3 align-items-end">
+        <div class="col-md-8">
+          <label for="q" class="form-label fw-semibold">Buscar por nombre, NIT o municipio</label>
+          <input type="search" class="form-control" id="q" name="q" value="<%= filtro.q %>" maxlength="40" placeholder="Ej.: Villazon, 1020304017, Cochabamba" autocomplete="off">
+        </div>
+        <div class="col-md-4 d-flex gap-2">
+          <a class="btn btn-outline-secondary" href="<%= enlaces.limpiar %>">Limpiar</a>
+          <button type="submit" class="btn btn-petroleo">Buscar</button>
+        </div>
+      </form>
+    </section>
+    <section class="panel p-0 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 tabla-gestion" data-tabla-estaciones>
+          <thead><tr><th>Nombre</th><th>NIT</th><th>Municipio</th><th>Zona</th><th>Fronteriza</th><th class="text-end">Surtidores activos</th><th class="text-end">Acciones</th></tr></thead>
+          <tbody>
+            <% if (filas.length === 0) { %><tr><td colspan="7" class="text-center text-secondary py-4">No hay estaciones con esa búsqueda.</td></tr><% } %>
+            <% filas.forEach((e) => { %>
+              <tr>
+                <td class="fw-semibold"><a class="enlace-fila" href="/estaciones/<%= e.idEstacion %>"><%= e.nombre %></a></td>
+                <td class="text-nowrap"><%= e.nit %></td>
+                <td><%= e.municipio %> <span class="text-secondary">· <%= e.departamento %></span></td>
+                <td><%= e.zona || '—' %></td>
+                <td><%= e.esFronteriza === 'S' ? 'Sí' : 'No' %></td>
+                <td class="text-end"><%= e.surtidoresActivos %> de <%= e.surtidores %></td>
+                <td class="text-end text-nowrap">
+                  <a class="btn btn-outline-secondary btn-sm" href="/estaciones/<%= e.idEstacion %>">Ver ficha</a>
+                  <a class="btn btn-outline-secondary btn-sm" href="/estaciones/<%= e.idEstacion %>/editar">Editar</a>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <%- include('../parciales/paginacion', { paginacion, enlaces }) %>
+  </main>
+<%- include('../parciales/pie') %>

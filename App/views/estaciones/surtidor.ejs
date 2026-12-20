@@ -1,0 +1,20 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <main class="container-xl py-4">
+    <div class="contenedor-form">
+      <h1 class="h3 mb-1">Editar surtidor</h1>
+      <a class="d-inline-block mb-3" href="/estaciones/<%= estacion.idEstacion %>">← Volver a <%= estacion.nombre %></a>
+      <% if (error) { %><div class="alert alert-danger" role="alert"><%= error %></div><% } %>
+      <form method="post" action="/estaciones/<%= estacion.idEstacion %>/surtidores/<%= surtidor.idSurtidor %>/editar" class="panel" novalidate>
+        <input type="hidden" name="_csrf" value="<%= csrf() %>">
+        <label for="codigo" class="form-label fw-semibold">Código <span class="text-danger" aria-hidden="true">*</span></label>
+        <input type="text" class="form-control text-uppercase" id="codigo" name="codigo" value="<%= codigo %>" maxlength="20" required autocomplete="off">
+        <div class="form-text">Hasta 20 letras, números o guiones; único dentro de la estación.</div>
+        <hr>
+        <div class="d-flex justify-content-end gap-2">
+          <a class="btn btn-outline-secondary" href="/estaciones/<%= estacion.idEstacion %>">Cancelar</a>
+          <button type="submit" class="btn btn-petroleo">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </main>
+<%- include('../parciales/pie') %>
