@@ -10,6 +10,7 @@ Corregido, Eliminado), con el número de la PR y el autor.
 ## [Sin publicar]
 
 ### Agregado
+- `Despliegue/`: la IP pública de la VM de OCI (`144.33.20.80`) pasa de efímera a reservada, para que no cambie antes de la evaluación.
 - `Sql/18_pkg_parametros.sql` y pantalla **Reglas y precios** (`/reglas`, solo ADMIN): el administrador cambia una regla creando
   una versión nueva (desde ahora o una fecha futura; la anterior se cierra y conserva sus alertas), crea una regla para un ámbito
   nuevo (p. ej. un umbral por departamento), da de baja reglas de detección y registra precios nuevos. Nada rige hacia atrás y

@@ -60,7 +60,7 @@ Ver [Diagramas/3_12_arquitectura_fisica.png](../Diagramas/3_12_arquitectura_fisi
 ## Notas de operación en la VM
 
 - Usuario `ubuntu`; cada integrante entra con su propia clave (una línea por persona en `~/.ssh/authorized_keys`).
-- La IP pública es efímera: se conserva al reiniciar o detener la VM y solo cambia si la instancia se elimina.
+- La VM tiene asignada la IP pública reservada `144.33.20.80`.
 - Pruebas: `Scripts/pruebas/ejecutar_pruebas.sh --rapido`. `test_08_recuperacion` recrea los contenedores sin Caddy, así
   que en la nube la persistencia se comprueba reiniciando la VM.
 - Respaldos con `cron` (`crontab -l`): lógico a diario a las 02:00 y físico los domingos a las 03:00, con su registro en
