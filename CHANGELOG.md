@@ -10,6 +10,7 @@ Corregido, Eliminado), con el número de la PR y el autor.
 ## [Sin publicar]
 
 ### Agregado
+- `Despliegue/`: la IP pública de la VM de OCI (`144.33.20.80`) pasa de efímera a reservada, para que no cambie antes de la evaluación.
 - `App/`: módulos de vehículos (búsqueda, alta, edición, ficha de Aduana y RFID, vehículos extranjeros), cambio de titular con historial,
   estaciones (búsqueda, alta y edición) y surtidores (agregar, editar código, activar y desactivar), todos solo para el administrador. Un
   surtidor inactivo conserva su historial y no admite operaciones nuevas (Paul).

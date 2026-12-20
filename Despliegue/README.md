@@ -2,7 +2,7 @@
 
 Configuración del despliegue en la nube (punto 3.5 del enunciado).
 
-> **Estado:** en curso. Oracle, la aplicación (dashboard básico) y Caddy corren en una VM de OCI; falta la
+> **Estado:** en curso. Oracle, la aplicación (dashboard básico) y Caddy corren en una VM de OCI con IP pública reservada (`144.33.20.80`); falta la
 > evidencia de presupuesto y alertas de gasto, y los respaldos programados con `cron`.
 
 ## Diseño previsto
@@ -58,4 +58,3 @@ Ver [Diagramas/3_12_arquitectura_fisica.png](../Diagramas/3_12_arquitectura_fisi
 
 - Presupuesto con alertas de gasto (evidencia del gasto de comprobación).
 - Respaldos programados con `cron` en el host (ver [Scripts/README.md](../Scripts/README.md)).
-- IP pública reservada, para que no cambie antes de la evaluación.
