@@ -1,0 +1,73 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <% const ESTADO = { VIGENTE: 'text-bg-success', PROGRAMADA: 'text-bg-info', CERRADA: 'text-bg-secondary' }; %>
+  <main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h1 class="h3 mb-0">Reglas de negocio</h1>
+      <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" href="/reglas/precios">Precios</a>
+        <a class="btn btn-petroleo" href="/reglas/nueva">+ Nueva regla</a>
+      </div>
+    </div>
+    <p class="text-secondary mb-3">
+      Cambiar una regla crea una versión nueva; la anterior se conserva y cada operación se juzga con la que regía en su fecha.
+    </p>
+
+    <section class="panel mb-3" aria-label="Filtros">
+      <form method="get" action="/reglas" class="row g-3 align-items-end">
+        <div class="col-md-6">
+          <label for="tipo" class="form-label fw-semibold">Tipo de regla</label>
+          <select class="form-select" id="tipo" name="tipo">
+            <option value="">Todos</option>
+            <% tipos.forEach((t) => { %><option value="<%= t.codigo %>"<%= t.codigo === filtro.tipo ? ' selected' : '' %>><%= t.nombre %> (<%= t.codigo %>)</option><% }) %>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="cerradas" name="cerradas" value="S"<%= filtro.cerradas ? ' checked' : '' %>>
+            <label class="form-check-label" for="cerradas">Incluir versiones cerradas</label>
+          </div>
+        </div>
+        <div class="col-md-3 d-flex gap-2 justify-content-md-end">
+          <a class="btn btn-outline-secondary" href="/reglas">Limpiar</a>
+          <button type="submit" class="btn btn-petroleo">Filtrar</button>
+        </div>
+      </form>
+    </section>
+
+    <% if (!grupos.length) { %><div class="panel text-secondary">No hay reglas con ese filtro.</div><% } %>
+    <% grupos.forEach((g) => { const t = g.tipo; const anomalia = t.familia === 'ANOMALIA'; %>
+    <section class="panel p-0 overflow-hidden mb-3" aria-labelledby="t-<%= t.codigo %>">
+      <div class="px-3 pt-3">
+        <h2 class="h6 mb-1" id="t-<%= t.codigo %>"><%= t.nombre %> <span class="text-secondary fw-normal small"><%= t.codigo %> · <%= t.familia.toLowerCase() %><%= t.evaluacion ? ' por ' + t.evaluacion.toLowerCase() : '' %></span></h2>
+        <p class="small text-secondary mb-2"><%= t.descripcion %></p>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 tabla-gestion">
+          <thead><tr>
+            <th>Ámbito</th><% if (t.usaPeriodo === 'S') { %><th>Periodo</th><% } %>
+            <th class="text-end">Valor</th><% if (t.usaSecundario === 'S') { %><th class="text-end">Secundario</th><% } %>
+            <% if (anomalia) { %><th>Gravedad</th><% } %>
+            <th>Desde</th><th>Hasta</th><th>Estado</th><% if (anomalia) { %><th class="text-end">Alertas</th><% } %><th class="text-end">Acciones</th>
+          </tr></thead>
+          <tbody>
+            <% g.filas.forEach((r) => { %>
+            <tr>
+              <td><a class="enlace-fila" href="/reglas/<%= r.idRegla %>"><%= r.ambito %></a></td>
+              <% if (t.usaPeriodo === 'S') { %><td><%= r.periodo ? f.titulo(r.periodo) : 'Día (por defecto)' %></td><% } %>
+              <td class="text-end fw-semibold text-nowrap"><%= f.dec(r.valor) %><%= r.unidad && /CUOTA|EXCESO|CONSUMO_ESPERADO/.test(r.codigoRegla) ? ' ' + f.unidad(r.unidad) : '' %></td>
+              <% if (t.usaSecundario === 'S') { %><td class="text-end"><%= f.dec(r.valorSecundario) %></td><% } %>
+              <% if (anomalia) { %><td><span class="gravedad gravedad-<%= (r.gravedad || '').toLowerCase() %>"><%= r.gravedad %></span><% if (r.bloqueante === 'S') { %> <span class="badge text-bg-danger">bloquea</span><% } %></td><% } %>
+              <td class="text-nowrap small"><%= r.fechaInicio %></td>
+              <td class="text-nowrap small"><%= r.fechaFin || '—' %></td>
+              <td><span class="badge <%= ESTADO[r.estado] %>"><%= f.titulo(r.estado) %></span></td>
+              <% if (anomalia) { %><td class="text-end"><%= f.n(r.nroAlertas) %></td><% } %>
+              <td class="text-end"><a class="btn btn-outline-secondary btn-sm" href="/reglas/<%= r.idRegla %>">Ver / cambiar</a></td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <% }) %>
+  </main>
+<%- include('../parciales/pie') %>

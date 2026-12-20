@@ -5,6 +5,8 @@
 -- Lo que es dato de operacion (estaciones, vehiculos, personas,
 -- transacciones) va en el script de datos simulados.
 -- NO es re-ejecutable (inserta datos). Para repetir: down -v y up -d.
+-- Autor: Gerson Viraca
+-- Fecha: 2026-11-18
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;
@@ -155,6 +157,10 @@ BEGIN
   -- REFERENCIA
   ins_tipo('CONSUMO_ESPERADO', 'Consumo diario esperado', 'REFERENCIA', NULL,
     'valor = consumo esperado por dia de un vehiculo, en la unidad de su combustible, segun tipo de vehiculo y categoria de cilindrada.');
+  ins_tipo('AUTONOMIA_MINIMA', 'Autonomia minima de una estacion', 'REFERENCIA', NULL,
+    'valor = dias de autonomia por debajo de los cuales el abastecimiento de una estacion es CRITICO. valor_secundario = dias por debajo de los cuales es BAJO. Lo usa el indicador de autonomia (v_ind_autonomia).');
+  ins_tipo('VARIACION_VENTAS', 'Incremento inusual de ventas', 'REFERENCIA', NULL,
+    'valor = por ciento de aumento de las ventas semanales de una estacion sobre su promedio de las 4 semanas previas desde el cual el incremento es inusual. Lo usa v_ind_incremento_ventas.');
 
   -- ANOMALIA de transaccion
   ins_tipo('EXCESO_VOLUMEN', 'Exceso de volumen por vehiculo', 'ANOMALIA', 'TRANSACCION',
@@ -265,6 +271,10 @@ BEGIN
   ins_regla('CONSUMO_ESPERADO', 'AUTO',   NULL, NULL, NULL, 'MAS_3000',   NULL, 16, NULL, NULL, DATE '2026-01-01');
   ins_regla('CONSUMO_ESPERADO', 'PESADO', NULL, NULL, NULL, 'MAS_3000',   NULL, 60, NULL, NULL, DATE '2026-01-01');
 
+  -- REFERENCIA: umbrales de los indicadores de estaciones (dashboard)
+  ins_regla('AUTONOMIA_MINIMA', NULL, NULL, NULL, NULL, NULL, NULL, 3,  7,    NULL, DATE '2026-01-01');
+  ins_regla('VARIACION_VENTAS', NULL, NULL, 'SEMANA', NULL, NULL, NULL, 50, NULL, NULL, DATE '2026-01-01');
+
   -- ANOMALIA (transaccion): exceso de volumen
   -- la fronteriza es mas estricta y ALTA (bloquea); la de cilindrada baja es mas estricta pero MEDIA
   ins_regla('EXCESO_VOLUMEN', 'AUTO',   'Gasolina Especial', 'DIA', NULL, NULL,         NULL, 80,  NULL, 'MEDIA', DATE '2026-01-01');
@@ -320,7 +330,7 @@ BEGIN
   verificar('departamento',          9);
   verificar('municipio',             33);
   verificar('precio_combustible',    8);
-  verificar('tipo_regla',            15);
-  verificar('regla',                 33);
+  verificar('tipo_regla',            17);
+  verificar('regla',                 35);
 END;
 /

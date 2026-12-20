@@ -1,8 +1,8 @@
 #!/bin/bash
 # ============================================================
 # estado.sh
-# Resumen del estado de la solucion: contenedor (salud, puertos, red,
-# volumen), instancia Oracle (version, PDB, tablespace, sesiones),
+# Resumen del estado de la solucion: contenedores de la base y de la
+# aplicacion (salud, puertos, red, volumen), instancia Oracle (version, PDB, tablespace, sesiones),
 # esquema (objetos invalidos, vistas materializadas, volumen de datos),
 # cuentas y ultimos respaldos en el host.
 # Uso: Scripts/estado.sh
@@ -23,6 +23,15 @@ echo "  volumen: $(volumen_datos)"
 contenedor_activo || { echo "  (detenido: Scripts/iniciar.sh)"; exit 0; }
 echo "  datos en el volumen: $(docker exec "$CONTENEDOR" du -sh /opt/oracle/oradata 2>/dev/null | cut -f1)"
 
+echo "== Aplicacion"
+if docker inspect "$CONTENEDOR_APP" >/dev/null 2>&1; then
+  docker inspect -f '  estado: {{.State.Status}}   salud: {{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}}   desde: {{.State.StartedAt}}
+  imagen: {{.Config.Image}}   reinicio: {{.HostConfig.RestartPolicy.Name}}' "$CONTENEDOR_APP"
+  echo "  puertos: $(docker port "$CONTENEDOR_APP" 2>/dev/null | tr '\n' ' ')"
+  echo "  /salud: $(curl -s --max-time 5 http://127.0.0.1:3000/salud 2>/dev/null || echo 'sin respuesta')"
+else
+  echo "  $CONTENEDOR_APP no existe (crearla con Scripts/iniciar.sh)"
+fi
 echo "== Oracle"
 sql_pdb <<'EOF' | sed 's/^/  /'
 SELECT 'instancia: ' || instance_name || ' ' || status || '   version: ' || version_full

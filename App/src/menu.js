@@ -48,6 +48,13 @@ const pantallas = [
     roles: ['ADMIN'],
   },
   {
+    id: 'reglas',
+    texto: 'Reglas',
+    ruta: '/reglas',
+    descripcion: 'Reglas de detección, cuotas y precios: versiones nuevas desde ahora o una fecha futura, sin cambiar el pasado.',
+    roles: ['ADMIN'],
+  },
+  {
     id: 'usuarios',
     texto: 'Usuarios',
     ruta: '/usuarios',

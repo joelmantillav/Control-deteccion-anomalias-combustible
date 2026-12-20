@@ -121,6 +121,5 @@ function requiereRol(...roles) {
 }
 
 module.exports = {
-  NOMBRE_COOKIE, opcionesCookie, sesion, cargarUsuario, verificarCsrf,
-  requiereSesion, requiereRol, rutaInterna, tokenCsrf, destruir,
+  sesion, cargarUsuario, verificarCsrf, requiereSesion, requiereRol, rutaInterna, destruir,
 };

@@ -2,6 +2,7 @@ const repo = require('../repositorio/usuarios');
 const { ROLES } = require('../menu');
 const { intentar } = require('../errores');
 const { paginar, enlaces } = require('../paginacion');
+const { entero, texto } = require('../validacion');
 
 const ESTADOS = ['ACTIVO', 'BLOQUEADO', 'INACTIVO'];
 const ACCIONES = ['ACTIVAR', 'DESACTIVAR', 'DESBLOQUEAR'];
@@ -12,8 +13,6 @@ const MENSAJES_ACCION = {
 };
 const RE_USUARIO = /^[a-z][a-z0-9._]{2,29}$/;
 
-const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-const entero = (v) => (/^\d{1,9}$/.test(String(v ?? '')) ? Number(v) : null);
 
 async function listar(query) {
   const filtro = {

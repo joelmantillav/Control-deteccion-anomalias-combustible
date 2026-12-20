@@ -14,6 +14,8 @@
 -- Errores: -20013 cuenta bloqueada o inactiva,
 --          -20014 clave que no cumple la politica o clave actual incorrecta,
 --          -20015 datos de usuario invalidos (nombre, rol, duplicado, inexistente).
+-- Autor: Paul Choconi
+-- Fecha: 2026-11-21
 -- ============================================================
 ALTER SESSION SET CONTAINER = FREEPDB1;
 ALTER SESSION SET CURRENT_SCHEMA = combustible;

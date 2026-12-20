@@ -29,4 +29,4 @@ function enlaces(base, filtros, p) {
   };
 }
 
-module.exports = { TAM_PAGINA, paginar, enlaces };
+module.exports = { paginar, enlaces };

@@ -1,0 +1,91 @@
+<%- include('../parciales/cabecera', { titulo }) %>
+  <%
+    const ESTADO = { VIGENTE: 'text-bg-success', PROGRAMADO: 'text-bg-info', CERRADO: 'text-bg-secondary' };
+    const campo = (n) => (errores[n] ? ' is-invalid' : '');
+    const bsU = (p, u) => `Bs ${f.dec(p)} / ${f.unidad(u)}`;
+  %>
+  <main class="container-xl py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h1 class="h3 mb-0">Precios de los combustibles</h1>
+      <a class="btn btn-outline-secondary" href="/reglas">Reglas</a>
+    </div>
+    <p class="text-secondary mb-3">
+      Un precio nuevo reemplaza al vigente del mismo combustible y tipo desde ahora o desde una fecha futura; el anterior queda
+      cerrado y las operaciones ya cobradas conservan el precio con que se cobraron.
+    </p>
+    <% if (error) { %><div class="alert alert-danger" role="alert"><%= error %></div><% } %>
+
+    <div class="row g-3">
+      <div class="col-lg-8">
+        <section class="panel p-0 overflow-hidden mb-3" aria-labelledby="t-vigentes">
+          <h2 class="h6 px-3 pt-3" id="t-vigentes">Precios por combustible</h2>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 tabla-gestion">
+              <thead><tr><th>Combustible</th><th>Tipo</th><th class="text-end">Vigente</th><th>Desde</th><th>Programado</th><th class="text-end">Cargas cobradas</th><th></th></tr></thead>
+              <tbody>
+                <% series.forEach((s) => { %>
+                <tr>
+                  <td class="fw-semibold"><%= s.combustible %></td>
+                  <td><%= f.titulo(s.tipoPrecio) %></td>
+                  <td class="text-end text-nowrap fw-semibold"><%= s.vigente ? bsU(s.vigente.precioUnitario, s.unidad) : '—' %></td>
+                  <td class="small text-nowrap"><%= s.vigente ? s.vigente.fechaInicio : '—' %></td>
+                  <td class="small text-nowrap"><%= s.programado ? bsU(s.programado.precioUnitario, s.unidad) + ' desde ' + s.programado.fechaInicio : '—' %></td>
+                  <td class="text-end"><%= f.n(s.versiones.reduce((t, x) => t + x.nroUsos, 0)) %></td>
+                  <td class="text-end"><a class="btn btn-outline-secondary btn-sm" href="/reglas/precios?serie=<%= encodeURIComponent(s.clave) %>#nuevo-precio">Cambiar</a></td>
+                </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel p-0 overflow-hidden" aria-labelledby="t-historial">
+          <h2 class="h6 px-3 pt-3" id="t-historial">Historial de precios</h2>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0 tabla-gestion">
+              <thead><tr><th>Combustible</th><th>Tipo</th><th class="text-end">Precio</th><th>Desde</th><th>Hasta</th><th>Estado</th><th class="text-end">Cargas cobradas</th></tr></thead>
+              <tbody>
+                <% series.forEach((s) => s.versiones.forEach((p) => { %>
+                <tr>
+                  <td><%= s.combustible %></td><td><%= f.titulo(s.tipoPrecio) %></td>
+                  <td class="text-end text-nowrap"><%= bsU(p.precioUnitario, s.unidad) %></td>
+                  <td class="small text-nowrap"><%= p.fechaInicio %></td><td class="small text-nowrap"><%= p.fechaFin || '—' %></td>
+                  <td><span class="badge <%= ESTADO[p.estado] %>"><%= f.titulo(p.estado) %></span></td>
+                  <td class="text-end"><%= f.n(p.nroUsos) %></td>
+                </tr>
+                <% })) %>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div class="col-lg-4">
+        <form method="post" action="/reglas/precios" class="panel" id="nuevo-precio" novalidate
+              data-confirm="Se registrará el precio nuevo y el vigente quedará cerrado en esa fecha. ¿Continuar?">
+          <input type="hidden" name="_csrf" value="<%= csrf() %>">
+          <h2 class="h6">Precio nuevo</h2>
+          <% if (Object.keys(errores).length) { %><div class="alert alert-warning py-2" role="alert">Revise los campos marcados.</div><% } %>
+          <div class="mb-3">
+            <label for="serie" class="form-label fw-semibold">Combustible y tipo <span class="text-danger" aria-hidden="true">*</span></label>
+            <select class="form-select<%= campo('serie') %>" id="serie" name="serie" required>
+              <option value="">Elija…</option>
+              <% series.forEach((s) => { %><option value="<%= s.clave %>"<%= valores.serie === s.clave ? ' selected' : '' %>><%= s.combustible %> · <%= f.titulo(s.tipoPrecio) %></option><% }) %>
+            </select>
+            <% if (errores.serie) { %><div class="invalid-feedback"><%= errores.serie %></div><% } %>
+            <div class="form-text">Solo los tipos de precio que el combustible ya tiene (la premium no tiene precio subvencionado).</div>
+          </div>
+          <div class="mb-3">
+            <label for="precio" class="form-label fw-semibold">Precio por unidad (Bs) <span class="text-danger" aria-hidden="true">*</span></label>
+            <input type="text" inputmode="decimal" class="form-control<%= campo('precio') %>" id="precio" name="precio" value="<%= valores.precio || '' %>" maxlength="12" required autocomplete="off">
+            <% if (errores.precio) { %><div class="invalid-feedback"><%= errores.precio %></div><% } %>
+          </div>
+          <%- include('_vigencia', { id: 'p', campo: 'fecha', v: valores, errores, que: 'Rige' }) %>
+          <div class="d-flex justify-content-end mt-3">
+            <button type="submit" class="btn btn-petroleo">Registrar precio</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+<%- include('../parciales/pie') %>

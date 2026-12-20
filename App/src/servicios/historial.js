@@ -4,16 +4,8 @@
 //  * ANALISTA: solo resumenes (periodo, estacion, combustible, regla); nunca se leen filas individuales.
 const repo = require('../repositorio/historial');
 const { paginar, enlaces } = require('../paginacion');
+const { entero, texto, fechaValida } = require('../validacion');
 
-const FECHA = /^\d{4}-\d{2}-\d{2}$/;
-const entero = (v) => (typeof v === 'string' && /^\d{1,10}$/.test(v) ? Number(v) : null);
-const texto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-
-function fechaValida(v) {
-  if (typeof v !== 'string' || !FECHA.test(v)) return null;
-  const d = new Date(`${v}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : null;
-}
 
 function restarDias(iso, dias) {
   const d = new Date(`${iso}T00:00:00Z`);
@@ -104,4 +96,4 @@ async function resumen(query) {
 
 const consultar = (usuario, query) => (usuario.rol === 'ANALISTA' ? resumen(query) : individual(usuario, query));
 
-module.exports = { consultar, entero, texto, fechaValida };
+module.exports = { consultar };

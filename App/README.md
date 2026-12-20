@@ -2,11 +2,12 @@
 
 Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerencial (punto 3.8).
 
-> **Estado:** en curso. Hay **acceso con sesión y menú por rol**, la **gestión de usuarios y propietarios** (solo
-> `ADMIN`), el **registro de abastecimientos** (solo `OPERADOR`) con su ficha de ticket, el **historial de consumo** (con el alcance de cada rol) y un **dashboard básico de solo lectura** (`/`). Faltan los formularios de operaciones, vehículos,
-> estaciones y los 9 indicadores del equipo (3 por integrante). La interfaz es solo para escritorio.
+> **Estado:** completa. Acceso con sesión y menú por rol; gestión de usuarios, propietarios, vehículos, estaciones,
+> surtidores, reglas y precios (`ADMIN`); registro de abastecimientos con ficha de ticket (`OPERADOR`); historial con el alcance de cada rol;
+> seguimiento y revisión de alertas (`FISCALIZADOR`), y el dashboard con los 9 indicadores del equipo. La interfaz es para
+> escritorio.
 
-## Qué hay hoy
+## Módulos
 
 | Parte | Archivo | Qué hace |
 |---|---|---|
@@ -15,6 +16,7 @@ Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerenci
 | Dashboard | `src/rutas/dashboard.js` | `GET /` (solo `ADMIN`, `FISCALIZADOR` y `ANALISTA`) |
 | Usuarios | `src/rutas/usuarios.js`, `src/servicios/usuarios.js`, `src/repositorio/usuarios.js` | Listado, alta, edición, estados y contraseña (solo `ADMIN`) |
 | Abastecimientos | `src/rutas/operaciones.js`, `src/servicios/operaciones.js`, `src/repositorio/operaciones.js` | Formulario (solo `OPERADOR`) y ficha de ticket (`ADMIN`, `FISCALIZADOR` y `OPERADOR`) |
+| Reglas y precios | `src/rutas/reglas.js`, `src/servicios/parametros.js`, `src/repositorio/parametros.js`, `public/js/reglas.js` | Versiones nuevas de reglas, reglas para un ámbito nuevo, bajas y precios, siempre desde ahora o una fecha futura (solo `ADMIN`; la base lo vuelve a comprobar en `pkg_parametros`) |
 | Vehículos y estaciones | `src/rutas/vehiculos.js`, `src/rutas/estaciones.js`, `src/servicios/vehiculos.js`, `src/servicios/estaciones.js`, `src/repositorio/flota.js` | Altas, ediciones, titularidad, estaciones y surtidores (solo `ADMIN`) |
 | Alertas | `src/rutas/alertas.js`, `src/servicios/alertas.js`, `src/repositorio/alertas.js` | Bandeja, detalle y revisión de alertas (`FISCALIZADOR` revisa, `ADMIN` consulta, `ANALISTA` ve cifras) |
 | Historial | `src/rutas/historial.js`, `src/servicios/historial.js`, `src/repositorio/historial.js` | Historial individual (`OPERADOR`, `ADMIN`, `FISCALIZADOR`) y resúmenes (`ANALISTA`) |
@@ -22,9 +24,9 @@ Aplicación web: interfaz gráfica (punto 3.7 del enunciado) y dashboard gerenci
 | Sesión y roles | `src/middleware/sesion.js` | Sesión, CSRF, `requiereSesion` y `requiereRol(...)` |
 | Menú | `src/menu.js` | Pantallas y roles que las ven; de aquí salen el menú y la pantalla de inicio de cada rol |
 | Autenticación | `src/servicios/acceso.js`, `src/repositorio/acceso.js` | Llama a `combustible.pkg_acceso` (que usa `pkg_usuarios.f_autenticar`) |
-| Servicio | `src/servicios/dashboard.js` | Junta los datos y los reutiliza 60 s (`CACHE_SEGUNDOS`) |
-| Repositorio | `src/repositorio/dashboard.js` | Consultas **solo a vistas**: `v_rendimiento_estacion`, `v_resumen_anomalias`, `v_ranking_vehiculos_alertas`, `v_alertas_pendientes`, `mv_ventas_estacion_dia` |
-| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/`, `views/abastecimientos/`, `views/operaciones/`, `views/historial/`, `views/alertas/`, `views/vehiculos/`, `views/estaciones/` | Login, inicio, dashboard (5 indicadores, 2 gráficos y 3 tablas) y los dos módulos de administración |
+| Dashboard (servicio) | `src/servicios/dashboard.js` | Valida los filtros, arma los 9 indicadores y la comparación con el mes anterior, y reutiliza el resultado 60 s (`CACHE_SEGUNDOS`) |
+| Dashboard (repositorio) | `src/repositorio/dashboard.js` | Consultas **solo a vistas**: las `v_ind_*` de cada indicador, `v_situaciones_criticas` y, para el resumen general, `v_rendimiento_estacion`, `v_resumen_anomalias`, `v_ranking_vehiculos_alertas`, `v_alertas_pendientes` y `mv_ventas_estacion_dia` |
+| Vistas | `views/login.ejs`, `views/inicio.ejs`, `views/dashboard.ejs`, `views/usuarios/`, `views/propietarios/`, `views/abastecimientos/`, `views/operaciones/`, `views/historial/`, `views/alertas/`, `views/vehiculos/`, `views/estaciones/`, `views/reglas/` | Una carpeta por módulo; `parciales/` tiene la cabecera, el pie, la paginación y la comparación de periodos del dashboard |
 | Salud | `GET /salud` | Responde `ok` si la base contesta; sin sesión, lo usa el healthcheck del contenedor |
 
 Bootstrap y Chart.js se sirven desde `node_modules` (sin CDN) y las páginas no tienen scripts ni estilos en línea,
@@ -36,9 +38,11 @@ para cumplir la política de seguridad de contenido.
   `pkg_usuarios.f_autenticar` (hash con sal, bloqueo a los 5 intentos fallidos y registro en `bitacora_acceso_app`) y
   devuelve el ID, el nombre de usuario, el rol y la estación asignada. Los datos viajan como parámetros enlazados.
   Credenciales incorrectas, usuario inexistente y cuenta bloqueada o inactiva dan **el mismo mensaje**.
-- **Mínimo privilegio:** `u_app` solo lee las vistas del esquema y ejecuta `pkg_acceso`. No ve `usuario_app` (donde están
-  el hash y la sal) y no puede ejecutar `pkg_usuarios` (crear usuarios, restablecer claves, desbloquear).
-  Las funciones administrativas llegarán con la tarea 2 mediante paquetes propios, no abriendo `pkg_usuarios`.
+- **Mínimo privilegio:** `u_app` lee las vistas del esquema y ejecuta solo `pkg_sesion`, `pkg_acceso`, `pkg_gestion`,
+  `pkg_abastecimiento`, `pkg_seguimiento` y `pkg_flota`; no tiene ningún permiso directo sobre tablas. No ve `usuario_app`
+  (donde están el hash y la sal) ni puede ejecutar `pkg_usuarios`: la gestión de cuentas pasa por `pkg_gestion`.
+- **Acceso por fila:** en cada consulta `src/db.js` fija el usuario del pedido en Oracle (`pkg_sesion`); la base filtra
+  así lo que ve cada rol (un `OPERADOR` solo su estación) y la auditoría registra el usuario de la aplicación.
 - **Sesión:** del lado del servidor (cookie `sid` con el identificador firmado). Se cierra a los
   `SESION_MINUTOS` de inactividad (30) o a las `SESION_HORAS_MAX` de haber iniciado (8). El identificador se
   **regenera al iniciar sesión**. Cada `SESION_REVALIDAR_SEG` (60 s) se vuelve a consultar a Oracle: si la cuenta se
@@ -59,12 +63,13 @@ para cumplir la política de seguridad de contenido.
 
 | Rol | Entra a | Pantalla inicial |
 |---|---|---|
-| `ADMIN` | `/inicio`, el dashboard `/`, `/usuarios` y `/propietarios` | `/` |
-| `FISCALIZADOR`, `ANALISTA` | `/inicio` y el dashboard `/` | `/` |
-| `OPERADOR` | `/inicio` (el dashboard muestra todas las estaciones, por eso `/` le da 403) | `/inicio` |
+| `ADMIN` | `/inicio`, el dashboard `/`, `/historial`, `/alertas` (consulta), `/usuarios`, `/propietarios`, `/vehiculos`, `/estaciones` y `/reglas` (reglas y precios) | `/` |
+| `FISCALIZADOR` | `/inicio`, el dashboard `/`, `/historial` y `/alertas` (revisa) | `/` |
+| `ANALISTA` | `/inicio`, el dashboard `/`, `/historial` y `/alertas` (solo cifras agregadas) | `/` |
+| `OPERADOR` | `/inicio`, `/abastecimientos/nuevo` y `/historial` de su estación (el dashboard muestra todas las estaciones, por eso `/` le da 403) | `/inicio` |
 
-`/usuarios` y `/propietarios` se montan con `requiereRol('ADMIN')` en `src/servidor.js`: **todas** sus rutas (lectura,
-escritura y la búsqueda JSON) dan 403 a los demás roles y redirigen al login sin sesión; el menú solo las muestra al `ADMIN`.
+`/usuarios`, `/propietarios`, `/vehiculos` y `/estaciones` se montan con `requiereRol('ADMIN')` en `src/servidor.js`:
+**todas** sus rutas (lectura, escritura y búsquedas JSON) dan 403 a los demás roles y redirigen al login sin sesión.
 
 ### Variables de entorno
 
@@ -80,15 +85,16 @@ escritura y la búsqueda JSON) dan 403 a los demás roles y redirigen al login s
 | `TRUST_PROXY` | No | sin definir | `1` detrás de Caddy |
 | `CACHE_SEGUNDOS` | No | `60` | Cache del dashboard |
 
-## Ejecutar en local (contra la base del contenedor)
+## Ejecutar en local
 
-Requiere la base creada (ver [Sql/](../Sql/README.md)) con `13_pkg_acceso.sql` aplicado. Si la base ya existía antes de esta
-tarea, aplicarlo sin perder el volumen:
+La app ya está en el `docker-compose.yml` de la raíz: `Scripts/iniciar.sh` (o `docker compose up -d`) la construye y la
+levanta en **http://localhost:3000**, conectada a `oracle:1521` por la red interna. Tras cambiar el código:
 
 ```bash
-docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/12_seguridad.sh
-echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/13_pkg_acceso.sql
+docker compose up -d --build app
 ```
+
+Para desarrollar con recarga automática, fuera del contenedor (detener antes el de la app para liberar el puerto):
 
 ```bash
 cd App && npm install
@@ -98,11 +104,19 @@ SESSION_SECRET="$(openssl rand -hex 32)" npm run dev    # http://localhost:3000
 
 En la nube corre en su propio contenedor junto a Oracle y Caddy: ver [Despliegue/](../Despliegue/).
 
+**Usuario de cada pedido en Oracle.** La base filtra filas por estación (VPD, ver
+[Sql/README](../Sql/README.md#qué-usa-la-aplicación)) y `u_app` sin usuario fijado no ve operaciones ni alertas. `src/db.js`
+lo resuelve: el middleware `usuarioDelPedido` guarda el id del usuario de la sesión (`AsyncLocalStorage`) y cada
+`consultar`/`ejecutar` llama `pkg_sesion.p_iniciar` al tomar la conexión y `p_terminar` antes de devolverla al pool. Así un
+operador solo ve su estación aunque una consulta olvide filtrar, y la auditoría registra el usuario de la aplicación.
+
 ## Probar el acceso en local
 
-**1. Cuenta de prueba.** Los usuarios sintéticos (`admin`, `fiscal01`, `analista01`, `operador01`...) se crean con claves
-aleatorias que nadie conoce. Para entrar hay que fijar una clave (mínimo 10 caracteres, con letra y número). Se pasa por
-una variable de entorno de la terminal, **nunca en un archivo del repositorio ni escrita en el comando**:
+**1. Cuenta de prueba.** `Sql/19_seguridad.sh` fija la clave de `admin` (`ADMIN_APP_PWD` del `.env`) y la de una cuenta
+por rol: `fiscal01`, `analista01` y `operador01` (`DEMO_PWD`). Los demás usuarios sintéticos (`fiscal02`, `operador02`...)
+quedan con claves aleatorias que nadie conoce. Para entrar con uno de ellos hay que fijar una clave (mínimo 10 caracteres,
+con letra y número). Se pasa por una variable de entorno de la terminal, **nunca en un archivo del repositorio ni escrita
+en el comando**:
 
 ```bash
 read -rs CLAVE_PRUEBA; export CLAVE_PRUEBA        # escribir la clave; no se muestra
@@ -182,7 +196,7 @@ ver [Sql/README.md](../Sql/README.md).
 
 ## Probar usuarios y propietarios
 
-Requiere la base con `14_pkg_gestion.sql` aplicado y una clave para `admin` (ver «Cuenta de prueba» arriba). Entrar como `admin` y comprobar:
+Requiere la base con `13_pkg_gestion.sql` aplicado y una clave para `admin` (ver «Cuenta de prueba» arriba). Entrar como `admin` y comprobar:
 
 | Prueba | Resultado esperado |
 |---|---|
@@ -278,7 +292,7 @@ alertas pendientes agrupadas por regla y estación. `ADMIN` y `FISCALIZADOR` ven
 
 ## Probar el historial
 
-Requiere `15_pkg_abastecimiento.sql` y `16_historial.sql` aplicados y las cuentas de prueba de «Cuenta de prueba».
+Requiere `14_pkg_abastecimiento.sql` y `15_historial.sql` aplicados y las cuentas de prueba de «Cuenta de prueba».
 
 | Prueba | Resultado esperado |
 |---|---|
@@ -330,13 +344,12 @@ vez, gana la primera revisión confirmada y la segunda ve el aviso «ya fue aten
 ### Aplicar en una base existente (conservando el volumen)
 
 ```bash
-docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/12_seguridad.sh
-echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/13_pkg_acceso.sql
-echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/17_pkg_seguimiento.sql
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/12_pkg_acceso.sql
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/16_pkg_seguimiento.sql
+docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/19_seguridad.sh
 ```
 
-`17_pkg_seguimiento.sql` crea el paquete y las vistas `v_catalogo_regla_alerta` y `v_resumen_alerta_estado`, otorga `EXECUTE` y `SELECT` a
-`rol_app` y se autoverifica dentro de un `SAVEPOINT`. Es re-ejecutable.
+`16_pkg_seguimiento.sql` crea el paquete y las vistas `v_catalogo_regla_alerta` y `v_resumen_alerta_estado` y se autoverifica dentro de un `SAVEPOINT`. Es re-ejecutable.
 
 ## Vehículos, estaciones y surtidores
 
@@ -370,13 +383,13 @@ los registros nuevos: el formulario del operador no lo ofrece y, si alguien lo e
 ### Aplicar en una base existente (conservando el volumen)
 
 ```bash
-docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/12_seguridad.sh
-echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/13_pkg_acceso.sql
-echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/18_pkg_flota.sql
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/12_pkg_acceso.sql
+echo exit | docker exec -i oracle-combustible sqlplus -s / as sysdba @/opt/oracle/scripts/setup/17_pkg_flota.sql
+docker exec -i oracle-combustible bash /opt/oracle/scripts/setup/19_seguridad.sh
 ```
 
-`18_pkg_flota.sql` crea las vistas `v_catalogo_tipo_vehiculo`, `v_catalogo_combustible`, `v_catalogo_municipio`, `v_gestion_vehiculos`,
-`v_gestion_titularidad_vehiculo`, `v_gestion_estaciones_det` y `v_gestion_surtidores`, el paquete `pkg_flota` y sus permisos para `rol_app`, y se
+`17_pkg_flota.sql` crea las vistas `v_catalogo_tipo_vehiculo`, `v_catalogo_combustible`, `v_catalogo_municipio`, `v_gestion_vehiculos`,
+`v_gestion_titularidad_vehiculo`, `v_gestion_estaciones_det` y `v_gestion_surtidores`, y el paquete `pkg_flota`, y se
 autoverifica dentro de un `SAVEPOINT`. No toca datos y se puede repetir.
 
 ## Probar vehículos y estaciones
@@ -412,7 +425,7 @@ autoverifica dentro de un `SAVEPOINT`. No toca datos y se puede repetir.
 
 ## Probar abastecimientos
 
-Requiere `15_pkg_abastecimiento.sql` aplicado y la contraseña de prueba de `operador01` (restablecerla como se explica en
+Requiere `14_pkg_abastecimiento.sql` aplicado y la contraseña de prueba de `operador01` (restablecerla como se explica en
 «Cuenta de prueba»). Entrar como `operador01` y comprobar:
 
 | Prueba | Resultado esperado |
