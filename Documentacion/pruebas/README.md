@@ -5,7 +5,7 @@ Evidencias de las pruebas funcionales y técnicas (punto 6 del enunciado) y de m
 
 > **Estado:** pruebas funcionales y técnicas en [Scripts/pruebas/](../../Scripts/pruebas/), prueba de optimización en
 > [Scripts/optimizacion/](../../Scripts/optimizacion/) y monitoreo en [Scripts/monitoreo/](../../Scripts/monitoreo/) (punto
-> 3.11). Falta el monitoreo en la nube. Además, cada script de `Sql/` trae pruebas internas que se ejecutan al crear la base.
+> 3.11). La [medición en OCI del 9 de diciembre](resultados/monitoreo_nube_2026-12-09_1701.txt) está disponible. Además, cada script de `Sql/` trae pruebas internas que se ejecutan al crear la base.
 
 ## Cómo ejecutarlas
 

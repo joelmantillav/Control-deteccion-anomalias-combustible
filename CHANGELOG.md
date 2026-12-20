@@ -9,6 +9,10 @@ Corregido, Eliminado), con el número de la PR y el autor.
 
 ## [Sin publicar]
 
+Candidata a v0.6.0. Este hito integra la aplicación web por roles, el dashboard con filtros,
+la administración de reglas y precios y el despliegue en OCI. Las evidencias incluyen
+199 comprobaciones aprobadas en la ejecución local del 17 de diciembre.
+
 ### Agregado
 - `Despliegue/`: la IP pública de la VM de OCI (`144.33.20.80`) pasa de efímera a reservada, para que no cambie antes de la evaluación.
 - `Sql/18_pkg_parametros.sql` y pantalla **Reglas y precios** (`/reglas`, solo ADMIN): el administrador cambia una regla creando
