@@ -9,6 +9,13 @@ Corregido, Eliminado), con el número de la PR y el autor.
 
 ## [Sin publicar]
 
+## [1.0.4] - 2026-12-23
+
+### Corregido
+- `Informes/Informe_proyecto.pdf`, sección 8.1: la lectura del indicador 3 (concentración por persona) usaba semanas
+  de otros meses; en noviembre son entre 6 y 10 personas por semana (0,6-1,0 %), como muestra el dashboard (44 casos).
+  Sección 7.11: errata de puntuación (Joel).
+
 ## [1.0.3] - 2026-12-23
 
 ### Agregado
@@ -271,7 +278,8 @@ Base de datos en Docker completa hasta el punto 3.4 del enunciado, y estructura 
 - `docker-compose.yml` y primeros scripts SQL del modelo (Jared).
 - Investigación comparativa del problema (LG4) y primer modelo E-R (LG5) (Joel, 2026-10-15).
 
-[Sin publicar]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/compare/v1.0.3...working
+[Sin publicar]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/compare/v1.0.4...working
+[1.0.4]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v1.0.4
 [1.0.3]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v1.0.3
 [1.0.2]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v1.0.2
 [1.0.1]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v1.0.1
