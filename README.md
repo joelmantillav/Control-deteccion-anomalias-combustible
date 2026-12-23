@@ -27,11 +27,11 @@ sección 5 del enunciado; el entregable 18 es este repositorio.
 | 3.3 Docker + Oracle | [Informe, sección 3](Informes/Informe_proyecto.pdf#page=55) · [docker-compose.yml](docker-compose.yml) · [.env.example](.env.example) · [Instalación](#instalación) · [Operación](#operación) · [respaldo y recuperación](Scripts/README.md) · [arquitectura física](Diagramas/3_12_arquitectura_fisica.png) y [lógica](Diagramas/3_12_arquitectura_logica.png) | 8 | ✅ |
 | 3.4 Datos sintéticos | [Informe, sección 4](Informes/Informe_proyecto.pdf#page=64) · [Sql/02_tablas.sql](Sql/02_tablas.sql) (estructura) · [Sql/11_datos_simulados.sql](Sql/11_datos_simulados.sql) (población) · [Sql/README.md](Sql/README.md) | 5, 6 | ✅ |
 | 3.5 Cloud | [Informe, sección 5](Informes/Informe_proyecto.pdf#page=69) · [Despliegue/](Despliegue/) · [Scripts/desplegar.sh](Scripts/desplegar.sh) · https://144-33-20-80.sslip.io | 9 | ✅ |
-| 3.6 Seguridad | [Informe, sección 6](Informes/Informe_proyecto.pdf#page=74) · [matriz de controles](Informes/Informe_proyecto.pdf#page=78) (sección 6.3) · [Sql/19_seguridad.sh](Sql/19_seguridad.sh) | 12 | ✅ |
+| 3.6 Seguridad | [Seguridad y auditoría](Documentacion/seguridad/Seguridad_y_auditoria.pdf) ([matriz de controles](Documentacion/seguridad/Seguridad_y_auditoria.pdf#page=8)) · [Informe, sección 6](Informes/Informe_proyecto.pdf#page=74) · [Sql/19_seguridad.sh](Sql/19_seguridad.sh) | 12 | ✅ |
 | 3.7 Interfaz gráfica | [Informe, sección 7](Informes/Informe_proyecto.pdf#page=81) · [App/](App/) · [capturas](Documentacion/pruebas/capturas/) | 10 | ✅ |
 | 3.8 Dashboard | [Informe, sección 8](Informes/Informe_proyecto.pdf#page=94) · [App/](App/) (9 indicadores: vistas `v_ind_*` de [Sql/05_vistas.sql](Sql/05_vistas.sql)) | 11 | ✅ |
 | 3.9 SQL y PL/SQL | [Informe, sección 9](Informes/Informe_proyecto.pdf#page=105) · [Sql/04](Sql/04_pkg_reglas.sql) a [Sql/18](Sql/18_pkg_parametros.sql): 12 paquetes, 58 vistas, 2 vistas materializadas, 29 triggers | 7 | ✅ |
-| 3.10 Auditoría | [Informe, sección 10](Informes/Informe_proyecto.pdf#page=115) · [Sql/20_auditoria.sql](Sql/20_auditoria.sql) | 13 | ✅ |
+| 3.10 Auditoría | [Seguridad y auditoría, sección 10](Documentacion/seguridad/Seguridad_y_auditoria.pdf#page=11) · [Informe, sección 10](Informes/Informe_proyecto.pdf#page=115) · [Sql/20_auditoria.sql](Sql/20_auditoria.sql) | 13 | ✅ |
 | 3.11 Monitoreo y optimización | [Informe, sección 11](Informes/Informe_proyecto.pdf#page=119) · [prueba de optimización](Informes/Informe_proyecto.pdf#page=121) · [Scripts/monitoreo/](Scripts/monitoreo/) · [Scripts/optimizacion/](Scripts/optimizacion/) · [resultados](Documentacion/pruebas/resultados/) | 14 | ✅ |
 | 4 Repositorio y trabajo colaborativo | Este repositorio · [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [pull requests](https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/pulls?q=is%3Apr) | 18 | ✅ |
 | 6 Pruebas | [Informe, sección 12](Informes/Informe_proyecto.pdf#page=125) · [Documentacion/pruebas/](Documentacion/pruebas/) · [ejecución del 23 de diciembre](Documentacion/pruebas/resultados/pruebas_2026-12-23_1341.txt): 199 comprobaciones aprobadas, 0 fallos | 15 | ✅ |
@@ -45,7 +45,7 @@ sección 5 del enunciado; el entregable 18 es este repositorio.
 | [Scripts/](Scripts/) | Operación (iniciar, detener, reconstruir, estado, conectar, desplegar), respaldo y recuperación, pruebas, monitoreo y optimización |
 | [App/](App/) | Aplicación web y dashboard |
 | [Despliegue/](Despliegue/) | Despliegue en la nube (OCI): Caddy, pasos y costos |
-| [Documentacion/](Documentacion/) | Evidencias de pruebas (resultados y capturas) y manuales técnico y de usuario |
+| [Documentacion/](Documentacion/) | Documento de seguridad y auditoría, evidencias de pruebas (resultados y capturas) y manuales técnico y de usuario |
 | [Diagramas/](Diagramas/) | Casos de uso, modelos E-R, lógico y físico, y arquitectura |
 | [Informes/](Informes/) | Informe del proyecto (secciones 1 a 12) |
 | `docker-compose.yml`, `.env.example` | Contenedores de Oracle y de la aplicación, red, volumen, puertos y plantilla de claves |
