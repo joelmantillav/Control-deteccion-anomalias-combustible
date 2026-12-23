@@ -9,9 +9,36 @@ Corregido, Eliminado), con el número de la PR y el autor.
 
 ## [Sin publicar]
 
-- Se documentaron los supuestos y precios del despliegue en OCI y se corrigieron referencias a módulos, privilegios y evidencias. El despliegue ahora informa el fallo si la app agota la espera. El ejecutor de pruebas evita duplicados y conserva cada corrida por separado.
+## [1.0.0] - 2026-12-23
 
-- Se aclaró el fondo del login y se documentaron el despliegue en OCI, la interfaz por rol y los nueve indicadores del dashboard en el informe del proyecto.
+Versión de entrega: sistema completo y documentación final.
+
+### Agregado
+- `Informes/Informe_proyecto.pdf`: informe completo con índice, secciones 1 a 12 (una por punto del enunciado 3.1 a 3.11,
+  más pruebas y validación técnica). Nuevas: 6 seguridad con la matriz de controles, 9 SQL y PL/SQL con los 10 ejemplos y
+  sus salidas reales, 10 auditoría, 11 monitoreo y prueba de optimización, 12 pruebas (escenario, esperado y obtenido);
+  rehechas: 5 nube (evidencia de la VM, costo real según el reporte de OCI y presupuesto), 7 interfaz y 8 dashboard (Joel).
+- `Documentacion/manuales/`: `Manual_tecnico.pdf` y `Manual_usuario.pdf` (Joel).
+- `Documentacion/pruebas/capturas/`: 25 capturas de la aplicación y el dashboard por rol y 5 de la consola de OCI
+  (instancia, presupuesto, reglas de alerta y Monitoring) (Joel).
+- `Documentacion/pruebas/resultados/`: evidencias del 23 de diciembre de 2026: pruebas completas (199 OK, 0 FALLO),
+  optimización, monitoreo local y monitoreo de la VM de OCI (Joel).
+
+### Cambiado
+- Informe, secciones 1 a 4, al día con lo implementado: 32 tablas (con `solicitud_operacion`), 42 índices, 52 CHECK,
+  51 FK, 17 tipos de regla y 35 versiones, scripts 19 y 20, servicio `app` en Docker, volúmenes y tiempos actuales,
+  códigos de prueba reales en los criterios de aceptación. Diagramas E-R, lógico, físico y de arquitectura regenerados (Joel).
+- `Despliegue/README.md`: despliegue real en lugar del previsto, y costo corregido con el reporte de OCI (USD 39,42 al mes:
+  el disco de arranque está en el nivel gratuito) (Joel).
+- `README.md`: guía para la evaluación con enlaces a cada sección del informe y a los manuales; claves de 15 caracteres;
+  versión fija de `oracle/docker-images` (Joel).
+- `Scripts/pruebas/ejecutar_pruebas.sh`: el archivo de resultados lleva fecha, hora y segundos en el nombre, sin sufijo
+  aleatorio, y se crea con permisos normales de lectura (Joel).
+- Se documentaron los supuestos y precios del despliegue en OCI y se corrigieron referencias a módulos, privilegios y
+  evidencias. El despliegue ahora informa el fallo si la app agota la espera. El ejecutor de pruebas evita duplicados y
+  conserva cada corrida por separado (Paul).
+- Se aclaró el fondo del login y se documentaron el despliegue en OCI, la interfaz por rol y los nueve indicadores del
+  dashboard en el informe del proyecto (Paul).
 
 ## [0.6.0] - 2026-12-20
 
@@ -224,7 +251,8 @@ Base de datos en Docker completa hasta el punto 3.4 del enunciado, y estructura 
 - `docker-compose.yml` y primeros scripts SQL del modelo (Jared).
 - Investigación comparativa del problema (LG4) y primer modelo E-R (LG5) (Joel, 2026-10-15).
 
-[Sin publicar]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/compare/v0.6.0...working
+[Sin publicar]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/compare/v1.0.0...working
+[1.0.0]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v1.0.0
 [0.6.0]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v0.6.0
 [0.4.1]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v0.4.1
 [0.4.0]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v0.4.0
