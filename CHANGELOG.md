@@ -9,6 +9,12 @@ Corregido, Eliminado), con el número de la PR y el autor.
 
 ## [Sin publicar]
 
+## [1.0.1] - 2026-12-23
+
+### Cambiado
+- `Documentacion/pruebas/capturas/7_ingreso.png`: captura de la pantalla de ingreso tomada de la VM ya actualizada,
+  con el fondo más claro de la versión 1.0.0; informe y manual de usuario regenerados (Joel).
+
 ## [1.0.0] - 2026-12-23
 
 Versión de entrega: sistema completo y documentación final.
@@ -251,7 +257,8 @@ Base de datos en Docker completa hasta el punto 3.4 del enunciado, y estructura 
 - `docker-compose.yml` y primeros scripts SQL del modelo (Jared).
 - Investigación comparativa del problema (LG4) y primer modelo E-R (LG5) (Joel, 2026-10-15).
 
-[Sin publicar]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/compare/v1.0.0...working
+[Sin publicar]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/compare/v1.0.1...working
+[1.0.1]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v1.0.1
 [1.0.0]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v1.0.0
 [0.6.0]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v0.6.0
 [0.4.1]: https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/releases/tag/v0.4.1
