@@ -4,7 +4,8 @@
 # Requiere en el .env las variables de siempre mas DOMINIO.
 # Uso: Scripts/desplegar.sh
 set -euo pipefail
-cd "$(dirname "$0")/.."
+source "$(dirname "$0")/comun.sh"
+cd "$RAIZ"
 
 if [ ! -f .env ]; then
   echo "[ERROR] Falta .env: copiar .env.example y completar las claves"
@@ -21,11 +22,7 @@ echo "== Construyendo y levantando oracle, app y caddy"
 "${COMPOSE[@]}" up -d --build
 
 echo "== Esperando a que la aplicacion responda"
-for i in $(seq 1 60); do
-  estado=$(docker inspect -f '{{.State.Health.Status}}' app-combustible 2>/dev/null || echo "sin-estado")
-  [ "$estado" = "healthy" ] && break
-  sleep 5
-done
+esperar_app
 "${COMPOSE[@]}" ps --format 'table {{.Name}}\t{{.Status}}\t{{.Ports}}'
 
 dominio=$(grep '^DOMINIO=' .env | cut -d= -f2-)

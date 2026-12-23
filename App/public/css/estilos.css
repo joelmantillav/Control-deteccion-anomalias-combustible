@@ -121,13 +121,13 @@ body.login {
 .login-capa {
   position: absolute;
   inset: 0;
-  background: linear-gradient(160deg, rgba(5, 36, 35, 0.86) 0%, rgba(10, 58, 56, 0.76) 55%, rgba(4, 30, 29, 0.88) 100%);
+  background: linear-gradient(160deg, rgba(5, 36, 35, 0.15) 0%, rgba(10, 58, 56, 0.06) 55%, rgba(4, 30, 29, 0.18) 100%);
 }
 @media (prefers-reduced-motion: reduce) {
   .login-foto { transition: none; }
 }
 
-/* El logo va en la esquina superior izquierda, sobre una placa clara: es verde oscuro y se perderia sobre la capa */
+/* El logo va en la esquina superior izquierda, sobre una placa clara para que se distinga en las tres fotos */
 .login-logo {
   position: absolute;
   top: 1.25rem;

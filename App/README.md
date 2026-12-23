@@ -39,7 +39,7 @@ para cumplir la política de seguridad de contenido.
   devuelve el ID, el nombre de usuario, el rol y la estación asignada. Los datos viajan como parámetros enlazados.
   Credenciales incorrectas, usuario inexistente y cuenta bloqueada o inactiva dan **el mismo mensaje**.
 - **Mínimo privilegio:** `u_app` lee las vistas del esquema y ejecuta solo `pkg_sesion`, `pkg_acceso`, `pkg_gestion`,
-  `pkg_abastecimiento`, `pkg_seguimiento` y `pkg_flota`; no tiene ningún permiso directo sobre tablas. No ve `usuario_app`
+  `pkg_abastecimiento`, `pkg_seguimiento`, `pkg_flota` y `pkg_parametros`; no tiene ningún permiso directo sobre tablas. No ve `usuario_app`
   (donde están el hash y la sal) ni puede ejecutar `pkg_usuarios`: la gestión de cuentas pasa por `pkg_gestion`.
 - **Acceso por fila:** en cada consulta `src/db.js` fija el usuario del pedido en Oracle (`pkg_sesion`); la base filtra
   así lo que ve cada rol (un `OPERADOR` solo su estación) y la auditoría registra el usuario de la aplicación.
@@ -452,7 +452,7 @@ SELECT COUNT(*) FROM combustible.solicitud_operacion;
 SQL
 ```
 
-## Diseño previsto
+## Arquitectura de la aplicación
 
 Ver [Diagramas/3_12_arquitectura_logica.png](../Diagramas/3_12_arquitectura_logica.png).
 
@@ -460,12 +460,9 @@ Ver [Diagramas/3_12_arquitectura_logica.png](../Diagramas/3_12_arquitectura_logi
 |---|---|---|
 | Presentación | EJS + Bootstrap + Chart.js | Páginas, formularios, tablas y gráficos del dashboard |
 | Lógica | Node.js 22 LTS + Express | Rutas, sesión, autorización por rol, validación de entradas |
-| Persistencia | node-oracledb (modo thin) | Pool de conexiones con la cuenta `u_app`: **solo ejecuta los paquetes que se le autorizan (hoy `pkg_acceso`) y lee vistas**, nunca escribe directo en las tablas |
+| Persistencia | node-oracledb (modo thin) | Pool de conexiones con la cuenta `u_app`: **solo ejecuta los paquetes que se le autorizan y lee vistas**, nunca escribe directo en las tablas |
 
 La aplicación corre en su propio contenedor, en la red interna `red-combustible`, y se conecta a
 `oracle:1521/FREEPDB1` sin pasar por el puerto publicado.
 
-## Módulos previstos
-
-Vehículos, estaciones, revisión de alertas y dashboard con
-9 indicadores (3 por integrante).
+La sección [Módulos](#módulos) detalla las rutas y los permisos de cada función.

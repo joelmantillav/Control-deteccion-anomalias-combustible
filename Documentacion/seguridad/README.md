@@ -1,16 +1,10 @@
 # Seguridad
 
-Matriz de controles de seguridad (punto 3.6 del enunciado) y evidencias de hardening y de auditoría
-(punto 3.10).
+Seguridad de la base (punto 3.6 del enunciado) y auditoría (punto 3.10).
 
-> **Estado:** la base está lista: perfiles, roles, cuentas, protección de datos (acceso por fila con VPD y
-> enmascaramiento por columna con Data Redaction), cifrado y tareas en
-> [Sql/19_seguridad.sh](../../Sql/19_seguridad.sh), y auditoría unificada en
-> [Sql/20_auditoria.sql](../../Sql/20_auditoria.sql). Falta la matriz y las evidencias.
-
-## Contenido previsto
-
-- `matriz_seguridad.pdf`: los 10 controles mínimos del enunciado, cada uno con su referencia (CIS,
-  Oracle Security Guide, DBSAT, ISO/IEC 27001/27002:2022, NIST CSF), riesgo que mitiga,
-  implementación, evidencia y resultado.
-- `evidencias/`: salidas de las pruebas de privilegios y de auditoría.
+| Qué | Dónde |
+|---|---|
+| Controles implementados y **matriz de controles** (control, referencia, riesgo, implementación, evidencia, resultado) | [Informe, sección 6](../../Informes/Informe_proyecto.pdf#page=74); la matriz es la sección 6.3 |
+| Auditoría: políticas, quién/cuándo/qué objeto/qué operación y protección de los registros | [Informe, sección 10](../../Informes/Informe_proyecto.pdf#page=115) |
+| Implementación | [Sql/19_seguridad.sh](../../Sql/19_seguridad.sh) (perfiles, roles, cuentas, acceso por fila, Data Redaction, red, tareas) y [Sql/20_auditoria.sql](../../Sql/20_auditoria.sql) (Unified Auditing) |
+| Evidencias | Pruebas S01–S08 (seguridad) y A01–A06 (auditoría) en la [ejecución del 23 de diciembre de 2026](../pruebas/resultados/pruebas_2026-12-23_1341.txt) |

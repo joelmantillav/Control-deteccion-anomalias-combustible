@@ -2,11 +2,11 @@
 
 Documentos y evidencias del proyecto, aparte del informe principal (que está en [Informes/](../Informes/)).
 
-| Carpeta | Contenido | Entregable del enunciado | Estado |
-|---|---|---|---|
-| [seguridad/](seguridad/) | Matriz de controles de seguridad y evidencias de hardening y auditoría | 12 y 13 | Pendiente |
-| [pruebas/](pruebas/) | Resultados de las pruebas funcionales y técnicas, y capturas | 14 y 15 | Pendiente |
-| [manuales/](manuales/) | Manual técnico de instalación y despliegue, y manual de usuario | 16 y 17 | Pendiente |
+| Carpeta | Contenido | Entregable del enunciado |
+|---|---|---|
+| [manuales/](manuales/) | Manual técnico (instalación, despliegue, operación y mantenimiento) y manual de usuario (uso por rol) | 16 y 17 |
+| [pruebas/](pruebas/) | Resultados de las pruebas, del monitoreo y de la optimización, y capturas de la aplicación, el dashboard y la consola de OCI | 14 y 15 |
+| [seguridad/](seguridad/) | Dónde están la matriz de controles y las evidencias de seguridad y auditoría | 12 y 13 |
 
 Los resultados se guardan en texto plano (`.txt`), que se puede verificar y volver a generar. Las
 capturas (`.png`) quedan solo para lo que no tiene salida de texto: la aplicación, el dashboard y la

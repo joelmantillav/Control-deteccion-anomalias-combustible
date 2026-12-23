@@ -2,22 +2,22 @@
 
 Configuración del despliegue en la nube (punto 3.5 del enunciado).
 
-> **Estado:** desplegado en OCI (VM `tbd-combustible`, región `sa-vinhedo-1`): la versión actual de `working` corre en
-> **https://144-33-20-80.sslip.io** con certificado de Let's Encrypt; desde Internet solo responden los puertos 22 y 443.
-> En la VM pasan las 180 comprobaciones de `Scripts/pruebas/ejecutar_pruebas.sh --rapido` y los respaldos están
-> programados con `cron`. Falta la evidencia de costos (presupuesto, alertas de gasto y el cobro de comprobación en USD).
+El sistema está desplegado en OCI y publicado en **https://144-33-20-80.sslip.io**. La evidencia completa (instancia,
+recursos, conectividad, persistencia, acceso de los integrantes, disponibilidad y costos) está en la
+[sección 5 del informe](../Informes/Informe_proyecto.pdf#page=69).
 
-## Diseño previsto
+## Instalación actual
 
 Ver [Diagramas/3_12_arquitectura_fisica.png](../Diagramas/3_12_arquitectura_fisica.png).
 
 | Elemento | Detalle |
 |---|---|
-| Proveedor | Oracle Cloud Infrastructure (OCI) |
-| Máquina virtual | Ubuntu 24.04 LTS, forma Flex x86, 2 vCPU, 8 GB de RAM |
-| Red | Solo los puertos 22 (SSH con clave, una por integrante) y 443 (HTTPS) abiertos |
-| Contenedores | `caddy` (HTTPS), `app` (Node.js) y `oracle-combustible`; Oracle nunca se expone a Internet |
-| Respaldos | `cron` del host con los scripts de `Scripts/respaldo/` |
+| Proveedor y región | Oracle Cloud Infrastructure, `sa-vinhedo-1` |
+| Máquina virtual | `tbd-combustible`: `VM.Standard.E5.Flex`, 1 OCPU (2 vCPU), 12 GB de RAM, disco de arranque de 50 GB, Ubuntu 24.04 LTS |
+| Red | IP pública reservada `144.33.20.80`; lista de seguridad con solo 22 (SSH con clave, una por integrante) y 443 (HTTPS) |
+| Contenedores | `caddy-combustible` (HTTPS), `app-combustible` (Node.js) y `oracle-combustible`; Oracle y la app solo escuchan en `127.0.0.1` |
+| Respaldos | `cron` del host: lógico diario a las 02:00 y físico los domingos a las 03:00 |
+| Evidencias | [Pruebas en la VM](../Documentacion/pruebas/resultados/pruebas_nube_2026-12-09_1701.txt) (180 OK), [reinicio completo](../Documentacion/pruebas/resultados/reinicio_nube_2026-12-09_1710.txt) (sitio de vuelta en 64 s, datos idénticos), [monitoreo](../Documentacion/pruebas/resultados/monitoreo_nube_2026-12-23_1404.txt) |
 
 ## Archivos
 
@@ -66,6 +66,28 @@ Ver [Diagramas/3_12_arquitectura_fisica.png](../Diagramas/3_12_arquitectura_fisi
 - Respaldos con `cron` (`crontab -l`): lógico a diario a las 02:00 y físico los domingos a las 03:00, con su registro en
   `backups/respaldo.log`.
 
-## Pendiente
+## Costos y presupuesto
 
-- Presupuesto con alertas de gasto y el cobro de comprobación en USD (evidencia de costos).
+### Costo real
+
+Según el reporte de costos de OCI, la instancia consume **USD 0,054 por hora**: USD 0,030 por la OCPU E5 y USD 0,024
+por los 12 GB de memoria E5. El disco de arranque de 50 GB está dentro de los 200 GB gratuitos de Block Volume, y la
+transferencia de salida y el monitoreo no tienen costo con este uso.
+
+| Recurso | Cálculo mensual | USD |
+|---|---|---:|
+| CPU E5 | 1 OCPU × 730 h × 0,030 | 21,90 |
+| Memoria E5 | 12 GB × 730 h × 0,002 | 17,52 |
+| Disco de arranque | 50 GB, nivel gratuito | 0,00 |
+| **Total** | | **39,42** |
+
+### Presupuesto
+
+Presupuesto mensual **Presupuesto_de_costo** de **USD 50** sobre el compartimento raíz (*Billing & Cost Management →
+Budgets*). Reglas de alerta (*Budget Alert Rules*): gasto real al 80 % (USD 40) y gasto real al 100 % (USD 50),
+con aviso por correo. OCI evalúa las alertas una vez al día aproximadamente, y los servicios siguen
+generando gasto aunque se supere el presupuesto.
+
+[Crear un presupuesto](https://docs.oracle.com/en-us/iaas/Content/Billing/Tasks/create-budget.htm) · [Reglas de alerta](https://docs.oracle.com/en-us/iaas/Content/Billing/Tasks/create-alert-rule.htm) · [Cost Analysis](https://docs.oracle.com/en-us/iaas/Content/Billing/Concepts/costanalysisoverview.htm)
+
+Antes de compartir cualquier evidencia de la cuenta, ocultar números de tarjeta, correos e identificadores (OCID).

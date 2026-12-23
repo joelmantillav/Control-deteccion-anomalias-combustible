@@ -3,9 +3,11 @@
 Evidencias de las pruebas funcionales y técnicas (punto 6 del enunciado) y de monitoreo y optimización
 (punto 3.11).
 
-> **Estado:** pruebas funcionales y técnicas en [Scripts/pruebas/](../../Scripts/pruebas/), prueba de optimización en
-> [Scripts/optimizacion/](../../Scripts/optimizacion/) y monitoreo en [Scripts/monitoreo/](../../Scripts/monitoreo/) (punto
-> 3.11). La [medición en OCI del 9 de diciembre](resultados/monitoreo_nube_2026-12-09_1701.txt) está disponible. Además, cada script de `Sql/` trae pruebas internas que se ejecutan al crear la base.
+> **Estado:** pruebas en [Scripts/pruebas/](../../Scripts/pruebas/), prueba de optimización en
+> [Scripts/optimizacion/](../../Scripts/optimizacion/) y monitoreo en [Scripts/monitoreo/](../../Scripts/monitoreo/).
+> Última ejecución completa: [23 de diciembre de 2026](resultados/pruebas_2026-12-23_1341.txt), **199 OK y 0 FALLO**.
+> Los escenarios, resultados esperados y obtenidos están en la [sección 12 del informe](../../Informes/Informe_proyecto.pdf#page=125).
+> Además, cada script de `Sql/` trae pruebas internas que se ejecutan al crear la base.
 
 ## Cómo ejecutarlas
 
@@ -15,7 +17,7 @@ Scripts/pruebas/ejecutar_pruebas.sh --rapido   # sin test_08_recuperacion
 Scripts/pruebas/ejecutar_pruebas.sh test_06    # solo una
 ```
 
-Cada corrida guarda su salida completa en `resultados/pruebas_AAAA-MM-DD_HHMM.txt` y termina con un resumen por
+Cada corrida guarda su salida completa en `resultados/pruebas_AAAA-MM-DD_HHMMSS.txt` y termina con un resumen por
 archivo. Las pruebas no dejan datos: las `.sql` deshacen sus cambios (`ROLLBACK`) y las `.sh` borran lo que crean.
 Quedan, a propósito, los registros de auditoría y de las bitácoras que generan, y un respaldo nuevo en `backups/logico/`.
 
@@ -26,7 +28,7 @@ Quedan, a propósito, los registros de auditoría y de las bitácoras que genera
 | Scripts | `Scripts/pruebas/` | Un archivo por tema; cada comprobación imprime `ID OK descripción` o `ID FALLO descripción -> motivo` |
 | Resultados | [resultados/](resultados/) | Salida completa de cada corrida, en texto, con fecha en el nombre |
 | Capturas | [capturas/](capturas/) | Solo lo que no tiene salida de texto (aplicación, dashboard, nube) |
-| Informe | Informe del proyecto | Tabla de escenario, resultado esperado y resultado obtenido de cada prueba |
+| Informe | Informe del proyecto, sección 12 | Tabla de escenario, resultado esperado y resultado obtenido de cada prueba |
 
 ## Tipos de prueba exigidos
 
@@ -44,5 +46,5 @@ alertas, auditoría, acceso y privilegios, recuperación de información, consul
 | Auditoría | `test_07_auditoria.sh` | A01–A06 |
 | Recuperación de información | `test_08_recuperacion.sh` | R01–R03 |
 
-Los códigos siguen el plan de implementación y los criterios de aceptación de la sección 1.11 del informe.
+Los códigos son los de los criterios de aceptación de la sección 1.11 del informe.
 
