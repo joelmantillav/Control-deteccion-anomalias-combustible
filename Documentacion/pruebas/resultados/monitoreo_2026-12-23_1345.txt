@@ -1,0 +1,148 @@
+Monitoreo del sistema de control de abastecimiento de combustible
+Fecha: 2026-12-23 13:45:03 -04
+
+################ Infraestructura ################
+
+== Equipo
+  nombre: mantilla-Vivobook-ASUSLaptop-M1405YA-M1405YA   sistema: Linux 7.0.0-44-generic   nucleos: 16
+  encendido: up 1 day, 22 hours, 17 minutes
+  carga promedio (1, 5 y 15 min): 1.52 1.23 0.77
+
+== CPU (5 muestras de 1 s; us = usuario, sy = sistema, id = libre, wa = espera de disco)
+  procs -----------memory---------- ---swap-- -----io---- -system-- -------cpu-------
+   r  b   swpd   free   buff  cache   si   so    bi    bo   in   cs us sy id wa st gu
+   0  0    684 787824 131260 8332140    0    0    36   119 1201    3  1  1 98  0  0  0
+   7  0    684 783644 131264 8332404    0    0     4   812 8486 12807  2  1 97  0  0  0
+   3  0    684 784280 131264 8332376    0    0     0     0 7429 11005  2  1 97  0  0  0
+   3  0    684 816564 131264 8331900    0    0     0     0 8270 11885  2  1 97  0  0  0
+   6  0    684 818980 131264 8331900    0    0     0    52 7487 11340  2  1 97  0  0  0
+
+== Memoria
+                 total        used        free      shared  buff/cache   available
+  Mem:            14Gi       7.9Gi       799Mi       1.9Gi       8.1Gi       6.7Gi
+  Swap:          4.0Gi       684Ki       4.0Gi
+
+== Disco
+  Filesystem      Size  Used Avail Use% Mounted on
+  /dev/nvme0n1p2  937G  126G  764G  15% /
+  datos de Oracle en el volumen: 4.6G
+  respaldos en el host: 102M logicos, 616M fisicos
+
+== Entrada/salida de disco (2 muestras de 1 s; la segunda es la actual)
+  Device            r/s     rkB/s   rrqm/s  %rrqm r_await rareq-sz     w/s     wkB/s   wrqm/s  %wrqm w_await wareq-sz     d/s     dkB/s   drqm/s  %drqm d_await dareq-sz     f/s f_await  aqu-sz  %util
+  nvme0n1          0.00      0.00     0.00   0.00    0.00     0.00    3.00     12.00     0.00   0.00    3.33     4.00    0.00      0.00     0.00   0.00    0.00     0.00    0.00    0.00    0.01   0.30
+
+== Red (trafico de cada interfaz en 2 s)
+  br-4ae8c44ac28e  recibe      0.0 KB/s   envia      0.0 KB/s
+  br-6bb89a88da00  recibe      0.0 KB/s   envia      0.0 KB/s
+  br-d03cdbd5f146  recibe      0.0 KB/s   envia      0.0 KB/s
+  docker0          recibe      0.0 KB/s   envia      0.0 KB/s
+  wlp1s0           recibe    356.0 KB/s   envia      7.1 KB/s
+
+== Contenedores (CPU, memoria, red y disco acumulados desde que arrancaron)
+  NAME                 CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O
+  app-combustible      0.00%     22.55MiB / 14.52GiB   0.15%     21.4kB / 8.68kB   3.26MB / 0B
+  oracle-combustible   2.36%     2.03GiB / 14.52GiB    13.98%    32.8kB / 8.87kB   339MB / 196MB
+app-combustible: Up 2 minutes (healthy)
+oracle-combustible: Up 2 minutes (healthy)
+
+################ Oracle (cuenta u_monitor) ################
+
+== Instancia
+
+INSTANCIA  VERSION      ESTADO   ARRANQUE          ACTIVA         MODO_REDO    APERTURA
+---------- ------------ -------- ----------------- -------------- ------------ --------------------
+FREE       23.26.2.0.0  OPEN     2026-12-23 17:42  0 d 00:02      NOARCHIVELOG READ WRITE
+
+== Sesiones de usuario por cuenta y estado
+
+CUENTA           ESTADO     SESIONES PROGRAMA
+---------------- -------- ---------- ------------------------------
+U_APP            INACTIVE          1 node
+U_MONITOR        ACTIVE            1 sqlplus@oracle-combustible (TN
+
+== Tablespaces (uso sobre el maximo permitido)
+
+TABLESPACE           USADO_MB  MAXIMO_MB PORCENTAJE
+------------------ ---------- ---------- ----------
+TBS_COMBUSTIBLE            59       6144        .96
+SYSAUX                    485     782644        .06
+SYSTEM                    310     782454        .04
+USERS                       6     782206          0
+UNDOTBS1                   36   33554432          0
+TEMP                        0      32768          0
+
+== Memoria (SGA y PGA)
+
+AREA                                   MB
+------------------------------ ----------
+SGA total                            1225
+PGA asignada                           10
+PGA maxima asignada                   500
+
+== Carga en el ultimo minuto (metricas del PDB: v$con_sysmetric)
+
+METRICA                                          VALOR UNIDAD
+---------------------------------------- ------------- ----------------------------------------
+Average Active Sessions                           0.06 Active Sessions
+Buffer Cache Hit Ratio                           99.84 % (LogRead - PhyRead)/LogRead
+CPU Usage Per Sec                                 4.71 CentiSeconds Per Second
+Database CPU Time Ratio                          84.42 % Cpu/DB_Time
+Executions Per Sec                             1905.62 Executes Per Second
+Logical Reads Per Sec                         65389.71 Reads Per Second
+Physical Reads Per Sec                          392.34 Reads Per Second
+Physical Writes Per Sec                          69.32 Writes Per Second
+SQL Service Response Time                         0.00 CentiSeconds Per Call
+User Transaction Per Sec                         41.20 Transactions Per Second
+
+== Esperas principales desde el arranque (sin las de reposo)
+
+EVENTO                                     CLASE             ESPERAS   SEGUNDOS MS_PROMEDIO
+------------------------------------------ -------------- ---------- ---------- -----------
+enq: CR - block range reuse ckpt           Other                 590        1.2           2
+db file sequential read                    User I/O            10012         .9         .09
+enq: RO - fast object reuse                Application           308         .7        2.15
+direct path write                          User I/O              743         .6         .81
+KSV master wait                            Other                   5         .5       97.72
+library cache lock                         Concurrency             2         .5      236.54
+kupp process wait                          Other                   2         .4      200.24
+direct path sync                           User I/O              133         .3        2.02
+log file sync                              Commit                173         .2        1.42
+enq: UL - contention                       Application             2         .1       74.69
+
+== Lecturas y escrituras desde el arranque
+
+ESTADISTICA                                VALOR
+---------------------------------- -------------
+physical read total bytes           472000512.00
+physical reads                          38088.00
+physical write total bytes           63004672.00
+physical writes                          4516.00
+session logical reads                21991532.00
+user commits                             3261.00
+user rollbacks                            451.00
+
+ARCHIVO                                                   LECTURAS ESCRITURAS MS_LECTURA
+------------------------------------------------------- ---------- ---------- ----------
+system01.dbf                                                  8453         94        .09
+sysaux01.dbf                                                  1705        545        .08
+tbs_combustible01.dbf                                          899       1007        .09
+users01.dbf                                                    241        152        .04
+undotbs01.dbf                                                   22          0          0
+
+== Operaciones largas en curso
+
+== Consultas mas costosas de la aplicacion y las cuentas del proyecto (por tiempo total)
+
+CUENTA       SQL_ID        EJECUCIONES  SEG_TOTAL MS_POR_EJEC    BLOQUES TEXTO
+------------ ------------- ----------- ---------- ----------- ---------- --------------------------------------------------------------
+U_BACKUP     annjna5zfzyhd           2       4.66      2331.4     106795 DECLARE JOBHNDL NUMBER; BEGIN :JOBHNDL := SYS.DBMS_DATAPUMP.OP
+COMBUSTIBLE  1sb4wdjs9zyf1      157260        3.1           0     943568 SELECT ID_CATEGORIA_CILINDRADA FROM (SELECT ID_CATEGORIA_CILIN
+COMBUSTIBLE  cykamnyzvsbf0      169364       3.01           0     677537 SELECT ID_REGLA FROM (SELECT R.ID_REGLA FROM REGLA R JOIN TIPO
+COMBUSTIBLE  8spfb7nmf73f8      167565       1.41           0     975944 SELECT V.ID_TIPO_VEHICULO, F.CILINDRADA FROM VEHICULO V LEFT J
+U_BACKUP     8c0syt8yv0qvn         143       1.35         9.4      33061 BEGIN SYS.DBMS_DATAPUMP.GET_STATUS( handle => :JOBHNDL, mask =
+COMBUSTIBLE  ffx7t2c91ukx5           1       1.07        1066     198473 SELECT COUNT(*), SUM(consumo_esperado) FROM ( SELECT x.id_vehi
+COMBUSTIBLE  dn09hjf3hmw43           1        .98       975.3     195771 SELECT /*+ GATHER_PLAN_STATISTICS */ COUNT(*), SUM(consumo_esp
+COMBUSTIBLE  b4hctkndm4m7s           1        .92       917.9     195722 SELECT COUNT(*) AS filas, SUM(consumo_esperado) AS consumo_esp
+COMBUSTIBLE  0uvswnysrdj53      167565        .85           0     335139 SELECT VALOR FROM REGLA WHERE ID_REGLA = :B1
+COMBUSTIBLE  0vz3zkn2448tk           4        .27        68.6       5386 SELECT PLAN_TABLE_OUTPUT FROM TABLE(CAST(DBMS_XPLAN.I_DISPLAY_

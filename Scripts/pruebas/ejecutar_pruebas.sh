@@ -60,7 +60,10 @@ if [ "$RAPIDO" = 1 ] && [[ "${PRUEBAS[*]}" == test_08_* ]] && [ "${#PRUEBAS[@]}"
 fi
 
 mkdir -p "$DIR_RESULTADOS"
-SALIDA=$(mktemp "$DIR_RESULTADOS/pruebas_$(date +%Y-%m-%d_%H%M%S)_XXXXXX.txt") || error "no se pudo crear el archivo de resultados"
+# Un archivo por corrida (con segundos, para que dos corridas seguidas no se pisen)
+SALIDA="$DIR_RESULTADOS/pruebas_$(date +%Y-%m-%d_%H%M%S).txt"
+[ -e "$SALIDA" ] && error "ya existe $SALIDA: espere un segundo y vuelva a ejecutar"
+: > "$SALIDA" || error "no se pudo crear el archivo de resultados"
 INICIO=$(date +%s)
 
 {

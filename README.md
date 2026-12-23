@@ -22,33 +22,33 @@ sección 5 del enunciado; el entregable 18 es este repositorio.
 
 | Punto del enunciado | Dónde verlo | Entregables | Estado |
 |---|---|---|---|
-| 3.1 Requerimientos | [Informe](Informes/Informe_proyecto.pdf), sección 1 · [casos de uso](Diagramas/1_8_casos_de_uso.png) | 1 | ✅ |
-| 3.2 Diseño y modelado | [Informe](Informes/Informe_proyecto.pdf), sección 2 · [Diagramas/](Diagramas/) (E-R, lógico, físico) · diccionario en la sección 2.10 y en la base (`COMMENT ON`) | 2, 3, 4 | ✅ |
-| 3.3 Docker + Oracle | [Informe](Informes/Informe_proyecto.pdf), sección 3 · [docker-compose.yml](docker-compose.yml) · [.env.example](.env.example) · [Instalación](#instalación) · [Operación](#operación) · [respaldo y recuperación](Scripts/README.md) · [arquitectura física](Diagramas/3_12_arquitectura_fisica.png) y [lógica](Diagramas/3_12_arquitectura_logica.png) | 8 | ✅ |
-| 3.4 Datos sintéticos | [Informe](Informes/Informe_proyecto.pdf), sección 4 · [Sql/02_tablas.sql](Sql/02_tablas.sql) (estructura) · [Sql/11_datos_simulados.sql](Sql/11_datos_simulados.sql) (población) · [Sql/README.md](Sql/README.md) | 5, 6 | ✅ |
-| 3.5 Cloud | [Informe, sección 5](Informes/Informe_proyecto.pdf#page=44) · [Despliegue/](Despliegue/) · [Scripts/desplegar.sh](Scripts/desplegar.sh) · https://144-33-20-80.sslip.io | 9 | Estimación documentada. Pendientes el gasto real y los comprobantes de cuenta |
-| 3.6 Seguridad | [Sql/19_seguridad.sh](Sql/19_seguridad.sh) · [Documentacion/seguridad/](Documentacion/seguridad/) | 12 | Base lista; falta la matriz |
-| 3.7 Interfaz gráfica | [Informe, sección 7](Informes/Informe_proyecto.pdf#page=46) · [App/](App/) | 10 | App y captura de ingreso documentadas. Pendientes las capturas de los flujos por rol |
-| 3.8 Dashboard | [Informe, sección 8](Informes/Informe_proyecto.pdf#page=47) · [App/](App/) (9 indicadores: vistas `v_ind_*` de [Sql/05_vistas.sql](Sql/05_vistas.sql)) | 11 | Nueve indicadores documentados con responsable, medición y decisión |
-| 3.9 SQL y PL/SQL | [Sql/04](Sql/04_pkg_reglas.sql) a [Sql/18](Sql/18_pkg_parametros.sql): 11 paquetes (más `pkg_sesion` en [Sql/19](Sql/19_seguridad.sh)), 58 vistas, incluidas las 9 de indicadores del dashboard, 2 vistas materializadas, 29 triggers | 7 | Base lista; falta el informe |
-| 3.10 Auditoría | [Sql/20_auditoria.sql](Sql/20_auditoria.sql) · [Documentacion/seguridad/](Documentacion/seguridad/) | 13 | 17 comprobaciones de auditoría aprobadas en la [ejecución del 17 de diciembre](Documentacion/pruebas/resultados/pruebas_2026-12-17_1458.txt) |
-| 3.11 Monitoreo y optimización | [Documentacion/pruebas/](Documentacion/pruebas/) | 14 | [Resultados de monitoreo y optimización](Documentacion/pruebas/resultados/) disponibles, con mediciones locales y en OCI |
-| 4 Repositorio y trabajo colaborativo | Este repositorio · [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [pull requests](https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/pulls?q=is%3Apr) | 18 | En curso |
-| 6 Pruebas | [Documentacion/pruebas/](Documentacion/pruebas/) | 15 | [Ejecución del 17 de diciembre](Documentacion/pruebas/resultados/pruebas_2026-12-17_1458.txt): 199 comprobaciones aprobadas, 0 fallos |
-| Manuales | [Documentacion/manuales/](Documentacion/manuales/) | 16, 17 | Pendiente |
+| 3.1 Requerimientos | [Informe, sección 1](Informes/Informe_proyecto.pdf#page=5) · [casos de uso](Diagramas/1_8_casos_de_uso.png) | 1 | ✅ |
+| 3.2 Diseño y modelado | [Informe, sección 2](Informes/Informe_proyecto.pdf#page=23) · [Diagramas/](Diagramas/) (E-R, lógico, físico) · [diccionario de datos](Informes/Informe_proyecto.pdf#page=42) (sección 2.10, también en la base con `COMMENT ON`) | 2, 3, 4 | ✅ |
+| 3.3 Docker + Oracle | [Informe, sección 3](Informes/Informe_proyecto.pdf#page=55) · [docker-compose.yml](docker-compose.yml) · [.env.example](.env.example) · [Instalación](#instalación) · [Operación](#operación) · [respaldo y recuperación](Scripts/README.md) · [arquitectura física](Diagramas/3_12_arquitectura_fisica.png) y [lógica](Diagramas/3_12_arquitectura_logica.png) | 8 | ✅ |
+| 3.4 Datos sintéticos | [Informe, sección 4](Informes/Informe_proyecto.pdf#page=64) · [Sql/02_tablas.sql](Sql/02_tablas.sql) (estructura) · [Sql/11_datos_simulados.sql](Sql/11_datos_simulados.sql) (población) · [Sql/README.md](Sql/README.md) | 5, 6 | ✅ |
+| 3.5 Cloud | [Informe, sección 5](Informes/Informe_proyecto.pdf#page=69) · [Despliegue/](Despliegue/) · [Scripts/desplegar.sh](Scripts/desplegar.sh) · https://144-33-20-80.sslip.io | 9 | ✅ |
+| 3.6 Seguridad | [Informe, sección 6](Informes/Informe_proyecto.pdf#page=74) · [matriz de controles](Informes/Informe_proyecto.pdf#page=78) (sección 6.3) · [Sql/19_seguridad.sh](Sql/19_seguridad.sh) | 12 | ✅ |
+| 3.7 Interfaz gráfica | [Informe, sección 7](Informes/Informe_proyecto.pdf#page=81) · [App/](App/) · [capturas](Documentacion/pruebas/capturas/) | 10 | ✅ |
+| 3.8 Dashboard | [Informe, sección 8](Informes/Informe_proyecto.pdf#page=94) · [App/](App/) (9 indicadores: vistas `v_ind_*` de [Sql/05_vistas.sql](Sql/05_vistas.sql)) | 11 | ✅ |
+| 3.9 SQL y PL/SQL | [Informe, sección 9](Informes/Informe_proyecto.pdf#page=105) · [Sql/04](Sql/04_pkg_reglas.sql) a [Sql/18](Sql/18_pkg_parametros.sql): 12 paquetes, 58 vistas, 2 vistas materializadas, 29 triggers | 7 | ✅ |
+| 3.10 Auditoría | [Informe, sección 10](Informes/Informe_proyecto.pdf#page=115) · [Sql/20_auditoria.sql](Sql/20_auditoria.sql) | 13 | ✅ |
+| 3.11 Monitoreo y optimización | [Informe, sección 11](Informes/Informe_proyecto.pdf#page=119) · [prueba de optimización](Informes/Informe_proyecto.pdf#page=121) · [Scripts/monitoreo/](Scripts/monitoreo/) · [Scripts/optimizacion/](Scripts/optimizacion/) · [resultados](Documentacion/pruebas/resultados/) | 14 | ✅ |
+| 4 Repositorio y trabajo colaborativo | Este repositorio · [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [pull requests](https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/pulls?q=is%3Apr) | 18 | ✅ |
+| 6 Pruebas | [Informe, sección 12](Informes/Informe_proyecto.pdf#page=125) · [Documentacion/pruebas/](Documentacion/pruebas/) · [ejecución del 23 de diciembre](Documentacion/pruebas/resultados/pruebas_2026-12-23_1341.txt): 199 comprobaciones aprobadas, 0 fallos | 15 | ✅ |
+| Manuales | [Manual técnico](Documentacion/manuales/Manual_tecnico.pdf) · [Manual de usuario](Documentacion/manuales/Manual_usuario.pdf) | 16, 17 | ✅ |
 
 ## Estructura del repositorio
 
 | Carpeta o archivo | Contenido |
 |---|---|
 | [Sql/](Sql/) | Scripts de creación de la base, ejecutados en orden al crear el contenedor: estructura, datos base, paquetes PL/SQL, vistas, triggers, datos simulados y seguridad |
-| [Scripts/](Scripts/) | Operación (iniciar, detener, reconstruir, estado, conectar), respaldo y recuperación; luego pruebas y monitoreo |
+| [Scripts/](Scripts/) | Operación (iniciar, detener, reconstruir, estado, conectar, desplegar), respaldo y recuperación, pruebas, monitoreo y optimización |
 | [App/](App/) | Aplicación web y dashboard |
-| [Despliegue/](Despliegue/) | Configuración del despliegue en la nube |
-| [Documentacion/](Documentacion/) | Seguridad, evidencias de pruebas y manuales |
+| [Despliegue/](Despliegue/) | Despliegue en la nube (OCI): Caddy, pasos y costos |
+| [Documentacion/](Documentacion/) | Evidencias de pruebas (resultados y capturas) y manuales técnico y de usuario |
 | [Diagramas/](Diagramas/) | Casos de uso, modelos E-R, lógico y físico, y arquitectura |
-| [Informes/](Informes/) | Informe del proyecto |
-| `docker-compose.yml`, `.env.example` | Contenedor de Oracle, red, volumen, puerto y plantilla de claves |
+| [Informes/](Informes/) | Informe del proyecto (secciones 1 a 12) |
+| `docker-compose.yml`, `.env.example` | Contenedores de Oracle y de la aplicación, red, volumen, puertos y plantilla de claves |
 | `CHANGELOG.md`, `CONTRIBUTING.md` | Registro de cambios y reglas de trabajo del equipo |
 
 ## El problema
@@ -108,9 +108,9 @@ Cada carga se evalúa **antes** de registrarse con la versión de cada regla vig
 | Requisito | Detalle |
 |---|---|
 | Sistema | Linux x86_64 (probado en Ubuntu); en Windows, WSL2 con Docker |
-| Docker | Docker Engine 24 o superior con Compose v2 (probado con 29.9 y Compose 5.6) |
+| Docker | Docker Engine 24 o superior con Compose v2 (probado con Docker 29 y Compose 5) |
 | Memoria | 4 GB libres (Oracle Free usa hasta 2 GB) |
-| Disco | 20 GB libres: la imagen ocupa unos 8,5 GB y el volumen de datos unos 4,5 GB |
+| Disco | 20 GB libres: la imagen ocupa unos 8,5 GB y el volumen de datos unos 5 GB |
 | Herramientas | `git` y `bash` |
 
 ## Instalación
@@ -123,7 +123,9 @@ tarda unos 10 minutos.
 
 ```bash
 git clone https://github.com/oracle/docker-images.git
-cd docker-images/OracleDatabase/SingleInstance/dockerfiles
+cd docker-images
+git checkout 6a8129a                       # versión de los scripts con la que se probó
+cd OracleDatabase/SingleInstance/dockerfiles
 ./buildContainerImage.sh -v 23.26.0 -f     # -f = edición Free
 docker images oracle/database              # debe aparecer oracle/database:23.26.0-free
 ```
@@ -139,9 +141,10 @@ cd Control-deteccion-anomalias-combustible
 cp .env.example .env
 ```
 
-Editar `.env` y cambiar **todas** las claves. Cada una debe tener al menos 12 caracteres, con mayúsculas,
+Editar `.env` y cambiar **todas** las claves. Cada una debe tener al menos 15 caracteres, con mayúsculas,
 minúsculas, números y un símbolo, y no usar comillas, espacios ni `$`. El archivo `.env` está en `.gitignore` y
 nunca se sube.
+`SESSION_SECRET` (firma de la cookie de sesión de la aplicación) se genera con `openssl rand -hex 32`.
 
 ### 3. Crear y levantar la base y la aplicación
 
@@ -150,7 +153,7 @@ Scripts/iniciar.sh
 ```
 
 La primera vez Oracle crea la base y ejecuta en orden los scripts de `Sql/`: usuario, tablas, datos base,
-paquetes, vistas, triggers, unas 62.000 operaciones simuladas, la seguridad y la auditoría. Tarda unos 10 minutos
+paquetes, vistas, triggers, unas 62.000 operaciones simuladas, la seguridad y la auditoría. Tarda unos 8 a 10 minutos
 y el script muestra cada paso. También construye la imagen de la aplicación (`App/`) y la levanta en su propio
 contenedor, que espera a que la base esté creada. Al terminar presenta el estado de la solución.
 
@@ -190,6 +193,12 @@ La base conserva sus datos al reiniciar o recrear el contenedor (`docker compose
 el volumen `oracle-data`. Solo `Scripts/reconstruir.sh` (o `docker compose down -v`) borra el volumen. El
 contenedor se reinicia solo si se cae (`restart: unless-stopped`), y al detenerlo Docker espera hasta 5 minutos el
 cierre ordenado de Oracle.
+
+## Despliegue en la nube
+
+El sistema está publicado en **https://144-33-20-80.sslip.io** (OCI, Ubuntu 24.04, Caddy con HTTPS). Los pasos están
+en [Despliegue/README.md](Despliegue/README.md) y en el [Manual técnico](Documentacion/manuales/Manual_tecnico.pdf);
+el uso de la aplicación por rol, en el [Manual de usuario](Documentacion/manuales/Manual_usuario.pdf).
 
 ## Acceso a la base
 
