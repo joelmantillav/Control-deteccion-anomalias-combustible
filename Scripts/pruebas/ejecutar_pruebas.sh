@@ -44,14 +44,23 @@ mapfile -t PRUEBAS < <(printf '%s\n' "${PRUEBAS[@]}" | sort)
 if [ ${#ELEGIDAS[@]} -gt 0 ]; then
   filtradas=()
   for p in "${PRUEBAS[@]}"; do
-    for e in "${ELEGIDAS[@]}"; do [[ "$p" == "$e"* ]] && filtradas+=("$p"); done
+    for e in "${ELEGIDAS[@]}"; do
+      if [[ "$p" == "$e"* ]]; then
+        filtradas+=("$p")
+        break
+      fi
+    done
   done
   PRUEBAS=("${filtradas[@]}")
 fi
 [ ${#PRUEBAS[@]} -gt 0 ] || error "no hay pruebas que coincidan con: ${ELEGIDAS[*]}"
 
+if [ "$RAPIDO" = 1 ] && [[ "${PRUEBAS[*]}" == test_08_* ]] && [ "${#PRUEBAS[@]}" = 1 ]; then
+  error "--rapido omite la unica prueba seleccionada"
+fi
+
 mkdir -p "$DIR_RESULTADOS"
-SALIDA="$DIR_RESULTADOS/pruebas_$(date +%Y-%m-%d_%H%M).txt"
+SALIDA=$(mktemp "$DIR_RESULTADOS/pruebas_$(date +%Y-%m-%d_%H%M%S)_XXXXXX.txt") || error "no se pudo crear el archivo de resultados"
 INICIO=$(date +%s)
 
 {
@@ -80,12 +89,16 @@ for p in "${PRUEBAS[@]}"; do
   else
     salida=$(bash "$DIR_PRUEBAS/$p" 2>&1)
   fi
+  codigo=$?
   echo "$salida" | tee -a "$SALIDA"
   n_ok=$(grep -cE '^[A-Z][0-9]+ +OK ' <<<"$salida" || true)
   n_fallo=$(grep -cE '^[A-Z][0-9]+ +FALLO ' <<<"$salida" || true)
   if ! grep -q '^RESUMEN ' <<<"$salida"; then   # la prueba no llego al final
     n_fallo=$((n_fallo + 1))
     echo "FALLO  $p no termino (no imprimio su resumen)" | tee -a "$SALIDA"
+  elif [ "$codigo" -ne 0 ] && [ "$n_fallo" -eq 0 ]; then
+    n_fallo=1
+    echo "FALLO  $p termino con codigo $codigo" | tee -a "$SALIDA"
   fi
   TOTAL_OK=$((TOTAL_OK + n_ok)); TOTAL_FALLO=$((TOTAL_FALLO + n_fallo))
   RESUMEN+=("$(printf '%-28s %4s OK %4s FALLO  %4s s' "$p" "$n_ok" "$n_fallo" "$(( $(date +%s) - t0 ))")")

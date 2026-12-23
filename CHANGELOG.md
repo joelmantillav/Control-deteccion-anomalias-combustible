@@ -9,6 +9,10 @@ Corregido, Eliminado), con el número de la PR y el autor.
 
 ## [Sin publicar]
 
+- Se documentaron los supuestos y precios del despliegue en OCI y se corrigieron referencias a módulos, privilegios y evidencias. El despliegue ahora informa el fallo si la app agota la espera. El ejecutor de pruebas evita duplicados y conserva cada corrida por separado.
+
+- Se aclaró el fondo del login y se documentaron el despliegue en OCI, la interfaz por rol y los nueve indicadores del dashboard en el informe del proyecto.
+
 ## [0.6.0] - 2026-12-20
 
 Este hito integra la aplicación web por roles, el dashboard con filtros,

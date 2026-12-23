@@ -26,12 +26,12 @@ sección 5 del enunciado; el entregable 18 es este repositorio.
 | 3.2 Diseño y modelado | [Informe](Informes/Informe_proyecto.pdf), sección 2 · [Diagramas/](Diagramas/) (E-R, lógico, físico) · diccionario en la sección 2.10 y en la base (`COMMENT ON`) | 2, 3, 4 | ✅ |
 | 3.3 Docker + Oracle | [Informe](Informes/Informe_proyecto.pdf), sección 3 · [docker-compose.yml](docker-compose.yml) · [.env.example](.env.example) · [Instalación](#instalación) · [Operación](#operación) · [respaldo y recuperación](Scripts/README.md) · [arquitectura física](Diagramas/3_12_arquitectura_fisica.png) y [lógica](Diagramas/3_12_arquitectura_logica.png) | 8 | ✅ |
 | 3.4 Datos sintéticos | [Informe](Informes/Informe_proyecto.pdf), sección 4 · [Sql/02_tablas.sql](Sql/02_tablas.sql) (estructura) · [Sql/11_datos_simulados.sql](Sql/11_datos_simulados.sql) (población) · [Sql/README.md](Sql/README.md) | 5, 6 | ✅ |
-| 3.5 Cloud | [Despliegue/](Despliegue/) · [Scripts/desplegar.sh](Scripts/desplegar.sh) · https://144-33-20-80.sslip.io | 9 | Desplegado en OCI; falta la evidencia de costos |
+| 3.5 Cloud | [Informe, sección 5](Informes/Informe_proyecto.pdf#page=44) · [Despliegue/](Despliegue/) · [Scripts/desplegar.sh](Scripts/desplegar.sh) · https://144-33-20-80.sslip.io | 9 | Estimación documentada. Pendientes el gasto real y los comprobantes de cuenta |
 | 3.6 Seguridad | [Sql/19_seguridad.sh](Sql/19_seguridad.sh) · [Documentacion/seguridad/](Documentacion/seguridad/) | 12 | Base lista; falta la matriz |
-| 3.7 Interfaz gráfica | [App/](App/) | 10 | App lista; faltan capturas |
-| 3.8 Dashboard | [App/](App/) (9 indicadores: vistas `v_ind_*` de [Sql/05_vistas.sql](Sql/05_vistas.sql)) | 11 | Dashboard listo; falta la justificación |
-| 3.9 SQL y PL/SQL | [Sql/04](Sql/04_pkg_reglas.sql) a [Sql/18](Sql/18_pkg_parametros.sql): 11 paquetes (más `pkg_sesion` en [Sql/19](Sql/19_seguridad.sh)), 58 vistas (una por indicador del dashboard), 2 vistas materializadas, 29 triggers | 7 | Base lista; falta el informe |
-| 3.10 Auditoría | [Sql/20_auditoria.sql](Sql/20_auditoria.sql) · [Documentacion/seguridad/](Documentacion/seguridad/) | 13 | Base lista; falta la evidencia |
+| 3.7 Interfaz gráfica | [Informe, sección 7](Informes/Informe_proyecto.pdf#page=46) · [App/](App/) | 10 | App y captura de ingreso documentadas. Pendientes las capturas de los flujos por rol |
+| 3.8 Dashboard | [Informe, sección 8](Informes/Informe_proyecto.pdf#page=47) · [App/](App/) (9 indicadores: vistas `v_ind_*` de [Sql/05_vistas.sql](Sql/05_vistas.sql)) | 11 | Nueve indicadores documentados con responsable, medición y decisión |
+| 3.9 SQL y PL/SQL | [Sql/04](Sql/04_pkg_reglas.sql) a [Sql/18](Sql/18_pkg_parametros.sql): 11 paquetes (más `pkg_sesion` en [Sql/19](Sql/19_seguridad.sh)), 58 vistas, incluidas las 9 de indicadores del dashboard, 2 vistas materializadas, 29 triggers | 7 | Base lista; falta el informe |
+| 3.10 Auditoría | [Sql/20_auditoria.sql](Sql/20_auditoria.sql) · [Documentacion/seguridad/](Documentacion/seguridad/) | 13 | 17 comprobaciones de auditoría aprobadas en la [ejecución del 17 de diciembre](Documentacion/pruebas/resultados/pruebas_2026-12-17_1458.txt) |
 | 3.11 Monitoreo y optimización | [Documentacion/pruebas/](Documentacion/pruebas/) | 14 | [Resultados de monitoreo y optimización](Documentacion/pruebas/resultados/) disponibles, con mediciones locales y en OCI |
 | 4 Repositorio y trabajo colaborativo | Este repositorio · [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [pull requests](https://github.com/joelmantillav/Control-deteccion-anomalias-combustible/pulls?q=is%3Apr) | 18 | En curso |
 | 6 Pruebas | [Documentacion/pruebas/](Documentacion/pruebas/) | 15 | [Ejecución del 17 de diciembre](Documentacion/pruebas/resultados/pruebas_2026-12-17_1458.txt): 199 comprobaciones aprobadas, 0 fallos |
@@ -101,7 +101,7 @@ Cada carga se evalúa **antes** de registrarse con la versión de cada regla vig
 - **Oracle Database 26ai Free** como gestor de base de datos relacional
 - **SQL** y **PL/SQL** (paquetes, vistas, vistas materializadas y *triggers*) para las reglas, la detección y el análisis
 - **Docker** y **Docker Compose** para desplegar Oracle en un contenedor con datos persistentes
-- Previsto: **Node.js + Express** para la aplicación y el dashboard, y **Oracle Cloud Infrastructure** para el despliegue
+- **Node.js + Express** para la aplicación y el dashboard, y **Oracle Cloud Infrastructure** para el despliegue
 
 ## Requisitos
 

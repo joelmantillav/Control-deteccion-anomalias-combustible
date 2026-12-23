@@ -15,7 +15,7 @@ Scripts/pruebas/ejecutar_pruebas.sh --rapido   # sin test_08_recuperacion
 Scripts/pruebas/ejecutar_pruebas.sh test_06    # solo una
 ```
 
-Cada corrida guarda su salida completa en `resultados/pruebas_AAAA-MM-DD_HHMM.txt` y termina con un resumen por
+Cada corrida guarda su salida completa en `resultados/pruebas_AAAA-MM-DD_HHMMSS_<id>.txt` y termina con un resumen por
 archivo. Las pruebas no dejan datos: las `.sql` deshacen sus cambios (`ROLLBACK`) y las `.sh` borran lo que crean.
 Quedan, a propósito, los registros de auditoría y de las bitácoras que generan, y un respaldo nuevo en `backups/logico/`.
 
